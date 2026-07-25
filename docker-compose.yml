@@ -63,9 +63,8 @@ services:
     image: eclipse-mosquitto:2
     restart: unless-stopped
     ports:
-      # Loopback only: the broker allows anonymous access, so it must never be
-      # reachable from outside. Gateways talk to the bridges, not the broker.
       - "127.0.0.1:1883:1883"
+      - "8883:8883"
     volumes:
       - ./chirpstack/configuration/mosquitto/config/mosquitto.conf:/mosquitto/config/mosquitto.conf:ro
       - mosquitto_data:/mosquitto/data

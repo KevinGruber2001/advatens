@@ -5,6 +5,9 @@
 *.env
 app.env
 
+# Generated on the server from GitHub secrets on every deploy — never committed
+chirpstack/configuration/mosquitto/config/passwd
+
 # Dependencies
 node_modules/
 vendor/

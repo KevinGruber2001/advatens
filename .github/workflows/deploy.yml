@@ -45,6 +45,18 @@ jobs:
             ENVEOF
             chmod 600 .env
 
+            # Mosquitto's password file is likewise rewritten fresh from GitHub
+            # secrets on every deploy — regenerated via a throwaway container
+            # rather than requiring mosquitto_passwd on the host, and never
+            # committed (see .gitignore). This is for the gateway-facing
+            # authenticated listener; the loopback listener stays anonymous
+            # for internal service-to-service use.
+            docker run --rm \
+              -v "$(pwd)/chirpstack/configuration/mosquitto/config:/mosquitto/config" \
+              eclipse-mosquitto:2 \
+              mosquitto_passwd -b -c /mosquitto/config/passwd \
+                "${{ secrets.MQTT_GATEWAY_USERNAME }}" "${{ secrets.MQTT_GATEWAY_PASSWORD }}"
+
             # --force-recreate guarantees every container picks up config
             # changes (image tags, env vars, or mounted file contents) on
             # every deploy — no more silently-stale containers.
