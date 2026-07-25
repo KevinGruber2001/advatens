@@ -125,10 +125,6 @@ services:
       - traefik.http.routers.headplane-ui.rule=Host(`headscale.agrinode.it`) && PathPrefix(`/admin`)
       - traefik.http.routers.headplane-ui.entrypoints=websecure
       - traefik.http.routers.headplane-ui.tls.certresolver=le
-      # Explicit: without this, whether /admin/* correctly goes to headplane
-      # instead of headscale's catch-all Host() router depends on Traefik's
-      # rule-length tiebreak, not something worth leaving implicit.
-      - traefik.http.routers.headplane-ui.priority=10
       - traefik.http.services.headplane-ui.loadbalancer.server.port=3000
     volumes:
       # Generated fresh from GitHub secrets on every deploy (see deploy.yml),
