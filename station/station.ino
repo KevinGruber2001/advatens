@@ -133,10 +133,29 @@ void reportLastReboot(void)
     saveSettings();
 }
 
+// The vendor library's write_rak12035() always returns true regardless of
+// whether the I2C write actually succeeded, so set_dry_cal/set_wet_cal can
+// silently fail with no way to detect it here. A short delay between the two
+// writes gives the sensor's onboard MCU time to persist the first register
+// before the next I2C transaction starts — without it, back-to-back writes
+// can drop the second one.
 void applyCalibration(void)
 {
     soilSensor.set_dry_cal(settings.dry_cal);
+    delay(50);
     soilSensor.set_wet_cal(settings.wet_cal);
+    delay(50);
+}
+
+/**
+ * Reads calibration back directly from the sensor's registers (not our
+ * settings struct) so we can tell whether a write actually landed, rather
+ * than trusting the vendor library's always-true return value.
+ */
+void readBackCalibration(uint16_t *dry, uint16_t *wet)
+{
+    soilSensor.get_dry_cal(dry);
+    soilSensor.get_wet_cal(wet);
 }
 
 /**
@@ -176,7 +195,14 @@ int soilcal_handler(SERIAL_PORT port, char *cmd, stParam *param)
     soilSensor.sensor_on();
     delay(SENSOR_STABILIZE_MS);
     applyCalibration();
+    uint16_t readback_dry = 0, readback_wet = 0;
+    readBackCalibration(&readback_dry, &readback_wet);
     soilSensor.sensor_sleep();
+
+    Serial.printf("Wrote %u:%u, sensor now reports %u:%u%s\r\n",
+                  settings.dry_cal, settings.wet_cal, readback_dry, readback_wet,
+                  (readback_dry == settings.dry_cal && readback_wet == settings.wet_cal)
+                      ? "" : " — MISMATCH, write did not take effect");
     return AT_OK;
 }
 
@@ -196,6 +222,8 @@ int soilraw_handler(SERIAL_PORT port, char *cmd, stParam *param)
     soilSensor.sensor_on();
     delay(SENSOR_STABILIZE_MS);
     applyCalibration(); // sensor settings do not survive power-off
+    uint16_t readback_dry = 0, readback_wet = 0;
+    readBackCalibration(&readback_dry, &readback_wet);
 
     uint16_t capacitance = 0;
     uint8_t moisture = 0;
@@ -207,8 +235,13 @@ int soilraw_handler(SERIAL_PORT port, char *cmd, stParam *param)
     if (!cap_ok) {
         return AT_ERROR;
     }
-    Serial.printf("%s=%u (moisture=%u%% ok=%d against current cal %u,%u)\r\n",
-                  cmd, capacitance, moisture, moist_ok, settings.dry_cal, settings.wet_cal);
+    // Print the sensor's *actual* stored calibration (read back over I2C),
+    // not just what we believe we set — the two can silently disagree, see
+    // applyCalibration()'s comment.
+    Serial.printf("%s=%u (moisture=%u%% ok=%d, sensor cal %u:%u%s)\r\n",
+                  cmd, capacitance, moisture, moist_ok, readback_dry, readback_wet,
+                  (readback_dry == settings.dry_cal && readback_wet == settings.wet_cal)
+                      ? "" : " — MISMATCH vs stored settings");
     return AT_OK;
 }
 
