@@ -51,6 +51,11 @@ jobs:
             # committed (see .gitignore). This is for the gateway-facing
             # authenticated listener; the loopback listener stays anonymous
             # for internal service-to-service use.
+            #
+            # -c means "create new file" and refuses to run if one already
+            # exists, so delete it first — otherwise every deploy after the
+            # first one fails here.
+            rm -f chirpstack/configuration/mosquitto/config/passwd
             docker run --rm \
               -v "$(pwd)/chirpstack/configuration/mosquitto/config:/mosquitto/config" \
               eclipse-mosquitto:2 \
