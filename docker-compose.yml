@@ -1,7 +1,8 @@
 services:
   # Traefik reverse proxy: terminates TLS and routes agrinode.it / api.agrinode.it /
-  # chirpstack.agrinode.it to the right container by Host header. It is the only
-  # service that publishes 80/443; everything else is reached through it.
+  # chirpstack.agrinode.it to the right container by Host header, plus MQTTS for
+  # mqtt.agrinode.it (TCP, SNI-routed) for the gateway's MQTT forwarder. It is the
+  # only service that publishes ports; everything else is reached through it.
   traefik:
     image: traefik:v3.7
     restart: unless-stopped
@@ -12,12 +13,14 @@ services:
       - --entrypoints.web.http.redirections.entrypoint.to=websecure
       - --entrypoints.web.http.redirections.entrypoint.scheme=https
       - --entrypoints.websecure.address=:443
+      - --entrypoints.mqtt.address=:8883
       - --certificatesresolvers.le.acme.email=${ACME_EMAIL}
       - --certificatesresolvers.le.acme.storage=/letsencrypt/acme.json
       - --certificatesresolvers.le.acme.httpchallenge.entrypoint=web
     ports:
       - "80:80"
       - "443:443"
+      - "8883:8883"
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock:ro
       - traefik_letsencrypt:/letsencrypt
@@ -58,17 +61,24 @@ services:
     networks:
       - advatens-network
 
-  # Mosquitto MQTT Broker (for ChirpStack)
+  # Mosquitto MQTT Broker (for ChirpStack). Never publishes a port itself —
+  # internal services reach the anonymous :1883 listener over the docker
+  # network directly; the gateway-facing traffic comes in via Traefik (TLS
+  # termination + cert management) on mqtt.agrinode.it:8883, which forwards
+  # plain TCP here to the separate authenticated :1884 listener.
   mosquitto:
     image: eclipse-mosquitto:2
     restart: unless-stopped
-    ports:
-      - "127.0.0.1:1883:1883"
-      - "8883:8883"
     volumes:
       - ./chirpstack/configuration/mosquitto/config/mosquitto.conf:/mosquitto/config/mosquitto.conf:ro
       - mosquitto_data:/mosquitto/data
       - mosquitto_log:/mosquitto/log
+    labels:
+      - traefik.enable=true
+      - traefik.tcp.routers.mqtt.rule=HostSNI(`mqtt.agrinode.it`)
+      - traefik.tcp.routers.mqtt.entrypoints=mqtt
+      - traefik.tcp.routers.mqtt.tls.certresolver=le
+      - traefik.tcp.services.mqtt.loadbalancer.server.port=1884
     networks:
       - advatens-network
 
