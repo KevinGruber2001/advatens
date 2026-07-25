@@ -71,6 +71,10 @@ services:
     restart: unless-stopped
     volumes:
       - ./chirpstack/configuration/mosquitto/config/mosquitto.conf:/mosquitto/config/mosquitto.conf:ro
+      # Generated fresh from GitHub secrets on every deploy (see deploy.yml) —
+      # must be mounted explicitly, since only single files listed here are
+      # visible in the container, not the rest of the host config directory.
+      - ./chirpstack/configuration/mosquitto/config/passwd:/mosquitto/config/passwd:ro
       - mosquitto_data:/mosquitto/data
       - mosquitto_log:/mosquitto/log
     labels:
@@ -79,6 +83,62 @@ services:
       - traefik.tcp.routers.mqtt.entrypoints=mqtt
       - traefik.tcp.routers.mqtt.tls.certresolver=le
       - traefik.tcp.services.mqtt.loadbalancer.server.port=1884
+    networks:
+      - advatens-network
+
+  # Headscale: self-hosted Tailscale-compatible control server, for naming
+  # and reaching field gateways (e.g. the orchard's LoRaWAN gateway) over a
+  # WireGuard mesh without static IPs or port-forwarding. Headplane below is
+  # its web UI, both reachable at headscale.agrinode.it (headscale on `/`,
+  # headplane on `/admin`, same host/cert per Headplane's own docs).
+  headscale:
+    image: headscale/headscale:0.29.2
+    restart: unless-stopped
+    command: serve
+    labels:
+      - me.tale.headplane.target=headscale
+      - traefik.enable=true
+      - traefik.http.routers.headscale.rule=Host(`headscale.agrinode.it`)
+      - traefik.http.routers.headscale.entrypoints=websecure
+      - traefik.http.routers.headscale.tls.certresolver=le
+      - traefik.http.services.headscale.loadbalancer.server.port=8080
+    volumes:
+      - ./headscale/configuration/config.yaml:/etc/headscale/config.yaml:ro
+      - headscale_data:/var/lib/headscale
+      - headscale_run:/var/run/headscale
+    networks:
+      - advatens-network
+
+  # Headplane: web UI for headscale (device list, pre-auth keys, ACLs).
+  # Needs the docker socket (read-only) to find and signal the headscale
+  # container by its me.tale.headplane.target label above — same trust
+  # level as the socket Traefik already has mounted.
+  headplane:
+    image: ghcr.io/tale/headplane:0.7.0
+    restart: unless-stopped
+    labels:
+      - traefik.enable=true
+      # Same host as headscale, scoped to /admin — this router's labels must
+      # live on headplane's own service block, not headscale's, or Traefik
+      # will route /admin traffic to a container that isn't listening on
+      # port 3000.
+      - traefik.http.routers.headplane-ui.rule=Host(`headscale.agrinode.it`) && PathPrefix(`/admin`)
+      - traefik.http.routers.headplane-ui.entrypoints=websecure
+      - traefik.http.routers.headplane-ui.tls.certresolver=le
+      # Explicit: without this, whether /admin/* correctly goes to headplane
+      # instead of headscale's catch-all Host() router depends on Traefik's
+      # rule-length tiebreak, not something worth leaving implicit.
+      - traefik.http.routers.headplane-ui.priority=10
+      - traefik.http.services.headplane-ui.loadbalancer.server.port=3000
+    volumes:
+      # Generated fresh from GitHub secrets on every deploy (see deploy.yml),
+      # never committed — see headplane-config.example.yaml for the shape.
+      - ./headscale/configuration/headplane-config.yaml:/etc/headplane/config.yaml:ro
+      - ./headscale/configuration/config.yaml:/etc/headscale/config.yaml:ro
+      - headplane_data:/var/lib/headplane
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+    depends_on:
+      - headscale
     networks:
       - advatens-network
 
@@ -218,6 +278,9 @@ volumes:
   mosquitto_log:
   chirpstack_lorawan_frames:
   traefik_letsencrypt:
+  headscale_data:
+  headscale_run:
+  headplane_data:
 
 networks:
   advatens-network:

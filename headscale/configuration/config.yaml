@@ -1,0 +1,50 @@
+# Headscale control server config. No secrets here — TLS is terminated by
+# Traefik (see docker-compose.yml), and headscale listens plain HTTP inside
+# the docker network, same pattern as chirpstack/server/frontend.
+server_url: https://headscale.agrinode.it
+listen_addr: 0.0.0.0:8080
+metrics_listen_addr: 127.0.0.1:9090
+
+grpc_listen_addr: 0.0.0.0:50443
+grpc_allow_insecure: false
+
+noise:
+  private_key_path: /var/lib/headscale/noise_private.key
+
+prefixes:
+  v4: 100.64.0.0/10
+  v6: fd7a:115c:a1e0::/48
+  allocation: sequential
+
+database:
+  type: sqlite
+  sqlite:
+    path: /var/lib/headscale/db.sqlite
+    write_ahead_log: true
+
+# MagicDNS names peers as <name>.<base_domain> — this is resolved only by
+# tailscale/headscale clients over the tailnet, not public DNS, so
+# ts.agrinode.it needs no A record of its own.
+dns:
+  magic_dns: true
+  base_domain: ts.agrinode.it
+  nameservers:
+    global:
+      - 1.1.1.1
+      - 1.0.0.1
+
+# Default Tailscale-hosted DERP relays — fine at this scale (a handful of
+# gateways), no need to self-host a DERP server.
+derp:
+  server:
+    enabled: false
+  urls:
+    - https://controlplane.tailscale.com/derpmap/default
+  auto_update_enabled: true
+  update_frequency: 24h
+
+unix_socket: /var/run/headscale/headscale.sock
+unix_socket_permission: "0770"
+
+log:
+  level: info

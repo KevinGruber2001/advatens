@@ -61,6 +61,40 @@ jobs:
               eclipse-mosquitto:2 \
               mosquitto_passwd -b -c /mosquitto/config/passwd \
                 "${{ secrets.MQTT_GATEWAY_USERNAME }}" "${{ secrets.MQTT_GATEWAY_PASSWORD }}"
+            # mosquitto_passwd creates it owner-only (600), but mosquitto's
+            # broker process runs as its own non-root user inside the
+            # container, so it needs read access too.
+            chmod 644 chirpstack/configuration/mosquitto/config/passwd
+
+            # Headplane's config is likewise rewritten fresh from GitHub
+            # secrets on every deploy — never committed (see .gitignore).
+            # HEADPLANE_API_KEY won't exist yet on the very first deploy
+            # (it's generated from inside the running headscale container,
+            # see headplane-config.example.yaml) — an empty value here is
+            # fine, headplane just runs with API-dependent features disabled
+            # until it's added and this workflow re-runs.
+            cat > headscale/configuration/headplane-config.yaml << EOF
+            server:
+              host: "0.0.0.0"
+              port: 3000
+              base_url: "https://headscale.agrinode.it"
+              cookie_secret: "${{ secrets.HEADPLANE_COOKIE_SECRET }}"
+              cookie_secure: true
+              data_path: "/var/lib/headplane"
+
+            headscale:
+              url: "http://headscale:8080"
+              public_url: "https://headscale.agrinode.it"
+              config_path: "/etc/headscale/config.yaml"
+              api_key: "${{ secrets.HEADPLANE_API_KEY }}"
+
+            integration:
+              docker:
+                enabled: true
+                container_label: "me.tale.headplane.target=headscale"
+                socket: "unix:///var/run/docker.sock"
+            EOF
+            chmod 600 headscale/configuration/headplane-config.yaml
 
             # --force-recreate guarantees every container picks up config
             # changes (image tags, env vars, or mounted file contents) on
