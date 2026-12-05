@@ -143,6 +143,32 @@ func (ns NullStationSyncStatus) Value() (driver.Value, error) {
 	return string(ns.StationSyncStatus), nil
 }
 
+type AlertEvent struct {
+	ID           uuid.UUID          `json:"id"`
+	RuleID       uuid.UUID          `json:"rule_id"`
+	StationID    uuid.UUID          `json:"station_id"`
+	FiredAt      pgtype.Timestamptz `json:"fired_at"`
+	ResolvedAt   pgtype.Timestamptz `json:"resolved_at"`
+	TriggerValue *float64           `json:"trigger_value"`
+	Threshold    *float64           `json:"threshold"`
+}
+
+type AlertRule struct {
+	ID             uuid.UUID          `json:"id"`
+	OrchardID      uuid.UUID          `json:"orchard_id"`
+	UserID         string             `json:"user_id"`
+	Name           string             `json:"name"`
+	Kind           string             `json:"kind"`
+	MetricType     NullMetricType     `json:"metric_type"`
+	Comparison     *string            `json:"comparison"`
+	Threshold      *float64           `json:"threshold"`
+	OfflineMinutes *int32             `json:"offline_minutes"`
+	Channels       []string           `json:"channels"`
+	Enabled        bool               `json:"enabled"`
+	CreatedAt      pgtype.Timestamptz `json:"created_at"`
+	UpdatedAt      pgtype.Timestamptz `json:"updated_at"`
+}
+
 type Measurement struct {
 	Time       pgtype.Timestamptz `json:"time"`
 	StationID  uuid.UUID          `json:"station_id"`
@@ -178,11 +204,12 @@ type OrchardMember struct {
 }
 
 type Station struct {
-	ID         uuid.UUID         `json:"id"`
-	OrchardID  uuid.UUID         `json:"orchard_id"`
-	Name       string            `json:"name"`
-	DeviceID   string            `json:"device_id"`
-	CreatedAt  pgtype.Timestamp  `json:"created_at"`
-	SyncStatus StationSyncStatus `json:"sync_status"`
-	AppKey     *string           `json:"app_key"`
+	ID         uuid.UUID          `json:"id"`
+	OrchardID  uuid.UUID          `json:"orchard_id"`
+	Name       string             `json:"name"`
+	DeviceID   string             `json:"device_id"`
+	CreatedAt  pgtype.Timestamp   `json:"created_at"`
+	SyncStatus StationSyncStatus  `json:"sync_status"`
+	AppKey     *string            `json:"app_key"`
+	LastSeenAt pgtype.Timestamptz `json:"last_seen_at"`
 }

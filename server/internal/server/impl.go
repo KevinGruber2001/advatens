@@ -4,6 +4,7 @@ import (
 	"context"
 
 	"github.com/jackc/pgx/v5/pgxpool"
+
 	db "server/internal/db/sqlc"
 	"server/internal/geodata"
 )
@@ -31,12 +32,14 @@ type Server struct {
 	queries db.Querier
 	sync    Nudger
 	plots   PlotFinder
+	alerts  Alerts
 }
 
-func NewServer(dbPool *pgxpool.Pool, sync Nudger) Server {
+func NewServer(dbPool *pgxpool.Pool, sync Nudger, alerts Alerts) Server {
 	return Server{
 		queries: db.New(dbPool),
 		sync:    sync,
 		plots:   geodata.NewClient(),
+		alerts:  alerts,
 	}
 }

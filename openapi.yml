@@ -10,6 +10,8 @@ tags:
     description: Manage orchards
   - name: station
     description: Manage stations
+  - name: alert
+    description: Each member's own alert rules and incidents per orchard
 
 servers:
   - url: http://localhost:8888
@@ -375,6 +377,221 @@ paths:
               schema:
                 $ref: '#/components/schemas/Error'
 
+  # Alerting endpoints. Every member has their own alert rules for an orchard:
+  # these only ever read and change the rules of the authenticated user.
+  /orchards/{orchardId}/alert-rules:
+    parameters:
+      - name: orchardId
+        in: path
+        required: true
+        description: ID of the orchard
+        schema:
+          type: string
+          format: uuid
+
+    get:
+      tags:
+        - alert
+      summary: Get the caller's alert rules for an orchard
+      operationId: getAlertRules
+      responses:
+        '200':
+          description: The caller's alert rules
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/AlertRule'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Orchard not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+    post:
+      tags:
+        - alert
+      summary: Add an alert rule for the caller
+      operationId: createAlertRule
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AlertRuleInput'
+      responses:
+        '201':
+          description: Alert rule created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AlertRule'
+        '400':
+          description: Invalid input
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Orchard not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+  /orchards/{orchardId}/alerts:
+    parameters:
+      - name: orchardId
+        in: path
+        required: true
+        description: ID of the orchard
+        schema:
+          type: string
+          format: uuid
+
+    get:
+      tags:
+        - alert
+      summary: Get what the caller's alert rules fired in an orchard, open incidents first, then newest first
+      operationId: getAlertEvents
+      responses:
+        '200':
+          description: The most recent incidents
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/AlertEvent'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Orchard not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+  /alert-rules/{ruleId}:
+    parameters:
+      - name: ruleId
+        in: path
+        required: true
+        description: ID of the alert rule
+        schema:
+          type: string
+          format: uuid
+
+    put:
+      tags:
+        - alert
+      summary: Replace one of the caller's alert rules (the kind cannot change)
+      operationId: updateAlertRule
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AlertRuleInput'
+      responses:
+        '200':
+          description: Alert rule updated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AlertRule'
+        '400':
+          description: Invalid input
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Alert rule not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+    delete:
+      tags:
+        - alert
+      summary: Delete one of the caller's alert rules and its incidents
+      operationId: deleteAlertRule
+      responses:
+        '204':
+          description: Alert rule deleted
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Alert rule not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+  /me/notifications/test:
+    post:
+      tags:
+        - alert
+      summary: Send the caller a test notification over one channel
+      operationId: sendTestNotification
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TestNotification'
+      responses:
+        '204':
+          description: Test notification sent
+        '400':
+          description: The channel is not set up on this server
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '502':
+          description: The notification could not be delivered
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
   /metrics:
     get:
       tags:
@@ -656,6 +873,166 @@ components:
           type: number
           format: float
           description: Measured value
+
+    MetricType:
+      type: string
+      description: Type of metric
+      enum:
+        - temperature
+        - soil_moisture
+        - humidity
+        - ph
+        - battery_level
+
+    NotificationChannel:
+      type: string
+      description: A way to deliver a notification
+      enum:
+        - email
+
+    AlertRuleKind:
+      type: string
+      description: threshold rules watch a reading, offline rules watch for
+        stations that stop reporting
+      enum:
+        - threshold
+        - offline
+
+    AlertComparison:
+      type: string
+      enum:
+        - below
+        - above
+
+    AlertRule:
+      type: object
+      description: One member's alert for one orchard. It applies to every
+        station in the orchard.
+      required:
+        - id
+        - orchard_id
+        - name
+        - kind
+        - channels
+        - enabled
+      properties:
+        id:
+          type: string
+          format: uuid
+        orchard_id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        kind:
+          $ref: '#/components/schemas/AlertRuleKind'
+        metric_type:
+          $ref: '#/components/schemas/MetricType'
+        comparison:
+          $ref: '#/components/schemas/AlertComparison'
+        threshold:
+          type: number
+          format: double
+          description: Threshold rules only. In the unit the metric is stored
+            in (°C, %, volts for battery_level).
+        offline_minutes:
+          type: integer
+          description: Offline rules only. How long a station must be silent.
+        channels:
+          type: array
+          description: Where the alert is sent. Empty means it is only shown
+            in the app.
+          items:
+            $ref: '#/components/schemas/NotificationChannel'
+        enabled:
+          type: boolean
+
+    AlertRuleInput:
+      type: object
+      description: Threshold rules need metric_type, comparison and threshold;
+        offline rules need offline_minutes.
+      required:
+        - name
+        - kind
+        - channels
+        - enabled
+      properties:
+        name:
+          type: string
+          description: 2 to 64 characters
+        kind:
+          $ref: '#/components/schemas/AlertRuleKind'
+        metric_type:
+          $ref: '#/components/schemas/MetricType'
+        comparison:
+          $ref: '#/components/schemas/AlertComparison'
+        threshold:
+          type: number
+          format: double
+        offline_minutes:
+          type: integer
+          description: 30 minutes to 7 days
+        channels:
+          type: array
+          items:
+            $ref: '#/components/schemas/NotificationChannel'
+        enabled:
+          type: boolean
+
+    AlertEvent:
+      type: object
+      description: One time a rule fired for a station. It is open until
+        resolved_at is set.
+      required:
+        - id
+        - rule_id
+        - rule_name
+        - station_id
+        - station_name
+        - kind
+        - fired_at
+      properties:
+        id:
+          type: string
+          format: uuid
+        rule_id:
+          type: string
+          format: uuid
+        rule_name:
+          type: string
+        station_id:
+          type: string
+          format: uuid
+        station_name:
+          type: string
+        kind:
+          $ref: '#/components/schemas/AlertRuleKind'
+        metric_type:
+          $ref: '#/components/schemas/MetricType'
+        comparison:
+          $ref: '#/components/schemas/AlertComparison'
+        threshold:
+          type: number
+          format: double
+          description: The rule's threshold when it fired
+        trigger_value:
+          type: number
+          format: double
+          description: The reading that fired the rule
+        fired_at:
+          type: string
+          format: date-time
+        resolved_at:
+          type: string
+          format: date-time
+
+    TestNotification:
+      type: object
+      required:
+        - channel
+      properties:
+        channel:
+          $ref: '#/components/schemas/NotificationChannel'
 
     Error:
       type: object

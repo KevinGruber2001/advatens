@@ -26,6 +26,17 @@ type EnvVars struct {
 	CHIRPSTACK_API_TOKEN      string `mapstructure:"CHIRPSTACK_API_TOKEN"`
 	CHIRPSTACK_ADMIN_EMAIL    string `mapstructure:"CHIRPSTACK_ADMIN_EMAIL"`
 	CHIRPSTACK_ADMIN_PASSWORD string `mapstructure:"CHIRPSTACK_ADMIN_PASSWORD"`
+
+	// Alerting. Email alerts are sent only when SMTP_HOST and
+	// ALERT_EMAIL_FROM are set; without them alerts are still evaluated and
+	// shown in the app.
+	SMTP_HOST        string `mapstructure:"SMTP_HOST"`
+	SMTP_PORT        string `mapstructure:"SMTP_PORT"`
+	SMTP_USERNAME    string `mapstructure:"SMTP_USERNAME"`
+	SMTP_PASSWORD    string `mapstructure:"SMTP_PASSWORD"`
+	ALERT_EMAIL_FROM string `mapstructure:"ALERT_EMAIL_FROM"`
+	// Public URL of the frontend, used for links in notifications.
+	APP_BASE_URL string `mapstructure:"APP_BASE_URL"`
 }
 
 func LoadConfig() (config EnvVars, err error) {
@@ -82,6 +93,24 @@ func LoadConfig() (config EnvVars, err error) {
 	}
 	if config.CHIRPSTACK_ADMIN_PASSWORD == "" {
 		config.CHIRPSTACK_ADMIN_PASSWORD = os.Getenv("CHIRPSTACK_ADMIN_PASSWORD")
+	}
+	if config.SMTP_HOST == "" {
+		config.SMTP_HOST = os.Getenv("SMTP_HOST")
+	}
+	if config.SMTP_PORT == "" {
+		config.SMTP_PORT = os.Getenv("SMTP_PORT")
+	}
+	if config.SMTP_USERNAME == "" {
+		config.SMTP_USERNAME = os.Getenv("SMTP_USERNAME")
+	}
+	if config.SMTP_PASSWORD == "" {
+		config.SMTP_PASSWORD = os.Getenv("SMTP_PASSWORD")
+	}
+	if config.ALERT_EMAIL_FROM == "" {
+		config.ALERT_EMAIL_FROM = os.Getenv("ALERT_EMAIL_FROM")
+	}
+	if config.APP_BASE_URL == "" {
+		config.APP_BASE_URL = os.Getenv("APP_BASE_URL")
 	}
 
 	return

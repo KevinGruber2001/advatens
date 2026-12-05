@@ -1,5 +1,5 @@
 import { http, HttpResponse } from "msw"
-import { mockOrchards, allStations, mockMetrics } from "./data"
+import { mockOrchards, allStations, mockMetrics, mockAlertRules, mockAlertEvents, defaultAlertRules } from "./data"
 import { mockPlots } from "./plots"
 
 type MockParcel = { municipality: number; number: string }
@@ -10,6 +10,12 @@ const noParcel = (parcel: MockParcel) =>
   HttpResponse.json({ code: 400, message: `No parcel ${parcel.number} in that municipality.` }, { status: 400 })
 
 const BASE = "http://localhost:8888"
+
+type AlertRuleBody = Omit<(typeof mockAlertRules)[number], "id" | "orchard_id">
+
+const rulesOf = (orchardId: unknown) => mockAlertRules.filter((r) => r.orchard_id === orchardId)
+
+const notFound = (what: string) => HttpResponse.json({ code: 404, message: `${what} not found` }, { status: 404 })
 
 export const handlers = [
   // --- Orchards ---
@@ -36,6 +42,7 @@ export const handlers = [
       plot,
     }
     mockOrchards.push(newOrchard)
+    mockAlertRules.push(...defaultAlertRules(newOrchard.id))
     return HttpResponse.json(newOrchard, { status: 201 })
   }),
 
@@ -112,6 +119,53 @@ export const handlers = [
       const stationIdx = orchard.stations?.findIndex((s) => s.id === params.stationId) ?? -1
       if (stationIdx !== -1) orchard.stations?.splice(stationIdx, 1)
     }
+    return new HttpResponse(null, { status: 204 })
+  }),
+
+  // --- Alert rules (the mock user's own) ---
+  http.get(`${BASE}/orchards/:orchardId/alert-rules`, ({ params }) => {
+    return HttpResponse.json(rulesOf(params.orchardId))
+  }),
+
+  http.post(`${BASE}/orchards/:orchardId/alert-rules`, async ({ params, request }) => {
+    const body = (await request.json()) as AlertRuleBody
+    const rule = { ...body, id: crypto.randomUUID(), orchard_id: params.orchardId as string }
+    mockAlertRules.push(rule)
+    return HttpResponse.json(rule, { status: 201 })
+  }),
+
+  http.put(`${BASE}/alert-rules/:ruleId`, async ({ params, request }) => {
+    const idx = mockAlertRules.findIndex((r) => r.id === params.ruleId)
+    if (idx === -1) return notFound("Alert rule")
+    const body = (await request.json()) as AlertRuleBody
+    const { id, orchard_id } = mockAlertRules[idx]
+    mockAlertRules[idx] = { ...body, id, orchard_id }
+    // Like the server: switching a rule off ends its open incidents.
+    if (!body.enabled) {
+      for (const event of mockAlertEvents) {
+        if (event.rule_id === id && !event.resolved_at) event.resolved_at = new Date().toISOString()
+      }
+    }
+    return HttpResponse.json(mockAlertRules[idx])
+  }),
+
+  http.delete(`${BASE}/alert-rules/:ruleId`, ({ params }) => {
+    const idx = mockAlertRules.findIndex((r) => r.id === params.ruleId)
+    if (idx === -1) return notFound("Alert rule")
+    mockAlertRules.splice(idx, 1)
+    for (let i = mockAlertEvents.length - 1; i >= 0; i--) {
+      if (mockAlertEvents[i].rule_id === params.ruleId) mockAlertEvents.splice(i, 1)
+    }
+    return new HttpResponse(null, { status: 204 })
+  }),
+
+  // --- Alert incidents ---
+  http.get(`${BASE}/orchards/:orchardId/alerts`, ({ params }) => {
+    const ruleIds = new Set(rulesOf(params.orchardId).map((r) => r.id))
+    return HttpResponse.json(mockAlertEvents.filter((e) => ruleIds.has(e.rule_id)))
+  }),
+
+  http.post(`${BASE}/me/notifications/test`, () => {
     return new HttpResponse(null, { status: 204 })
   }),
 

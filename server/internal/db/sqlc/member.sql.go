@@ -11,6 +11,28 @@ import (
 	"github.com/google/uuid"
 )
 
+const getAlertRuleRole = `-- name: GetAlertRuleRole :one
+SELECT m.role
+FROM alert_rule r
+JOIN orchard_member m ON m.orchard_id = r.orchard_id AND m.user_id = r.user_id
+WHERE r.id = $1
+  AND r.user_id = $2
+`
+
+type GetAlertRuleRoleParams struct {
+	ID     uuid.UUID `json:"id"`
+	UserID string    `json:"user_id"`
+}
+
+// The caller's role on the orchard of an alert rule, if the rule is theirs.
+// Someone else's rule returns no row, like a rule that does not exist.
+func (q *Queries) GetAlertRuleRole(ctx context.Context, arg GetAlertRuleRoleParams) (OrchardRole, error) {
+	row := q.db.QueryRow(ctx, getAlertRuleRole, arg.ID, arg.UserID)
+	var role OrchardRole
+	err := row.Scan(&role)
+	return role, err
+}
+
 const getOrchardRole = `-- name: GetOrchardRole :one
 SELECT role FROM orchard_member
 WHERE orchard_id = $1
