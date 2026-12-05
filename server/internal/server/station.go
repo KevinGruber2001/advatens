@@ -4,7 +4,10 @@ import (
 	"context"
 	"errors"
 	"log"
+	"math"
+	"net/http"
 
+	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
 
 	db "server/internal/db/sqlc"
@@ -124,4 +127,60 @@ func (s Server) DeleteStation(ctx context.Context, request DeleteStationRequestO
 	s.sync.Nudge()
 
 	return DeleteStation204Response{}, nil
+}
+
+// validateStationLocation checks the ranges the OpenAPI schema declares; the
+// strict handler decodes the body but does not enforce them. Non-finite
+// values are rejected too: JSON has no literal for them, but an overflowing
+// number such as 1e999 decodes to +Inf.
+func validateStationLocation(loc StationLocation) error {
+	if math.IsNaN(loc.Latitude) || loc.Latitude < -90 || loc.Latitude > 90 {
+		return errors.New("latitude must be between -90 and 90")
+	}
+	if math.IsNaN(loc.Longitude) || loc.Longitude < -180 || loc.Longitude > 180 {
+		return errors.New("longitude must be between -180 and 180")
+	}
+	if loc.AccuracyM != nil && (math.IsNaN(*loc.AccuracyM) || math.IsInf(*loc.AccuracyM, 0) || *loc.AccuracyM < 0) {
+		return errors.New("accuracy_m must be a non-negative number")
+	}
+	return nil
+}
+
+func (s Server) SetStationLocation(ctx context.Context, request SetStationLocationRequestObject) (SetStationLocationResponseObject, error) {
+	if request.Body == nil {
+		return SetStationLocation400JSONResponse(errorResponse(http.StatusBadRequest, "request body is required")), nil
+	}
+	if err := validateStationLocation(*request.Body); err != nil {
+		return SetStationLocation400JSONResponse(errorResponse(http.StatusBadRequest, err.Error())), nil
+	}
+
+	// No Nudge: location lives only in our database, ChirpStack never sees it.
+	station, err := s.queries.SetStationLocation(ctx, db.SetStationLocationParams{
+		ID:                request.StationId,
+		Latitude:          request.Body.Latitude,
+		Longitude:         request.Body.Longitude,
+		LocationAccuracyM: request.Body.AccuracyM,
+	})
+	if errors.Is(err, pgx.ErrNoRows) {
+		return SetStationLocation404JSONResponse(errorResponse(http.StatusNotFound, "station not found")), nil
+	}
+	if err != nil {
+		log.Printf("error setting location of station %s: %v", request.StationId, err)
+		return nil, err
+	}
+
+	return SetStationLocation200JSONResponse(StationToDomain(station)), nil
+}
+
+func (s Server) ClearStationLocation(ctx context.Context, request ClearStationLocationRequestObject) (ClearStationLocationResponseObject, error) {
+	rows, err := s.queries.ClearStationLocation(ctx, request.StationId)
+	if err != nil {
+		log.Printf("error clearing location of station %s: %v", request.StationId, err)
+		return nil, err
+	}
+	if rows == 0 {
+		return ClearStationLocation404JSONResponse(errorResponse(http.StatusNotFound, "station not found")), nil
+	}
+
+	return ClearStationLocation204Response{}, nil
 }

@@ -11,6 +11,7 @@ import (
 )
 
 type Querier interface {
+	ClearStationLocation(ctx context.Context, id uuid.UUID) (int64, error)
 	CreateOrchard(ctx context.Context, arg CreateOrchardParams) (Orchard, error)
 	CreateStation(ctx context.Context, arg CreateStationParams) (Station, error)
 	DeleteOrchard(ctx context.Context, id uuid.UUID) error
@@ -25,6 +26,8 @@ type Querier interface {
 	ListStationsByOrchards(ctx context.Context, orchardIds []uuid.UUID) ([]Station, error)
 	ListStationsForSync(ctx context.Context) ([]Station, error)
 	MarkStationDeletePending(ctx context.Context, id uuid.UUID) error
+	// Location is not ChirpStack state, so these leave sync_status untouched.
+	SetStationLocation(ctx context.Context, arg SetStationLocationParams) (Station, error)
 	SetStationSyncStatus(ctx context.Context, arg SetStationSyncStatusParams) error
 	UpdateOrchard(ctx context.Context, arg UpdateOrchardParams) (Orchard, error)
 	UpdateStation(ctx context.Context, arg UpdateStationParams) (Station, error)

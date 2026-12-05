@@ -32,6 +32,7 @@ import {
   AlertDialogTrigger,
 } from "./ui/alert-dialog"
 import RenameOrchard from "./RenameOrchard"
+import OrchardMapCard from "./OrchardMapCard"
 
 function OrchardHeaderActions({ orchardId, orchardName }: { orchardId: string; orchardName: string }) {
   const apiClient = useApiClient()
@@ -262,6 +263,7 @@ function OrchardOverview() {
         </Card>
       ) : (
         <div className="space-y-4">
+          <OrchardMapCard stations={stations} />
           <ComparisonChart stations={stations} metricType="temperature" />
           <ComparisonChart stations={stations} metricType="soil_moisture" />
         </div>

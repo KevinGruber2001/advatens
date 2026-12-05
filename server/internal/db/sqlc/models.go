@@ -125,11 +125,14 @@ type Orchard struct {
 }
 
 type Station struct {
-	ID         uuid.UUID         `json:"id"`
-	OrchardID  uuid.UUID         `json:"orchard_id"`
-	Name       string            `json:"name"`
-	DeviceID   string            `json:"device_id"`
-	CreatedAt  pgtype.Timestamp  `json:"created_at"`
-	SyncStatus StationSyncStatus `json:"sync_status"`
-	AppKey     *string           `json:"app_key"`
+	ID                uuid.UUID         `json:"id"`
+	OrchardID         uuid.UUID         `json:"orchard_id"`
+	Name              string            `json:"name"`
+	DeviceID          string            `json:"device_id"`
+	CreatedAt         pgtype.Timestamp  `json:"created_at"`
+	SyncStatus        StationSyncStatus `json:"sync_status"`
+	AppKey            *string           `json:"app_key"`
+	Latitude          *float64          `json:"latitude"`
+	Longitude         *float64          `json:"longitude"`
+	LocationAccuracyM *float64          `json:"location_accuracy_m"`
 }

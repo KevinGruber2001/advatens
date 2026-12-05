@@ -1,5 +1,5 @@
 import { http, HttpResponse } from "msw"
-import { mockOrchards, allStations, mockMetrics } from "./data"
+import { mockOrchards, allStations, mockMetrics, type MockStation } from "./data"
 
 const BASE = "http://localhost:8888"
 
@@ -52,7 +52,7 @@ export const handlers = [
   http.post(`${BASE}/stations`, async ({ request }) => {
     const body = (await request.json()) as { orchard_id: string; name: string }
     const deviceId = crypto.randomUUID().replace(/-/g, "").slice(0, 16)
-    const newStation = {
+    const newStation: MockStation = {
       id: crypto.randomUUID(),
       orchard_id: body.orchard_id,
       name: body.name,
@@ -84,6 +84,26 @@ export const handlers = [
     if (body.name) station.name = body.name
     if (body.device_id) station.device_id = body.device_id
     return HttpResponse.json(station)
+  }),
+
+  http.put(`${BASE}/stations/:stationId/location`, async ({ params, request }) => {
+    const station = allStations.find((s) => s.id === params.stationId)
+    if (!station) return HttpResponse.json({ code: 404, message: "Station not found" }, { status: 404 })
+    const body = (await request.json()) as NonNullable<MockStation["location"]>
+    if (!(Math.abs(body.latitude) <= 90) || !(Math.abs(body.longitude) <= 180)) {
+      return HttpResponse.json({ code: 400, message: "coordinates out of range" }, { status: 400 })
+    }
+    // Replaced as a whole, like the real API: a hand-placed pin drops the
+    // accuracy an earlier phone fix had.
+    station.location = { latitude: body.latitude, longitude: body.longitude, accuracy_m: body.accuracy_m }
+    return HttpResponse.json(station)
+  }),
+
+  http.delete(`${BASE}/stations/:stationId/location`, ({ params }) => {
+    const station = allStations.find((s) => s.id === params.stationId)
+    if (!station) return HttpResponse.json({ code: 404, message: "Station not found" }, { status: 404 })
+    delete station.location
+    return new HttpResponse(null, { status: 204 })
   }),
 
   http.delete(`${BASE}/stations/:stationId`, ({ params }) => {

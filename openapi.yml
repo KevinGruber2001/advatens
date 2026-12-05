@@ -321,6 +321,77 @@ paths:
               schema:
                 $ref: '#/components/schemas/Error'
 
+  /stations/{stationId}/location:
+    parameters:
+      - name: stationId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+        description: ID of the station
+
+    put:
+      tags:
+        - station
+      summary: Set where the station physically stands
+      description: Stations carry no GNSS hardware. The location is captured
+        once from the installer's phone, or by placing a pin on the map, and
+        replaced as a whole whenever the station is moved.
+      operationId: setStationLocation
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/StationLocation'
+      responses:
+        '200':
+          description: Location saved
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Station'
+        '400':
+          description: Invalid input
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Station not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+    delete:
+      tags:
+        - station
+      summary: Remove the station's location
+      operationId: clearStationLocation
+      responses:
+        '204':
+          description: Location removed (no content)
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Station not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
   /metrics:
     get:
       tags:
@@ -450,6 +521,36 @@ components:
         device_id:
           type: string
           description: ChirpStack device ID linked to this station
+        location:
+          $ref: '#/components/schemas/StationLocation'
+
+    StationLocation:
+      type: object
+      description: Where a station physically stands (WGS 84). Absent on a
+        station that has not been placed yet.
+      required:
+        - latitude
+        - longitude
+      properties:
+        latitude:
+          type: number
+          format: double
+          minimum: -90
+          maximum: 90
+          description: Latitude in decimal degrees
+        longitude:
+          type: number
+          format: double
+          minimum: -180
+          maximum: 180
+          description: Longitude in decimal degrees
+        accuracy_m:
+          type: number
+          format: double
+          minimum: 0
+          description: Horizontal accuracy radius in metres reported by the
+            device that captured the position. Omitted when the pin was
+            placed by hand.
 
     StationCreate:
       type: object

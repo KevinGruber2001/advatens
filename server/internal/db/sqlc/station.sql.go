@@ -11,10 +11,27 @@ import (
 	"github.com/google/uuid"
 )
 
+const clearStationLocation = `-- name: ClearStationLocation :execrows
+UPDATE station
+SET latitude = NULL,
+    longitude = NULL,
+    location_accuracy_m = NULL
+WHERE id = $1
+  AND sync_status != 'delete_pending'
+`
+
+func (q *Queries) ClearStationLocation(ctx context.Context, id uuid.UUID) (int64, error) {
+	result, err := q.db.Exec(ctx, clearStationLocation, id)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
 const createStation = `-- name: CreateStation :one
 INSERT INTO station (name, device_id, orchard_id, app_key)
 VALUES ($1, $2, $3, $4)
-    RETURNING id, orchard_id, name, device_id, created_at, sync_status, app_key
+    RETURNING id, orchard_id, name, device_id, created_at, sync_status, app_key, latitude, longitude, location_accuracy_m
 `
 
 type CreateStationParams struct {
@@ -40,12 +57,15 @@ func (q *Queries) CreateStation(ctx context.Context, arg CreateStationParams) (S
 		&i.CreatedAt,
 		&i.SyncStatus,
 		&i.AppKey,
+		&i.Latitude,
+		&i.Longitude,
+		&i.LocationAccuracyM,
 	)
 	return i, err
 }
 
 const getStationByDeviceId = `-- name: GetStationByDeviceId :one
-SELECT id, orchard_id, name, device_id, created_at, sync_status, app_key FROM station
+SELECT id, orchard_id, name, device_id, created_at, sync_status, app_key, latitude, longitude, location_accuracy_m FROM station
 WHERE device_id = $1
   AND sync_status != 'delete_pending'
 `
@@ -61,12 +81,15 @@ func (q *Queries) GetStationByDeviceId(ctx context.Context, deviceID string) (St
 		&i.CreatedAt,
 		&i.SyncStatus,
 		&i.AppKey,
+		&i.Latitude,
+		&i.Longitude,
+		&i.LocationAccuracyM,
 	)
 	return i, err
 }
 
 const getStationById = `-- name: GetStationById :one
-SELECT id, orchard_id, name, device_id, created_at, sync_status, app_key FROM station
+SELECT id, orchard_id, name, device_id, created_at, sync_status, app_key, latitude, longitude, location_accuracy_m FROM station
 WHERE id = $1
   AND sync_status != 'delete_pending'
 `
@@ -82,6 +105,9 @@ func (q *Queries) GetStationById(ctx context.Context, id uuid.UUID) (Station, er
 		&i.CreatedAt,
 		&i.SyncStatus,
 		&i.AppKey,
+		&i.Latitude,
+		&i.Longitude,
+		&i.LocationAccuracyM,
 	)
 	return i, err
 }
@@ -97,7 +123,7 @@ func (q *Queries) HardDeleteStation(ctx context.Context, id uuid.UUID) error {
 }
 
 const listStationsByOrchard = `-- name: ListStationsByOrchard :many
-SELECT id, orchard_id, name, device_id, created_at, sync_status, app_key FROM station
+SELECT id, orchard_id, name, device_id, created_at, sync_status, app_key, latitude, longitude, location_accuracy_m FROM station
 WHERE orchard_id = $1
   AND sync_status != 'delete_pending'
 ORDER BY created_at DESC
@@ -120,6 +146,9 @@ func (q *Queries) ListStationsByOrchard(ctx context.Context, orchardID uuid.UUID
 			&i.CreatedAt,
 			&i.SyncStatus,
 			&i.AppKey,
+			&i.Latitude,
+			&i.Longitude,
+			&i.LocationAccuracyM,
 		); err != nil {
 			return nil, err
 		}
@@ -132,7 +161,7 @@ func (q *Queries) ListStationsByOrchard(ctx context.Context, orchardID uuid.UUID
 }
 
 const listStationsByOrchards = `-- name: ListStationsByOrchards :many
-SELECT id, orchard_id, name, device_id, created_at, sync_status, app_key FROM station
+SELECT id, orchard_id, name, device_id, created_at, sync_status, app_key, latitude, longitude, location_accuracy_m FROM station
 WHERE orchard_id = ANY($1::uuid[])
   AND sync_status != 'delete_pending'
 ORDER BY created_at DESC
@@ -155,6 +184,9 @@ func (q *Queries) ListStationsByOrchards(ctx context.Context, orchardIds []uuid.
 			&i.CreatedAt,
 			&i.SyncStatus,
 			&i.AppKey,
+			&i.Latitude,
+			&i.Longitude,
+			&i.LocationAccuracyM,
 		); err != nil {
 			return nil, err
 		}
@@ -167,7 +199,7 @@ func (q *Queries) ListStationsByOrchards(ctx context.Context, orchardIds []uuid.
 }
 
 const listStationsForSync = `-- name: ListStationsForSync :many
-SELECT id, orchard_id, name, device_id, created_at, sync_status, app_key FROM station
+SELECT id, orchard_id, name, device_id, created_at, sync_status, app_key, latitude, longitude, location_accuracy_m FROM station
 `
 
 func (q *Queries) ListStationsForSync(ctx context.Context) ([]Station, error) {
@@ -187,6 +219,9 @@ func (q *Queries) ListStationsForSync(ctx context.Context) ([]Station, error) {
 			&i.CreatedAt,
 			&i.SyncStatus,
 			&i.AppKey,
+			&i.Latitude,
+			&i.Longitude,
+			&i.LocationAccuracyM,
 		); err != nil {
 			return nil, err
 		}
@@ -207,6 +242,48 @@ WHERE id = $1
 func (q *Queries) MarkStationDeletePending(ctx context.Context, id uuid.UUID) error {
 	_, err := q.db.Exec(ctx, markStationDeletePending, id)
 	return err
+}
+
+const setStationLocation = `-- name: SetStationLocation :one
+
+UPDATE station
+SET latitude = $2::double precision,
+    longitude = $3::double precision,
+    location_accuracy_m = $4
+WHERE id = $1
+  AND sync_status != 'delete_pending'
+    RETURNING id, orchard_id, name, device_id, created_at, sync_status, app_key, latitude, longitude, location_accuracy_m
+`
+
+type SetStationLocationParams struct {
+	ID                uuid.UUID `json:"id"`
+	Latitude          float64   `json:"latitude"`
+	Longitude         float64   `json:"longitude"`
+	LocationAccuracyM *float64  `json:"location_accuracy_m"`
+}
+
+// Location is not ChirpStack state, so these leave sync_status untouched.
+func (q *Queries) SetStationLocation(ctx context.Context, arg SetStationLocationParams) (Station, error) {
+	row := q.db.QueryRow(ctx, setStationLocation,
+		arg.ID,
+		arg.Latitude,
+		arg.Longitude,
+		arg.LocationAccuracyM,
+	)
+	var i Station
+	err := row.Scan(
+		&i.ID,
+		&i.OrchardID,
+		&i.Name,
+		&i.DeviceID,
+		&i.CreatedAt,
+		&i.SyncStatus,
+		&i.AppKey,
+		&i.Latitude,
+		&i.Longitude,
+		&i.LocationAccuracyM,
+	)
+	return i, err
 }
 
 const setStationSyncStatus = `-- name: SetStationSyncStatus :exec
@@ -231,7 +308,7 @@ SET name = coalesce($2, name),
     sync_status = 'pending'
 WHERE id = $1
   AND sync_status != 'delete_pending'
-    RETURNING id, orchard_id, name, device_id, created_at, sync_status, app_key
+    RETURNING id, orchard_id, name, device_id, created_at, sync_status, app_key, latitude, longitude, location_accuracy_m
 `
 
 type UpdateStationParams struct {
@@ -250,6 +327,9 @@ func (q *Queries) UpdateStation(ctx context.Context, arg UpdateStationParams) (S
 		&i.CreatedAt,
 		&i.SyncStatus,
 		&i.AppKey,
+		&i.Latitude,
+		&i.Longitude,
+		&i.LocationAccuracyM,
 	)
 	return i, err
 }

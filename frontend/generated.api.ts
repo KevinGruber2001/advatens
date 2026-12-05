@@ -12,10 +12,24 @@ type Station = {
   orchard_id: string;
   name: string;
   device_id: string;
+  location?: StationLocation | undefined;
+};
+type StationLocation = {
+  latitude: number;
+  longitude: number;
+  accuracy_m?: number | undefined;
 };
 
 const OrchardCreate = z
   .object({ name: z.string().min(2).max(32) })
+  .strict()
+  .passthrough();
+const StationLocation: z.ZodType<StationLocation> = z
+  .object({
+    latitude: z.number().gte(-90).lte(90),
+    longitude: z.number().gte(-180).lte(180),
+    accuracy_m: z.number().gte(0).optional(),
+  })
   .strict()
   .passthrough();
 const Station: z.ZodType<Station> = z
@@ -24,6 +38,7 @@ const Station: z.ZodType<Station> = z
     orchard_id: z.string().uuid(),
     name: z.string(),
     device_id: z.string(),
+    location: StationLocation.optional(),
   })
   .strict()
   .passthrough();
@@ -84,6 +99,7 @@ const Metric = z
 
 export const schemas = {
   OrchardCreate,
+  StationLocation,
   Station,
   Orchard,
   Error,
@@ -390,6 +406,69 @@ const endpoints = makeApi([
     method: "delete",
     path: "/stations/:stationId",
     alias: "deleteStation",
+    requestFormat: "json",
+    parameters: [
+      {
+        name: "stationId",
+        type: "Path",
+        schema: z.string().uuid(),
+      },
+    ],
+    response: z.void(),
+    errors: [
+      {
+        status: 401,
+        description: `Unauthorized`,
+        schema: Error,
+      },
+      {
+        status: 404,
+        description: `Station not found`,
+        schema: Error,
+      },
+    ],
+  },
+  {
+    method: "put",
+    path: "/stations/:stationId/location",
+    alias: "setStationLocation",
+    description: `Stations carry no GNSS hardware. The location is captured once from the installer&#x27;s phone, or by placing a pin on the map, and replaced as a whole whenever the station is moved.`,
+    requestFormat: "json",
+    parameters: [
+      {
+        name: "body",
+        type: "Body",
+        schema: StationLocation,
+      },
+      {
+        name: "stationId",
+        type: "Path",
+        schema: z.string().uuid(),
+      },
+    ],
+    response: Station,
+    errors: [
+      {
+        status: 400,
+        description: `Invalid input`,
+        schema: Error,
+      },
+      {
+        status: 401,
+        description: `Unauthorized`,
+        schema: Error,
+      },
+      {
+        status: 404,
+        description: `Station not found`,
+        schema: Error,
+      },
+    ],
+  },
+  {
+    method: "delete",
+    path: "/stations/:stationId/location",
+    alias: "clearStationLocation",
     requestFormat: "json",
     parameters: [
       {

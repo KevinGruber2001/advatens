@@ -49,3 +49,22 @@ WHERE id = $1;
 -- name: HardDeleteStation :exec
 DELETE FROM station
 WHERE id = $1;
+
+-- Location is not ChirpStack state, so these leave sync_status untouched.
+
+-- name: SetStationLocation :one
+UPDATE station
+SET latitude = sqlc.arg('latitude')::double precision,
+    longitude = sqlc.arg('longitude')::double precision,
+    location_accuracy_m = sqlc.narg('location_accuracy_m')
+WHERE id = $1
+  AND sync_status != 'delete_pending'
+    RETURNING *;
+
+-- name: ClearStationLocation :execrows
+UPDATE station
+SET latitude = NULL,
+    longitude = NULL,
+    location_accuracy_m = NULL
+WHERE id = $1
+  AND sync_status != 'delete_pending';
