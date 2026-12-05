@@ -114,6 +114,10 @@ const testUserHeader = "X-Test-User"
 // newTestRouter serves the real handlers behind the real access check; only
 // Clerk is replaced, by a header naming the caller.
 func newTestRouter(queries *fakeQueries) *gin.Engine {
+	return routerFor(Server{queries: queries, sync: noopNudger{}, alerts: fakeAlerts{}})
+}
+
+func routerFor(s Server) *gin.Engine {
 	gin.SetMode(gin.TestMode)
 	r := gin.New()
 	r.Use(func(c *gin.Context) {
@@ -121,7 +125,7 @@ func newTestRouter(queries *fakeQueries) *gin.Engine {
 			c.Set(UserIDKey, user)
 		}
 	})
-	RegisterHandlers(r, NewHandler(Server{queries: queries, sync: noopNudger{}}))
+	RegisterHandlers(r, NewHandler(s))
 	return r
 }
 

@@ -14,7 +14,7 @@ import (
 const createStation = `-- name: CreateStation :one
 INSERT INTO station (name, device_id, orchard_id, app_key)
 VALUES ($1, $2, $3, $4)
-    RETURNING id, orchard_id, name, device_id, created_at, sync_status, app_key
+    RETURNING id, orchard_id, name, device_id, created_at, sync_status, app_key, last_seen_at
 `
 
 type CreateStationParams struct {
@@ -40,12 +40,13 @@ func (q *Queries) CreateStation(ctx context.Context, arg CreateStationParams) (S
 		&i.CreatedAt,
 		&i.SyncStatus,
 		&i.AppKey,
+		&i.LastSeenAt,
 	)
 	return i, err
 }
 
 const getStationByDeviceId = `-- name: GetStationByDeviceId :one
-SELECT id, orchard_id, name, device_id, created_at, sync_status, app_key FROM station
+SELECT id, orchard_id, name, device_id, created_at, sync_status, app_key, last_seen_at FROM station
 WHERE device_id = $1
   AND sync_status != 'delete_pending'
 `
@@ -61,12 +62,13 @@ func (q *Queries) GetStationByDeviceId(ctx context.Context, deviceID string) (St
 		&i.CreatedAt,
 		&i.SyncStatus,
 		&i.AppKey,
+		&i.LastSeenAt,
 	)
 	return i, err
 }
 
 const getStationById = `-- name: GetStationById :one
-SELECT id, orchard_id, name, device_id, created_at, sync_status, app_key FROM station
+SELECT id, orchard_id, name, device_id, created_at, sync_status, app_key, last_seen_at FROM station
 WHERE id = $1
   AND sync_status != 'delete_pending'
 `
@@ -82,6 +84,7 @@ func (q *Queries) GetStationById(ctx context.Context, id uuid.UUID) (Station, er
 		&i.CreatedAt,
 		&i.SyncStatus,
 		&i.AppKey,
+		&i.LastSeenAt,
 	)
 	return i, err
 }
@@ -97,7 +100,7 @@ func (q *Queries) HardDeleteStation(ctx context.Context, id uuid.UUID) error {
 }
 
 const listStationsByOrchard = `-- name: ListStationsByOrchard :many
-SELECT id, orchard_id, name, device_id, created_at, sync_status, app_key FROM station
+SELECT id, orchard_id, name, device_id, created_at, sync_status, app_key, last_seen_at FROM station
 WHERE orchard_id = $1
   AND sync_status != 'delete_pending'
 ORDER BY created_at DESC
@@ -120,6 +123,7 @@ func (q *Queries) ListStationsByOrchard(ctx context.Context, orchardID uuid.UUID
 			&i.CreatedAt,
 			&i.SyncStatus,
 			&i.AppKey,
+			&i.LastSeenAt,
 		); err != nil {
 			return nil, err
 		}
@@ -132,7 +136,7 @@ func (q *Queries) ListStationsByOrchard(ctx context.Context, orchardID uuid.UUID
 }
 
 const listStationsByOrchards = `-- name: ListStationsByOrchards :many
-SELECT id, orchard_id, name, device_id, created_at, sync_status, app_key FROM station
+SELECT id, orchard_id, name, device_id, created_at, sync_status, app_key, last_seen_at FROM station
 WHERE orchard_id = ANY($1::uuid[])
   AND sync_status != 'delete_pending'
 ORDER BY created_at DESC
@@ -155,6 +159,7 @@ func (q *Queries) ListStationsByOrchards(ctx context.Context, orchardIds []uuid.
 			&i.CreatedAt,
 			&i.SyncStatus,
 			&i.AppKey,
+			&i.LastSeenAt,
 		); err != nil {
 			return nil, err
 		}
@@ -167,7 +172,7 @@ func (q *Queries) ListStationsByOrchards(ctx context.Context, orchardIds []uuid.
 }
 
 const listStationsForSync = `-- name: ListStationsForSync :many
-SELECT id, orchard_id, name, device_id, created_at, sync_status, app_key FROM station
+SELECT id, orchard_id, name, device_id, created_at, sync_status, app_key, last_seen_at FROM station
 `
 
 func (q *Queries) ListStationsForSync(ctx context.Context) ([]Station, error) {
@@ -187,6 +192,7 @@ func (q *Queries) ListStationsForSync(ctx context.Context) ([]Station, error) {
 			&i.CreatedAt,
 			&i.SyncStatus,
 			&i.AppKey,
+			&i.LastSeenAt,
 		); err != nil {
 			return nil, err
 		}
@@ -231,7 +237,7 @@ SET name = coalesce($2, name),
     sync_status = 'pending'
 WHERE id = $1
   AND sync_status != 'delete_pending'
-    RETURNING id, orchard_id, name, device_id, created_at, sync_status, app_key
+    RETURNING id, orchard_id, name, device_id, created_at, sync_status, app_key, last_seen_at
 `
 
 type UpdateStationParams struct {
@@ -250,6 +256,7 @@ func (q *Queries) UpdateStation(ctx context.Context, arg UpdateStationParams) (S
 		&i.CreatedAt,
 		&i.SyncStatus,
 		&i.AppKey,
+		&i.LastSeenAt,
 	)
 	return i, err
 }

@@ -92,3 +92,83 @@ for (const station of allStations) {
     mockMetrics[`${station.id}:${type}`] = generateMetrics(station.id, type)
   }
 }
+
+// --- Alerting ---------------------------------------------------------------
+
+type MockAlertRule = {
+  id: string
+  orchard_id: string
+  name: string
+  kind: "threshold" | "offline"
+  metric_type?: string
+  comparison?: "below" | "above"
+  threshold?: number
+  offline_minutes?: number
+  channels: string[]
+  enabled: boolean
+}
+
+// The alerts every new orchard starts with; mirrors the CreateOrchard query
+// on the server (server/internal/db/queries/orchard.sql).
+const DEFAULT_ALERT_RULES: Omit<MockAlertRule, "id" | "orchard_id">[] = [
+  { name: "Low temperature", kind: "threshold", metric_type: "temperature", comparison: "below", threshold: 3, channels: ["email"], enabled: true },
+  { name: "Frost", kind: "threshold", metric_type: "temperature", comparison: "below", threshold: 0, channels: ["email"], enabled: true },
+  { name: "Soil too dry", kind: "threshold", metric_type: "soil_moisture", comparison: "below", threshold: 25, channels: ["email"], enabled: true },
+  { name: "Battery low", kind: "threshold", metric_type: "battery_level", comparison: "below", threshold: 3.7, channels: ["email"], enabled: true },
+  { name: "Station offline", kind: "offline", offline_minutes: 60, channels: ["email"], enabled: true },
+]
+
+export function defaultAlertRules(orchardId: string): MockAlertRule[] {
+  return DEFAULT_ALERT_RULES.map((rule) => ({ ...rule, id: crypto.randomUUID(), orchard_id: orchardId }))
+}
+
+// The mock user's own rules.
+export const mockAlertRules: MockAlertRule[] = mockOrchards.flatMap((o) => defaultAlertRules(o.id))
+
+const alpineRule = (name: string) =>
+  mockAlertRules.find((r) => r.orchard_id === ORCHARD_IDS.alpine && r.name === name)!
+
+const hoursAgo = (hours: number) => new Date(Date.now() - hours * 60 * 60 * 1000).toISOString()
+
+type MockAlertEvent = {
+  id: string
+  rule_id: string
+  rule_name: string
+  station_id: string
+  station_name: string
+  kind: "threshold" | "offline"
+  metric_type?: string
+  comparison?: "below" | "above"
+  threshold?: number
+  trigger_value?: number
+  fired_at: string
+  resolved_at?: string
+}
+
+// One alert that is firing right now and one that has resolved, so both
+// states are visible in mock mode.
+export const mockAlertEvents: MockAlertEvent[] = [
+  {
+    id: crypto.randomUUID(),
+    rule_id: alpineRule("Low temperature").id,
+    rule_name: "Low temperature",
+    station_id: STATION_IDS.alpine1,
+    station_name: "North Slope Sensor",
+    kind: "threshold",
+    metric_type: "temperature",
+    comparison: "below",
+    threshold: 3,
+    trigger_value: 2.4,
+    fired_at: hoursAgo(1.5),
+  },
+  {
+    id: crypto.randomUUID(),
+    rule_id: alpineRule("Station offline").id,
+    rule_name: "Station offline",
+    station_id: STATION_IDS.alpine3,
+    station_name: "Creek Bed Sensor",
+    kind: "offline",
+    fired_at: hoursAgo(30),
+    resolved_at: hoursAgo(27),
+  },
+]

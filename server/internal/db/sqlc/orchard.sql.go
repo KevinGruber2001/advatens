@@ -21,6 +21,18 @@ WITH new_orchard AS (
 ), new_owner AS (
     INSERT INTO orchard_member (orchard_id, user_id, role)
     SELECT id, $6::text, 'owner'::orchard_role FROM new_orchard
+), default_alerts AS (
+    -- The default alerts. Each member can change or delete their own copy.
+    INSERT INTO alert_rule (orchard_id, user_id, name, kind, metric_type, comparison, threshold, offline_minutes)
+    SELECT o.id, $6::text, d.name, d.kind, d.metric_type, d.comparison, d.threshold, d.offline_minutes
+    FROM new_orchard o
+    CROSS JOIN (VALUES
+        ('Low temperature', 'threshold', 'temperature'::metric_type,   'below', 3::double precision, NULL::integer),
+        ('Frost',           'threshold', 'temperature'::metric_type,   'below', 0,                   NULL),
+        ('Soil too dry',    'threshold', 'soil_moisture'::metric_type, 'below', 25,                  NULL),
+        ('Battery low',     'threshold', 'battery_level'::metric_type, 'below', 3.7,                 NULL),
+        ('Station offline', 'offline',   NULL,                         NULL,    NULL,                60)
+    ) AS d (name, kind, metric_type, comparison, threshold, offline_minutes)
 )
 SELECT id, name, created_at, parcel_municipality, parcel_number, plot_outline, plot_area FROM new_orchard
 `
@@ -44,8 +56,9 @@ type CreateOrchardRow struct {
 	PlotArea           *float64         `json:"plot_area"`
 }
 
-// The orchard and its owner membership are written in one statement so an
-// orchard can never exist without an owner.
+// The orchard, its owner membership and the owner's default alerts are
+// written in one statement, so an orchard can never exist without an owner
+// or without alerts.
 func (q *Queries) CreateOrchard(ctx context.Context, arg CreateOrchardParams) (CreateOrchardRow, error) {
 	row := q.db.QueryRow(ctx, createOrchard,
 		arg.Name,

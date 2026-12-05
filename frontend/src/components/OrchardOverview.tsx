@@ -32,6 +32,7 @@ import {
   AlertDialogTrigger,
 } from "./ui/alert-dialog"
 import RenameOrchard from "./RenameOrchard"
+import OrchardAlerts from "./OrchardAlerts"
 import FieldTwin from "@/twin/FieldTwin"
 
 function OrchardHeaderActions({ orchardId, orchardName }: { orchardId: string; orchardName: string }) {
@@ -277,6 +278,8 @@ function OrchardOverview() {
           </>
         )}
       </div>
+
+      <OrchardAlerts orchardId={orchard.id} />
     </div>
   )
 }

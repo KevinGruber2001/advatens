@@ -32,6 +32,54 @@ type OrchardUpdate = Partial<{
   name: string;
   parcel: Parcel;
 }>;
+type AlertRule = {
+  id: string;
+  orchard_id: string;
+  name: string;
+  kind: AlertRuleKind;
+  metric_type?: MetricType | undefined;
+  comparison?: AlertComparison | undefined;
+  threshold?: number | undefined;
+  offline_minutes?: number | undefined;
+  channels: Array<NotificationChannel>;
+  enabled: boolean;
+};
+type AlertRuleKind = "threshold" | "offline";
+type MetricType =
+  | "temperature"
+  | "soil_moisture"
+  | "humidity"
+  | "ph"
+  | "battery_level";
+type AlertComparison = "below" | "above";
+type NotificationChannel = "email";
+type AlertRuleInput = {
+  name: string;
+  kind: AlertRuleKind;
+  metric_type?: MetricType | undefined;
+  comparison?: AlertComparison | undefined;
+  threshold?: number | undefined;
+  offline_minutes?: number | undefined;
+  channels: Array<NotificationChannel>;
+  enabled: boolean;
+};
+type AlertEvent = {
+  id: string;
+  rule_id: string;
+  rule_name: string;
+  station_id: string;
+  station_name: string;
+  kind: AlertRuleKind;
+  metric_type?: MetricType | undefined;
+  comparison?: AlertComparison | undefined;
+  threshold?: number | undefined;
+  trigger_value?: number | undefined;
+  fired_at: string;
+  resolved_at?: string | undefined;
+};
+type TestNotification = {
+  channel: NotificationChannel;
+};
 
 const Parcel: z.ZodType<Parcel> = z
   .object({
@@ -105,6 +153,65 @@ const StationUpdate = z
   .partial()
   .strict()
   .passthrough();
+const AlertRuleKind = z.enum(["threshold", "offline"]);
+const MetricType = z.enum([
+  "temperature",
+  "soil_moisture",
+  "humidity",
+  "ph",
+  "battery_level",
+]);
+const AlertComparison = z.enum(["below", "above"]);
+const NotificationChannel = z.literal("email");
+const AlertRule: z.ZodType<AlertRule> = z
+  .object({
+    id: z.string().uuid(),
+    orchard_id: z.string().uuid(),
+    name: z.string(),
+    kind: AlertRuleKind,
+    metric_type: MetricType.optional(),
+    comparison: AlertComparison.optional(),
+    threshold: z.number().optional(),
+    offline_minutes: z.number().int().optional(),
+    channels: z.array(NotificationChannel),
+    enabled: z.boolean(),
+  })
+  .strict()
+  .passthrough();
+const AlertRuleInput: z.ZodType<AlertRuleInput> = z
+  .object({
+    name: z.string(),
+    kind: AlertRuleKind,
+    metric_type: MetricType.optional(),
+    comparison: AlertComparison.optional(),
+    threshold: z.number().optional(),
+    offline_minutes: z.number().int().optional(),
+    channels: z.array(NotificationChannel),
+    enabled: z.boolean(),
+  })
+  .strict()
+  .passthrough();
+const AlertEvent: z.ZodType<AlertEvent> = z
+  .object({
+    id: z.string().uuid(),
+    rule_id: z.string().uuid(),
+    rule_name: z.string(),
+    station_id: z.string().uuid(),
+    station_name: z.string(),
+    kind: AlertRuleKind,
+    metric_type: MetricType.optional(),
+    comparison: AlertComparison.optional(),
+    threshold: z.number().optional(),
+    trigger_value: z.number().optional(),
+    fired_at: z.string().datetime({ offset: true }),
+    resolved_at: z.string().datetime({ offset: true }).optional(),
+  })
+  .strict()
+  .passthrough();
+const TestNotification: z.ZodType<TestNotification> = z
+  .object({ channel: NotificationChannel })
+  .strict()
+  .passthrough();
 const Metric = z
   .object({
     station_id: z.string().uuid(),
@@ -133,10 +240,111 @@ export const schemas = {
   StationCreate,
   StationCredentials,
   StationUpdate,
+  AlertRuleKind,
+  MetricType,
+  AlertComparison,
+  NotificationChannel,
+  AlertRule,
+  AlertRuleInput,
+  AlertEvent,
+  TestNotification,
   Metric,
 };
 
 const endpoints = makeApi([
+  {
+    method: "put",
+    path: "/alert-rules/:ruleId",
+    alias: "updateAlertRule",
+    requestFormat: "json",
+    parameters: [
+      {
+        name: "body",
+        type: "Body",
+        schema: AlertRuleInput,
+      },
+      {
+        name: "ruleId",
+        type: "Path",
+        schema: z.string().uuid(),
+      },
+    ],
+    response: AlertRule,
+    errors: [
+      {
+        status: 400,
+        description: `Invalid input`,
+        schema: Error,
+      },
+      {
+        status: 401,
+        description: `Unauthorized`,
+        schema: Error,
+      },
+      {
+        status: 404,
+        description: `Alert rule not found`,
+        schema: Error,
+      },
+    ],
+  },
+  {
+    method: "delete",
+    path: "/alert-rules/:ruleId",
+    alias: "deleteAlertRule",
+    requestFormat: "json",
+    parameters: [
+      {
+        name: "ruleId",
+        type: "Path",
+        schema: z.string().uuid(),
+      },
+    ],
+    response: z.void(),
+    errors: [
+      {
+        status: 401,
+        description: `Unauthorized`,
+        schema: Error,
+      },
+      {
+        status: 404,
+        description: `Alert rule not found`,
+        schema: Error,
+      },
+    ],
+  },
+  {
+    method: "post",
+    path: "/me/notifications/test",
+    alias: "sendTestNotification",
+    requestFormat: "json",
+    parameters: [
+      {
+        name: "body",
+        type: "Body",
+        schema: TestNotification,
+      },
+    ],
+    response: z.void(),
+    errors: [
+      {
+        status: 400,
+        description: `The channel is not set up on this server`,
+        schema: Error,
+      },
+      {
+        status: 401,
+        description: `Unauthorized`,
+        schema: Error,
+      },
+      {
+        status: 502,
+        description: `The notification could not be delivered`,
+        schema: Error,
+      },
+    ],
+  },
   {
     method: "get",
     path: "/metrics",
@@ -328,6 +536,94 @@ const endpoints = makeApi([
       {
         status: 403,
         description: `The role of the caller on the orchard does not permit this`,
+        schema: Error,
+      },
+      {
+        status: 404,
+        description: `Orchard not found`,
+        schema: Error,
+      },
+    ],
+  },
+  {
+    method: "get",
+    path: "/orchards/:orchardId/alert-rules",
+    alias: "getAlertRules",
+    requestFormat: "json",
+    parameters: [
+      {
+        name: "orchardId",
+        type: "Path",
+        schema: z.string().uuid(),
+      },
+    ],
+    response: z.array(AlertRule),
+    errors: [
+      {
+        status: 401,
+        description: `Unauthorized`,
+        schema: Error,
+      },
+      {
+        status: 404,
+        description: `Orchard not found`,
+        schema: Error,
+      },
+    ],
+  },
+  {
+    method: "post",
+    path: "/orchards/:orchardId/alert-rules",
+    alias: "createAlertRule",
+    requestFormat: "json",
+    parameters: [
+      {
+        name: "body",
+        type: "Body",
+        schema: AlertRuleInput,
+      },
+      {
+        name: "orchardId",
+        type: "Path",
+        schema: z.string().uuid(),
+      },
+    ],
+    response: AlertRule,
+    errors: [
+      {
+        status: 400,
+        description: `Invalid input`,
+        schema: Error,
+      },
+      {
+        status: 401,
+        description: `Unauthorized`,
+        schema: Error,
+      },
+      {
+        status: 404,
+        description: `Orchard not found`,
+        schema: Error,
+      },
+    ],
+  },
+  {
+    method: "get",
+    path: "/orchards/:orchardId/alerts",
+    alias: "getAlertEvents",
+    requestFormat: "json",
+    parameters: [
+      {
+        name: "orchardId",
+        type: "Path",
+        schema: z.string().uuid(),
+      },
+    ],
+    response: z.array(AlertEvent),
+    errors: [
+      {
+        status: 401,
+        description: `Unauthorized`,
         schema: Error,
       },
       {

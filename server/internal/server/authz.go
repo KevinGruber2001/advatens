@@ -28,11 +28,12 @@ const (
 	callerScoped resourceKind = iota
 	orchardResource
 	stationResource
+	alertRuleResource
 )
 
 // policy is what a request must satisfy before its handler runs: the caller
 // needs at least minRole on the orchard the request targets (directly, or
-// through one of its stations).
+// through one of its stations or one of the caller's own alert rules).
 type policy struct {
 	kind    resourceKind
 	minRole db.OrchardRole
@@ -73,6 +74,26 @@ var policies = map[string]policy{
 	"GetMetrics": {stationResource, db.OrchardRoleViewer, func(r any) uuid.UUID {
 		return r.(GetMetricsRequestObject).Params.StationId
 	}},
+
+	// Every member has their own alert rules for an orchard, so being a
+	// member is enough to read and add them. A rule itself can only be
+	// reached by the member it belongs to (see GetAlertRuleRole).
+	"GetAlertRules": {orchardResource, db.OrchardRoleViewer, func(r any) uuid.UUID {
+		return r.(GetAlertRulesRequestObject).OrchardId
+	}},
+	"GetAlertEvents": {orchardResource, db.OrchardRoleViewer, func(r any) uuid.UUID {
+		return r.(GetAlertEventsRequestObject).OrchardId
+	}},
+	"CreateAlertRule": {orchardResource, db.OrchardRoleViewer, func(r any) uuid.UUID {
+		return r.(CreateAlertRuleRequestObject).OrchardId
+	}},
+	"UpdateAlertRule": {alertRuleResource, db.OrchardRoleViewer, func(r any) uuid.UUID {
+		return r.(UpdateAlertRuleRequestObject).RuleId
+	}},
+	"DeleteAlertRule": {alertRuleResource, db.OrchardRoleViewer, func(r any) uuid.UUID {
+		return r.(DeleteAlertRuleRequestObject).RuleId
+	}},
+	"SendTestNotification": {kind: callerScoped},
 }
 
 // NewHandler wires the server behind the access check. Use this rather than
@@ -115,9 +136,15 @@ func (s Server) authorize(next StrictHandlerFunc, operationID string) StrictHand
 				ID:     p.id(request),
 				UserID: userID,
 			})
+		case alertRuleResource:
+			role, err = s.queries.GetAlertRuleRole(c, db.GetAlertRuleRoleParams{
+				ID:     p.id(request),
+				UserID: userID,
+			})
 		}
 		// Not a member and no such resource look the same to the caller, so
-		// IDs of other people's orchards and stations can't be probed.
+		// IDs of other people's orchards, stations and alert rules can't
+		// be probed.
 		if errors.Is(err, pgx.ErrNoRows) {
 			return deny(http.StatusNotFound, "not found")
 		}
