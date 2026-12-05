@@ -7,6 +7,7 @@ type Orchard = {
   name: string;
   stations?: Array<Station> | undefined;
   parcel?: Parcel | undefined;
+  plot?: Plot | undefined;
 };
 type OrchardRole = "viewer" | "manager" | "owner";
 type Station = {
@@ -18,6 +19,10 @@ type Station = {
 type Parcel = {
   municipality: number;
   number: string;
+};
+type Plot = {
+  outline: Array<Array<number>>;
+  area?: number | undefined;
 };
 type OrchardCreate = {
   name: string;
@@ -52,6 +57,13 @@ const Station: z.ZodType<Station> = z
   })
   .strict()
   .passthrough();
+const Plot: z.ZodType<Plot> = z
+  .object({
+    outline: z.array(z.array(z.number()).min(2).max(2)),
+    area: z.number().optional(),
+  })
+  .strict()
+  .passthrough();
 const Orchard: z.ZodType<Orchard> = z
   .object({
     id: z.string().uuid(),
@@ -59,6 +71,7 @@ const Orchard: z.ZodType<Orchard> = z
     name: z.string().min(2).max(32),
     stations: z.array(Station).optional(),
     parcel: Parcel.optional(),
+    plot: Plot.optional(),
   })
   .strict()
   .passthrough();
@@ -113,6 +126,7 @@ export const schemas = {
   OrchardCreate,
   OrchardRole,
   Station,
+  Plot,
   Orchard,
   Error,
   OrchardUpdate,
@@ -191,12 +205,17 @@ const endpoints = makeApi([
     errors: [
       {
         status: 400,
-        description: `Invalid input`,
+        description: `Invalid input, or the parcel does not exist or has no cultivated plot on it`,
         schema: Error,
       },
       {
         status: 401,
         description: `Unauthorized`,
+        schema: Error,
+      },
+      {
+        status: 503,
+        description: `The provincial geodata service could not be reached to look up the parcel`,
         schema: Error,
       },
     ],
@@ -262,7 +281,7 @@ const endpoints = makeApi([
     errors: [
       {
         status: 400,
-        description: `Invalid input`,
+        description: `Invalid input, or the parcel does not exist or has no cultivated plot on it`,
         schema: Error,
       },
       {
@@ -278,6 +297,11 @@ const endpoints = makeApi([
       {
         status: 404,
         description: `Orchard not found`,
+        schema: Error,
+      },
+      {
+        status: 503,
+        description: `The provincial geodata service could not be reached to look up the parcel`,
         schema: Error,
       },
     ],

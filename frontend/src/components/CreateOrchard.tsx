@@ -4,6 +4,7 @@ import { useForm } from "react-hook-form"
 import { useNavigate } from "react-router"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { useMutation, useQueryClient } from "@tanstack/react-query"
+import { apiErrorMessage } from "@/lib/apiError"
 import { useApiClient } from "../hooks/useApiClient"
 import {
   Form,
@@ -22,7 +23,7 @@ import {
   SheetTitle,
 } from "./ui/sheet"
 import { orchardName } from "@/lib/orchard"
-import { plotQuery, useMunicipalities } from "@/twin/queries"
+import { MUNICIPALITIES } from "@/twin/municipalities"
 import { PARCEL_NUMBER, findMunicipality, type ParcelRef } from "@/twin/southTyrol"
 
 // The parcel is typed as a place name plus a number; the place becomes its code on submit.
@@ -37,7 +38,6 @@ function CreateOrchard({ onCreated }: { onCreated?: () => void }) {
   const apiClient = useApiClient()
   const queryClient = useQueryClient()
   const navigate = useNavigate()
-  const municipalities = useMunicipalities()
   const listId = useId()
 
   const form = useForm<FormData>({
@@ -50,11 +50,8 @@ function CreateOrchard({ onCreated }: { onCreated?: () => void }) {
   })
 
   const mutation = useMutation({
-    mutationFn: async ({ name, parcel }: { name: string; parcel: ParcelRef }) => {
-      // Only a parcel that leads to a plot is saved; a typo is caught here, not on the orchard page.
-      await queryClient.fetchQuery(plotQuery(parcel))
-      return apiClient.createOrchard({ name, parcel })
-    },
+    // The server looks the parcel up and refuses one that leads to no plot, so a typo is caught here.
+    mutationFn: (orchard: { name: string; parcel: ParcelRef }) => apiClient.createOrchard(orchard),
     onSuccess: async (orchard) => {
       await queryClient.invalidateQueries({ queryKey: ["orchard", "list"] })
       onCreated?.()
@@ -63,7 +60,7 @@ function CreateOrchard({ onCreated }: { onCreated?: () => void }) {
   })
 
   const onSubmit = ({ name, place, number }: FormData) => {
-    const municipality = findMunicipality(municipalities ?? [], place)
+    const municipality = findMunicipality(place)
     if (!municipality) {
       form.setError("place", { message: "Pick a municipality from the list." })
       return
@@ -122,15 +119,15 @@ function CreateOrchard({ onCreated }: { onCreated?: () => void }) {
                   />
                 </div>
                 <datalist id={listId}>
-                  {municipalities?.map((m) => (
+                  {MUNICIPALITIES.map((m) => (
                     <option key={m.code} value={m.de} label={m.it} />
                   ))}
                 </datalist>
                 <p className="text-sm text-muted-foreground">
-                  One land-registry parcel of the orchard. Its outline, crop and area are found from it.
+                  One land-registry parcel of the orchard. Its outline and area are found from it.
                 </p>
               </div>
-              {mutation.isError && <p className="text-sm text-destructive">{mutation.error.message}</p>}
+              {mutation.isError && <p className="text-sm text-destructive">{apiErrorMessage(mutation.error)}</p>}
               <Button type="submit" disabled={mutation.isPending}>
                 {mutation.isPending ? "Finding the orchard…" : "Submit"}
               </Button>

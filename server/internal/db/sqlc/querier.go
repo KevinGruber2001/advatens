@@ -31,6 +31,8 @@ type Querier interface {
 	ListStationsForSync(ctx context.Context) ([]Station, error)
 	MarkStationDeletePending(ctx context.Context, id uuid.UUID) error
 	SetStationSyncStatus(ctx context.Context, arg SetStationSyncStatusParams) error
+	// A parcel is only ever replaced as a whole, together with the plot found for it; the area
+	// is not coalesced because the new plot may have none.
 	UpdateOrchard(ctx context.Context, arg UpdateOrchardParams) (Orchard, error)
 	UpdateStation(ctx context.Context, arg UpdateStationParams) (Station, error)
 }

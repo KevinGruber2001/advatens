@@ -259,6 +259,7 @@ function OrchardOverview() {
           key={orchard.id}
           orchardId={orchard.id}
           parcel={orchard.parcel}
+          plot={orchard.plot}
           canEdit={orchard.role !== "viewer"}
           stations={stations}
         />

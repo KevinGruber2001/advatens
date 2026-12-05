@@ -1,20 +1,20 @@
 import { useEffect, useId, useMemo, useRef, useState, type FormEvent } from "react"
 import { Link } from "react-router"
-import { useMutation, useQueries, useQuery, useQueryClient } from "@tanstack/react-query"
+import { useMutation, useQueries, useQueryClient } from "@tanstack/react-query"
 import { Droplets, LoaderCircle, MapPin, Thermometer } from "lucide-react"
 import { useApiClient } from "@/hooks/useApiClient"
+import { apiErrorMessage } from "@/lib/apiError"
 import { cn } from "@/lib/utils"
 import { demoStationPositions } from "./demo"
-import { plotQuery, useMunicipalities } from "./queries"
+import { MUNICIPALITIES } from "./municipalities"
 import {
   ATTRIBUTION,
   PARCEL_NUMBER,
   findMunicipality,
   imageUrl,
   stretchAt,
-  type Municipality,
+  toMercator,
   type ParcelRef,
-  type Plot,
   type Point,
   type Rect,
 } from "./southTyrol"
@@ -108,26 +108,24 @@ function useLatestReadings(stations: Station[]): Record<string, Reading> {
 }
 
 function ParcelForm({
-  municipalities,
   initial,
   busy,
   error,
   onSubmit,
 }: {
-  municipalities: Municipality[]
   initial: ParcelRef | undefined
   busy: boolean
   error: string | null
   onSubmit: (ref: ParcelRef) => void
 }) {
   const listId = useId()
-  const [place, setPlace] = useState(() => municipalities.find((m) => m.code === initial?.municipality)?.de ?? "")
+  const [place, setPlace] = useState(() => MUNICIPALITIES.find((m) => m.code === initial?.municipality)?.de ?? "")
   const [number, setNumber] = useState(initial?.number ?? "")
   const [problem, setProblem] = useState<string | null>(null)
 
   const submit = (event: FormEvent) => {
     event.preventDefault()
-    const municipality = findMunicipality(municipalities, place)
+    const municipality = findMunicipality(place)
     const parcel = number.replace(/\s+/g, "")
     if (!municipality) return setProblem("Pick a municipality from the list.")
     if (!PARCEL_NUMBER.test(parcel)) return setProblem("Parcel numbers look like 464 or 464/2.")
@@ -149,7 +147,7 @@ function ParcelForm({
           aria-label="Cadastral municipality"
         />
         <datalist id={listId}>
-          {municipalities.map((m) => (
+          {MUNICIPALITIES.map((m) => (
             <option key={m.code} value={m.de} label={m.it} />
           ))}
         </datalist>
@@ -177,19 +175,20 @@ function ParcelForm({
 
 /** The picture itself: photo, plot outline and stations, all drawn for one fixed rectangle. */
 function Picture({
-  plot,
+  ring,
   size,
   inset,
   stations,
   readings,
 }: {
-  plot: Plot
+  /** The plot's outline in Web Mercator metres. */
+  ring: Point[]
   size: Size
   inset: number
   stations: Station[]
   readings: Record<string, Reading>
 }) {
-  const rect = useMemo(() => frame(plot.ring, size, inset), [plot, size, inset])
+  const rect = useMemo(() => frame(ring, size, inset), [ring, size, inset])
   const pixels = useMemo(() => imageSize(rect, size), [rect, size])
   const photo = imageUrl("photo", rect, pixels.width, pixels.height)
   const relief = imageUrl("relief", rect, pixels.width, pixels.height)
@@ -197,9 +196,9 @@ function Picture({
 
   const perPixel = (rect.maxX - rect.minX) / size.width
   const toScreen = ([x, y]: Point): Point => [(x - rect.minX) / perPixel, (rect.maxY - y) / perPixel]
-  const outline = plot.ring.map(toScreen)
+  const outline = ring.map(toScreen)
   const path = `M${outline.map((p) => p.map((v) => v.toFixed(1)).join(" ")).join("L")}Z`
-  const pins = useMemo(() => demoStationPositions(plot.ring, stations.length), [plot, stations.length])
+  const pins = useMemo(() => demoStationPositions(ring, stations.length), [ring, stations.length])
   const groundPerPixel = perPixel / stretchAt((rect.minY + rect.maxY) / 2)
   const bar = scaleBar(groundPerPixel)
   const glowId = useId()
@@ -319,12 +318,15 @@ const glass = "border border-white/10 bg-[#0a1017]/70 text-white shadow-xl shado
 export default function FieldTwin({
   orchardId,
   parcel,
+  plot,
   canEdit,
   stations,
 }: {
   orchardId: string
   /** The orchard's saved parcel, if it has one yet. */
   parcel?: ParcelRef
+  /** What the server found for that parcel: outline as [longitude, latitude] pairs, area in m². */
+  plot?: { outline: number[][]; area?: number }
   /** Whether the caller's role lets them set the parcel (viewers may not). */
   canEdit: boolean
   stations: Station[]
@@ -334,18 +336,12 @@ export default function FieldTwin({
   const [editing, setEditing] = useState(false)
   const [box, size] = useSize()
 
-  const municipalities = useMunicipalities()
-  // Without a parcel there is nothing to look up and the query stays idle.
-  const lookup = useQuery({ ...plotQuery(parcel ?? { municipality: 0, number: "" }), enabled: !!parcel })
-  const plot = lookup.data
+  const ring = useMemo(() => plot?.outline.map(toMercator), [plot])
   const readings = useLatestReadings(stations)
 
+  // The server looks the parcel up and refuses one that leads to no plot, so a typo changes nothing.
   const change = useMutation({
-    mutationFn: async (ref: ParcelRef) => {
-      // Only a parcel that leads to a plot is saved, so a typo leaves the picture as it was.
-      await queryClient.fetchQuery(plotQuery(ref))
-      await apiClient.updateOrchard({ parcel: ref }, { params: { orchardId } })
-    },
+    mutationFn: (ref: ParcelRef) => apiClient.updateOrchard({ parcel: ref }, { params: { orchardId } }),
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: ["orchard", "list"] })
       setEditing(false)
@@ -358,14 +354,13 @@ export default function FieldTwin({
   }
 
   const wide = !!size && size.width >= 768
-  const place = municipalities?.find((m) => m.code === parcel?.municipality)?.de
-  const problem = change.error ?? lookup.error
-  const form = municipalities && (
+  const place = MUNICIPALITIES.find((m) => m.code === parcel?.municipality)?.de
+  const area = plot?.area ? `${(plot.area / 10000).toFixed(2)} ha` : "–"
+  const form = (
     <ParcelForm
-      municipalities={municipalities}
       initial={parcel}
       busy={change.isPending}
-      error={problem ? problem.message : null}
+      error={change.error ? apiErrorMessage(change.error) : null}
       onSubmit={(ref) => change.mutate(ref)}
     />
   )
@@ -373,49 +368,37 @@ export default function FieldTwin({
   return (
     <div className="overflow-hidden rounded-xl border bg-[#060a10] text-white">
       <div ref={box} className="relative h-[420px] overflow-hidden md:h-[560px]">
-        {plot && size && <Picture plot={plot} size={size} inset={wide ? PANEL_INSET : 0} stations={stations} readings={readings} />}
+        {ring && size && <Picture ring={ring} size={size} inset={wide ? PANEL_INSET : 0} stations={stations} readings={readings} />}
 
-        {!plot && (
+        {!ring && (
           <div className="absolute inset-0 flex items-center justify-center bg-[radial-gradient(circle_at_50%_40%,#12202b,#060a10_70%)] p-6">
-            {lookup.isFetching ? (
-              <div className="flex items-center gap-2 text-sm text-white/60">
-                <LoaderCircle className="size-4 animate-spin" />
-                Finding the orchard…
+            <div className={cn(glass, "w-full max-w-sm rounded-2xl p-5")}>
+              <div className="flex items-center gap-2 text-sm font-semibold">
+                <MapPin className="size-4" style={{ color: ACCENT }} />
+                Show this orchard from above
               </div>
-            ) : (
-              <div className={cn(glass, "w-full max-w-sm rounded-2xl p-5")}>
-                <div className="flex items-center gap-2 text-sm font-semibold">
-                  <MapPin className="size-4" style={{ color: ACCENT }} />
-                  Show this orchard from above
-                </div>
-                {canEdit ? (
-                  <>
-                    <p className="mt-1 mb-4 text-xs leading-relaxed text-white/55">
-                      Enter one land-registry parcel of the orchard. Its outline, crop and area are found automatically.
-                    </p>
-                    {form ?? <LoaderCircle className="size-4 animate-spin text-white/50" />}
-                  </>
-                ) : (
-                  <p className="mt-1 text-xs leading-relaxed text-white/55">
-                    {problem ? problem.message : "No land-registry parcel has been set for this orchard yet."} Its owner
-                    or a manager can set one.
+              {canEdit ? (
+                <>
+                  <p className="mt-1 mb-4 text-xs leading-relaxed text-white/55">
+                    Enter one land-registry parcel of the orchard. Its outline and area are found automatically.
                   </p>
-                )}
-              </div>
-            )}
+                  {form}
+                </>
+              ) : (
+                <p className="mt-1 text-xs leading-relaxed text-white/55">
+                  No land-registry parcel has been set for this orchard yet. Its owner or a manager can set one.
+                </p>
+              )}
+            </div>
           </div>
         )}
 
-        {plot && wide && (
+        {ring && wide && (
           <div className={cn(glass, "absolute top-4 left-4 w-[272px] rounded-2xl p-4")}>
-            <div className="text-lg leading-tight font-semibold">
-              {plot.crop}
-              {plot.protection ? ` · ${plot.protection}` : ""}
-            </div>
-            <div className="mt-3 grid grid-cols-2 gap-2 text-xs">
+            <div className="grid grid-cols-2 gap-2 text-xs">
               <div className="rounded-lg bg-white/5 px-3 py-2">
                 <div className="text-white/50">Area</div>
-                <div className="text-sm font-medium tabular-nums">{plot.area ? (plot.area / 10000).toFixed(2) : "–"} ha</div>
+                <div className="text-sm font-medium tabular-nums">{area}</div>
               </div>
               <button
                 type="button"
@@ -478,24 +461,20 @@ export default function FieldTwin({
         )}
       </div>
 
-      {plot && !wide && (
+      {ring && !wide && (
         <div className="space-y-3 border-t border-white/10 p-4">
           <div className="flex items-baseline justify-between gap-3">
-            <div className="font-semibold">
-              {plot.crop}
-              {plot.protection ? ` · ${plot.protection}` : ""}
-            </div>
-            <div className="text-sm text-white/60 tabular-nums">{plot.area ? (plot.area / 10000).toFixed(2) : "–"} ha</div>
+            <button
+              type="button"
+              onClick={toggleForm}
+              disabled={!canEdit}
+              className="text-sm font-medium underline-offset-2 enabled:hover:underline"
+            >
+              {place ?? "Parcel"} {parcel?.number}
+              {canEdit && <span className="font-normal text-white/60"> · change</span>}
+            </button>
+            <div className="text-sm text-white/60 tabular-nums">{area}</div>
           </div>
-          <button
-            type="button"
-            onClick={toggleForm}
-            disabled={!canEdit}
-            className="text-xs text-white/60 underline-offset-2 enabled:hover:underline"
-          >
-            Parcel {place ?? "…"} {parcel?.number}
-            {canEdit && " · change"}
-          </button>
           {editing && form}
         </div>
       )}

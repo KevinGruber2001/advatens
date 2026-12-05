@@ -36,7 +36,13 @@ paths:
               schema:
                 $ref: '#/components/schemas/Orchard'
         '400':
-          description: Invalid input
+          description: Invalid input, or the parcel does not exist or has no cultivated plot on it
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '503':
+          description: The provincial geodata service could not be reached to look up the parcel
           content:
             application/json:
               schema:
@@ -123,7 +129,13 @@ paths:
               schema:
                 $ref: '#/components/schemas/Orchard'
         '400':
-          description: Invalid input
+          description: Invalid input, or the parcel does not exist or has no cultivated plot on it
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '503':
+          description: The provincial geodata service could not be reached to look up the parcel
           content:
             application/json:
               schema:
@@ -466,6 +478,8 @@ components:
           description: Stations belonging to this orchard
         parcel:
           $ref: '#/components/schemas/Parcel'
+        plot:
+          $ref: '#/components/schemas/Plot'
 
     OrchardCreate:
       type: object
@@ -494,8 +508,8 @@ components:
     Parcel:
       type: object
       description: >-
-        One South Tyrolean land-registry parcel of the orchard. The orchard's outline, crop and
-        area are looked up from it in the province's open geodata.
+        One South Tyrolean land-registry parcel of the orchard. When it is set, the server looks
+        up the orchard's plot from it in the province's open geodata and stores it.
       required:
         - municipality
         - number
@@ -510,6 +524,29 @@ components:
           pattern: '^\.?\d+(/\d+)?$'
           maxLength: 16
           description: Parcel number within the municipality, e.g. "464/2"; building parcels carry a leading dot
+
+    Plot:
+      type: object
+      description: >-
+        The cultivated plot the orchard's parcel lies on, as found in the provincial farm
+        register when the parcel was set. Read-only.
+      required:
+        - outline
+      properties:
+        outline:
+          type: array
+          description: Outer boundary as [longitude, latitude] pairs (WGS84), first point repeated last
+          items:
+            type: array
+            minItems: 2
+            maxItems: 2
+            items:
+              type: number
+              format: double
+        area:
+          type: number
+          format: double
+          description: Registered area in square metres, if the register gives one
 
     Station:
       type: object
