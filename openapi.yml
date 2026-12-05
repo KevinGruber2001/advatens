@@ -12,6 +12,8 @@ tags:
     description: Manage stations
   - name: alert
     description: Each member's own alert rules and incidents per orchard
+  - name: member
+    description: Who has access to an orchard, and invitations
 
 servers:
   - url: http://localhost:8888
@@ -592,6 +594,370 @@ paths:
               schema:
                 $ref: '#/components/schemas/Error'
 
+  # Sharing endpoints. The owner of an orchard invites people by email
+  # address; an invite belongs to whoever signs in with that address.
+  /invites:
+    post:
+      tags:
+        - member
+      summary: Invite one email address to one or more orchards the caller owns
+      operationId: createInvites
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/InviteCreate'
+      responses:
+        '200':
+          description: The invites were saved
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InviteResult'
+        '400':
+          description: Invalid input
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: One of the orchards does not exist or is not owned by the caller
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          description: Too many invitations in a short time
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '502':
+          description: The account directory could not be reached
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+  /orchards/{orchardId}/members:
+    parameters:
+      - name: orchardId
+        in: path
+        required: true
+        description: ID of the orchard
+        schema:
+          type: string
+          format: uuid
+
+    get:
+      tags:
+        - member
+      summary: Get the members of an orchard and its pending invites (owner only)
+      operationId: getOrchardPeople
+      responses:
+        '200':
+          description: Members and pending invites
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OrchardPeople'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Only the owner may see who has access
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Orchard not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '502':
+          description: The account directory could not be reached
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+  /orchards/{orchardId}/members/{userId}:
+    parameters:
+      - name: orchardId
+        in: path
+        required: true
+        description: ID of the orchard
+        schema:
+          type: string
+          format: uuid
+      - name: userId
+        in: path
+        required: true
+        description: ID of the member
+        schema:
+          type: string
+
+    put:
+      tags:
+        - member
+      summary: Change a member's role (owner only)
+      operationId: updateOrchardMember
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/OrchardMemberUpdate'
+      responses:
+        '204':
+          description: Role changed
+        '400':
+          description: Invalid role, or the member is the owner
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Only the owner may change roles
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Orchard or member not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+    delete:
+      tags:
+        - member
+      summary: Remove a member and their alert rules from an orchard (owner only)
+      operationId: removeOrchardMember
+      responses:
+        '204':
+          description: Member removed
+        '400':
+          description: The owner cannot be removed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Only the owner may remove members
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Orchard or member not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+  /orchards/{orchardId}/invites/{inviteId}:
+    parameters:
+      - name: orchardId
+        in: path
+        required: true
+        description: ID of the orchard
+        schema:
+          type: string
+          format: uuid
+      - name: inviteId
+        in: path
+        required: true
+        description: ID of the invite
+        schema:
+          type: string
+          format: uuid
+
+    delete:
+      tags:
+        - member
+      summary: Take back a pending invite (owner only)
+      operationId: revokeOrchardInvite
+      responses:
+        '204':
+          description: Invite revoked
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Only the owner may revoke invites
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Orchard or invite not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+  /orchards/{orchardId}/leave:
+    parameters:
+      - name: orchardId
+        in: path
+        required: true
+        description: ID of the orchard
+        schema:
+          type: string
+          format: uuid
+
+    post:
+      tags:
+        - member
+      summary: Give up the caller's own access to an orchard
+      operationId: leaveOrchard
+      responses:
+        '204':
+          description: The caller is no longer a member
+        '400':
+          description: The owner cannot leave an orchard
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Orchard not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+  /me/invites:
+    get:
+      tags:
+        - member
+      summary: Get the invites waiting for the caller's verified email addresses
+      operationId: getMyInvites
+      responses:
+        '200':
+          description: Pending invites
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/MyInvite'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '502':
+          description: The account directory could not be reached
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+  /me/invites/accept:
+    post:
+      tags:
+        - member
+      summary: Accept invites and become a member of those orchards
+      operationId: acceptMyInvites
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/InviteAnswer'
+      responses:
+        '204':
+          description: Invites accepted
+        '400':
+          description: Invalid input
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '502':
+          description: The account directory could not be reached
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+  /me/invites/decline:
+    post:
+      tags:
+        - member
+      summary: Decline invites
+      operationId: declineMyInvites
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/InviteAnswer'
+      responses:
+        '204':
+          description: Invites declined
+        '400':
+          description: Invalid input
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '502':
+          description: The account directory could not be reached
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
   /metrics:
     get:
       tags:
@@ -1033,6 +1399,150 @@ components:
       properties:
         channel:
           $ref: '#/components/schemas/NotificationChannel'
+
+    InvitableRole:
+      type: string
+      description: The roles an invite or a role change can give. Ownership
+        cannot be handed out.
+      enum:
+        - viewer
+        - manager
+
+    InviteCreate:
+      type: object
+      required:
+        - email
+        - role
+        - orchard_ids
+      properties:
+        email:
+          type: string
+          description: Address of the person to invite. They get access by
+            signing in with exactly this address.
+        role:
+          $ref: '#/components/schemas/InvitableRole'
+        orchard_ids:
+          type: array
+          description: The orchards to share. The caller must own all of them.
+          minItems: 1
+          maxItems: 100
+          items:
+            type: string
+            format: uuid
+
+    InviteResult:
+      type: object
+      required:
+        - invited_orchard_ids
+        - skipped_orchard_ids
+        - email_sent
+      properties:
+        invited_orchard_ids:
+          type: array
+          description: Orchards the address is now invited to
+          items:
+            type: string
+            format: uuid
+        skipped_orchard_ids:
+          type: array
+          description: Orchards the person already has access to
+          items:
+            type: string
+            format: uuid
+        email_sent:
+          type: boolean
+          description: Whether the invitation email went out. If not, the
+            invite still waits for the person in the app.
+
+    OrchardMember:
+      type: object
+      required:
+        - user_id
+        - role
+      properties:
+        user_id:
+          type: string
+        name:
+          type: string
+          description: Missing when the account has no name or no longer exists
+        email:
+          type: string
+        role:
+          $ref: '#/components/schemas/OrchardRole'
+
+    OrchardMemberUpdate:
+      type: object
+      required:
+        - role
+      properties:
+        role:
+          $ref: '#/components/schemas/InvitableRole'
+
+    OrchardInvite:
+      type: object
+      required:
+        - id
+        - email
+        - role
+        - created_at
+      properties:
+        id:
+          type: string
+          format: uuid
+        email:
+          type: string
+        role:
+          $ref: '#/components/schemas/InvitableRole'
+        created_at:
+          type: string
+          format: date-time
+
+    OrchardPeople:
+      type: object
+      required:
+        - members
+        - invites
+      properties:
+        members:
+          type: array
+          items:
+            $ref: '#/components/schemas/OrchardMember'
+        invites:
+          type: array
+          items:
+            $ref: '#/components/schemas/OrchardInvite'
+
+    MyInvite:
+      type: object
+      required:
+        - orchard_id
+        - orchard_name
+        - role
+      properties:
+        orchard_id:
+          type: string
+          format: uuid
+        orchard_name:
+          type: string
+        role:
+          $ref: '#/components/schemas/InvitableRole'
+        invited_by:
+          type: string
+          description: Email address of the owner who sent the invite
+
+    InviteAnswer:
+      type: object
+      required:
+        - orchard_ids
+      properties:
+        orchard_ids:
+          type: array
+          description: The orchards whose invites are accepted or declined
+          minItems: 1
+          maxItems: 100
+          items:
+            type: string
+            format: uuid
 
     Error:
       type: object

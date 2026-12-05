@@ -32,6 +32,12 @@ const (
 	Threshold AlertRuleKind = "threshold"
 )
 
+// Defines values for InvitableRole.
+const (
+	InvitableRoleManager InvitableRole = "manager"
+	InvitableRoleViewer  InvitableRole = "viewer"
+)
+
 // Defines values for MetricMetricType.
 const (
 	MetricMetricTypeBatteryLevel MetricMetricType = "battery_level"
@@ -57,9 +63,9 @@ const (
 
 // Defines values for OrchardRole.
 const (
-	Manager OrchardRole = "manager"
-	Owner   OrchardRole = "owner"
-	Viewer  OrchardRole = "viewer"
+	OrchardRoleManager OrchardRole = "manager"
+	OrchardRoleOwner   OrchardRole = "owner"
+	OrchardRoleViewer  OrchardRole = "viewer"
 )
 
 // Defines values for GetMetricsParamsMetricType.
@@ -153,6 +159,39 @@ type Error struct {
 	Message *string `json:"message,omitempty"`
 }
 
+// InvitableRole The roles an invite or a role change can give. Ownership cannot be handed out.
+type InvitableRole string
+
+// InviteAnswer defines model for InviteAnswer.
+type InviteAnswer struct {
+	// OrchardIds The orchards whose invites are accepted or declined
+	OrchardIds []openapi_types.UUID `json:"orchard_ids"`
+}
+
+// InviteCreate defines model for InviteCreate.
+type InviteCreate struct {
+	// Email Address of the person to invite. They get access by signing in with exactly this address.
+	Email string `json:"email"`
+
+	// OrchardIds The orchards to share. The caller must own all of them.
+	OrchardIds []openapi_types.UUID `json:"orchard_ids"`
+
+	// Role The roles an invite or a role change can give. Ownership cannot be handed out.
+	Role InvitableRole `json:"role"`
+}
+
+// InviteResult defines model for InviteResult.
+type InviteResult struct {
+	// EmailSent Whether the invitation email went out. If not, the invite still waits for the person in the app.
+	EmailSent bool `json:"email_sent"`
+
+	// InvitedOrchardIds Orchards the address is now invited to
+	InvitedOrchardIds []openapi_types.UUID `json:"invited_orchard_ids"`
+
+	// SkippedOrchardIds Orchards the person already has access to
+	SkippedOrchardIds []openapi_types.UUID `json:"skipped_orchard_ids"`
+}
+
 // Metric defines model for Metric.
 type Metric struct {
 	// MetricType Type of metric
@@ -173,6 +212,17 @@ type MetricMetricType string
 
 // MetricType Type of metric
 type MetricType string
+
+// MyInvite defines model for MyInvite.
+type MyInvite struct {
+	// InvitedBy Email address of the owner who sent the invite
+	InvitedBy   *string            `json:"invited_by,omitempty"`
+	OrchardId   openapi_types.UUID `json:"orchard_id"`
+	OrchardName string             `json:"orchard_name"`
+
+	// Role The roles an invite or a role change can give. Ownership cannot be handed out.
+	Role InvitableRole `json:"role"`
+}
 
 // NotificationChannel A way to deliver a notification
 type NotificationChannel string
@@ -205,6 +255,40 @@ type OrchardCreate struct {
 
 	// Parcel One South Tyrolean land-registry parcel of the orchard. When it is set, the server looks up the orchard's plot from it in the province's open geodata and stores it.
 	Parcel *Parcel `json:"parcel,omitempty"`
+}
+
+// OrchardInvite defines model for OrchardInvite.
+type OrchardInvite struct {
+	CreatedAt time.Time          `json:"created_at"`
+	Email     string             `json:"email"`
+	Id        openapi_types.UUID `json:"id"`
+
+	// Role The roles an invite or a role change can give. Ownership cannot be handed out.
+	Role InvitableRole `json:"role"`
+}
+
+// OrchardMember defines model for OrchardMember.
+type OrchardMember struct {
+	Email *string `json:"email,omitempty"`
+
+	// Name Missing when the account has no name or no longer exists
+	Name *string `json:"name,omitempty"`
+
+	// Role The authenticated user's role on an orchard. Viewers can read, managers can also change the orchard and its stations, and only the owner can delete the orchard.
+	Role   OrchardRole `json:"role"`
+	UserId string      `json:"user_id"`
+}
+
+// OrchardMemberUpdate defines model for OrchardMemberUpdate.
+type OrchardMemberUpdate struct {
+	// Role The roles an invite or a role change can give. Ownership cannot be handed out.
+	Role InvitableRole `json:"role"`
+}
+
+// OrchardPeople defines model for OrchardPeople.
+type OrchardPeople struct {
+	Invites []OrchardInvite `json:"invites"`
+	Members []OrchardMember `json:"members"`
 }
 
 // OrchardRole The authenticated user's role on an orchard. Viewers can read, managers can also change the orchard and its stations, and only the owner can delete the orchard.
@@ -318,6 +402,15 @@ type GetMetricsParamsMetricType string
 // UpdateAlertRuleJSONRequestBody defines body for UpdateAlertRule for application/json ContentType.
 type UpdateAlertRuleJSONRequestBody = AlertRuleInput
 
+// CreateInvitesJSONRequestBody defines body for CreateInvites for application/json ContentType.
+type CreateInvitesJSONRequestBody = InviteCreate
+
+// AcceptMyInvitesJSONRequestBody defines body for AcceptMyInvites for application/json ContentType.
+type AcceptMyInvitesJSONRequestBody = InviteAnswer
+
+// DeclineMyInvitesJSONRequestBody defines body for DeclineMyInvites for application/json ContentType.
+type DeclineMyInvitesJSONRequestBody = InviteAnswer
+
 // SendTestNotificationJSONRequestBody defines body for SendTestNotification for application/json ContentType.
 type SendTestNotificationJSONRequestBody = TestNotification
 
@@ -329,6 +422,9 @@ type UpdateOrchardJSONRequestBody = OrchardUpdate
 
 // CreateAlertRuleJSONRequestBody defines body for CreateAlertRule for application/json ContentType.
 type CreateAlertRuleJSONRequestBody = AlertRuleInput
+
+// UpdateOrchardMemberJSONRequestBody defines body for UpdateOrchardMember for application/json ContentType.
+type UpdateOrchardMemberJSONRequestBody = OrchardMemberUpdate
 
 // CreateStationJSONRequestBody defines body for CreateStation for application/json ContentType.
 type CreateStationJSONRequestBody = StationCreate
@@ -344,6 +440,18 @@ type ServerInterface interface {
 	// Replace one of the caller's alert rules (the kind cannot change)
 	// (PUT /alert-rules/{ruleId})
 	UpdateAlertRule(c *gin.Context, ruleId openapi_types.UUID)
+	// Invite one email address to one or more orchards the caller owns
+	// (POST /invites)
+	CreateInvites(c *gin.Context)
+	// Get the invites waiting for the caller's verified email addresses
+	// (GET /me/invites)
+	GetMyInvites(c *gin.Context)
+	// Accept invites and become a member of those orchards
+	// (POST /me/invites/accept)
+	AcceptMyInvites(c *gin.Context)
+	// Decline invites
+	// (POST /me/invites/decline)
+	DeclineMyInvites(c *gin.Context)
 	// Send the caller a test notification over one channel
 	// (POST /me/notifications/test)
 	SendTestNotification(c *gin.Context)
@@ -374,6 +482,21 @@ type ServerInterface interface {
 	// Get what the caller's alert rules fired in an orchard, open incidents first, then newest first
 	// (GET /orchards/{orchardId}/alerts)
 	GetAlertEvents(c *gin.Context, orchardId openapi_types.UUID)
+	// Take back a pending invite (owner only)
+	// (DELETE /orchards/{orchardId}/invites/{inviteId})
+	RevokeOrchardInvite(c *gin.Context, orchardId openapi_types.UUID, inviteId openapi_types.UUID)
+	// Give up the caller's own access to an orchard
+	// (POST /orchards/{orchardId}/leave)
+	LeaveOrchard(c *gin.Context, orchardId openapi_types.UUID)
+	// Get the members of an orchard and its pending invites (owner only)
+	// (GET /orchards/{orchardId}/members)
+	GetOrchardPeople(c *gin.Context, orchardId openapi_types.UUID)
+	// Remove a member and their alert rules from an orchard (owner only)
+	// (DELETE /orchards/{orchardId}/members/{userId})
+	RemoveOrchardMember(c *gin.Context, orchardId openapi_types.UUID, userId string)
+	// Change a member's role (owner only)
+	// (PUT /orchards/{orchardId}/members/{userId})
+	UpdateOrchardMember(c *gin.Context, orchardId openapi_types.UUID, userId string)
 	// Get all stations from a orchard
 	// (GET /orchards/{orchardId}/stations)
 	GetStationsByOrchard(c *gin.Context, orchardId openapi_types.UUID)
@@ -450,6 +573,66 @@ func (siw *ServerInterfaceWrapper) UpdateAlertRule(c *gin.Context) {
 	}
 
 	siw.Handler.UpdateAlertRule(c, ruleId)
+}
+
+// CreateInvites operation middleware
+func (siw *ServerInterfaceWrapper) CreateInvites(c *gin.Context) {
+
+	c.Set(BearerAuthScopes, []string{})
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		middleware(c)
+		if c.IsAborted() {
+			return
+		}
+	}
+
+	siw.Handler.CreateInvites(c)
+}
+
+// GetMyInvites operation middleware
+func (siw *ServerInterfaceWrapper) GetMyInvites(c *gin.Context) {
+
+	c.Set(BearerAuthScopes, []string{})
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		middleware(c)
+		if c.IsAborted() {
+			return
+		}
+	}
+
+	siw.Handler.GetMyInvites(c)
+}
+
+// AcceptMyInvites operation middleware
+func (siw *ServerInterfaceWrapper) AcceptMyInvites(c *gin.Context) {
+
+	c.Set(BearerAuthScopes, []string{})
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		middleware(c)
+		if c.IsAborted() {
+			return
+		}
+	}
+
+	siw.Handler.AcceptMyInvites(c)
+}
+
+// DeclineMyInvites operation middleware
+func (siw *ServerInterfaceWrapper) DeclineMyInvites(c *gin.Context) {
+
+	c.Set(BearerAuthScopes, []string{})
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		middleware(c)
+		if c.IsAborted() {
+			return
+		}
+	}
+
+	siw.Handler.DeclineMyInvites(c)
 }
 
 // SendTestNotification operation middleware
@@ -719,6 +902,163 @@ func (siw *ServerInterfaceWrapper) GetAlertEvents(c *gin.Context) {
 	siw.Handler.GetAlertEvents(c, orchardId)
 }
 
+// RevokeOrchardInvite operation middleware
+func (siw *ServerInterfaceWrapper) RevokeOrchardInvite(c *gin.Context) {
+
+	var err error
+
+	// ------------- Path parameter "orchardId" -------------
+	var orchardId openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "orchardId", c.Param("orchardId"), &orchardId, runtime.BindStyledParameterOptions{Explode: false, Required: true})
+	if err != nil {
+		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter orchardId: %w", err), http.StatusBadRequest)
+		return
+	}
+
+	// ------------- Path parameter "inviteId" -------------
+	var inviteId openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "inviteId", c.Param("inviteId"), &inviteId, runtime.BindStyledParameterOptions{Explode: false, Required: true})
+	if err != nil {
+		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter inviteId: %w", err), http.StatusBadRequest)
+		return
+	}
+
+	c.Set(BearerAuthScopes, []string{})
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		middleware(c)
+		if c.IsAborted() {
+			return
+		}
+	}
+
+	siw.Handler.RevokeOrchardInvite(c, orchardId, inviteId)
+}
+
+// LeaveOrchard operation middleware
+func (siw *ServerInterfaceWrapper) LeaveOrchard(c *gin.Context) {
+
+	var err error
+
+	// ------------- Path parameter "orchardId" -------------
+	var orchardId openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "orchardId", c.Param("orchardId"), &orchardId, runtime.BindStyledParameterOptions{Explode: false, Required: true})
+	if err != nil {
+		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter orchardId: %w", err), http.StatusBadRequest)
+		return
+	}
+
+	c.Set(BearerAuthScopes, []string{})
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		middleware(c)
+		if c.IsAborted() {
+			return
+		}
+	}
+
+	siw.Handler.LeaveOrchard(c, orchardId)
+}
+
+// GetOrchardPeople operation middleware
+func (siw *ServerInterfaceWrapper) GetOrchardPeople(c *gin.Context) {
+
+	var err error
+
+	// ------------- Path parameter "orchardId" -------------
+	var orchardId openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "orchardId", c.Param("orchardId"), &orchardId, runtime.BindStyledParameterOptions{Explode: false, Required: true})
+	if err != nil {
+		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter orchardId: %w", err), http.StatusBadRequest)
+		return
+	}
+
+	c.Set(BearerAuthScopes, []string{})
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		middleware(c)
+		if c.IsAborted() {
+			return
+		}
+	}
+
+	siw.Handler.GetOrchardPeople(c, orchardId)
+}
+
+// RemoveOrchardMember operation middleware
+func (siw *ServerInterfaceWrapper) RemoveOrchardMember(c *gin.Context) {
+
+	var err error
+
+	// ------------- Path parameter "orchardId" -------------
+	var orchardId openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "orchardId", c.Param("orchardId"), &orchardId, runtime.BindStyledParameterOptions{Explode: false, Required: true})
+	if err != nil {
+		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter orchardId: %w", err), http.StatusBadRequest)
+		return
+	}
+
+	// ------------- Path parameter "userId" -------------
+	var userId string
+
+	err = runtime.BindStyledParameterWithOptions("simple", "userId", c.Param("userId"), &userId, runtime.BindStyledParameterOptions{Explode: false, Required: true})
+	if err != nil {
+		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter userId: %w", err), http.StatusBadRequest)
+		return
+	}
+
+	c.Set(BearerAuthScopes, []string{})
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		middleware(c)
+		if c.IsAborted() {
+			return
+		}
+	}
+
+	siw.Handler.RemoveOrchardMember(c, orchardId, userId)
+}
+
+// UpdateOrchardMember operation middleware
+func (siw *ServerInterfaceWrapper) UpdateOrchardMember(c *gin.Context) {
+
+	var err error
+
+	// ------------- Path parameter "orchardId" -------------
+	var orchardId openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "orchardId", c.Param("orchardId"), &orchardId, runtime.BindStyledParameterOptions{Explode: false, Required: true})
+	if err != nil {
+		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter orchardId: %w", err), http.StatusBadRequest)
+		return
+	}
+
+	// ------------- Path parameter "userId" -------------
+	var userId string
+
+	err = runtime.BindStyledParameterWithOptions("simple", "userId", c.Param("userId"), &userId, runtime.BindStyledParameterOptions{Explode: false, Required: true})
+	if err != nil {
+		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter userId: %w", err), http.StatusBadRequest)
+		return
+	}
+
+	c.Set(BearerAuthScopes, []string{})
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		middleware(c)
+		if c.IsAborted() {
+			return
+		}
+	}
+
+	siw.Handler.UpdateOrchardMember(c, orchardId, userId)
+}
+
 // GetStationsByOrchard operation middleware
 func (siw *ServerInterfaceWrapper) GetStationsByOrchard(c *gin.Context) {
 
@@ -867,6 +1207,10 @@ func RegisterHandlersWithOptions(router gin.IRouter, si ServerInterface, options
 
 	router.DELETE(options.BaseURL+"/alert-rules/:ruleId", wrapper.DeleteAlertRule)
 	router.PUT(options.BaseURL+"/alert-rules/:ruleId", wrapper.UpdateAlertRule)
+	router.POST(options.BaseURL+"/invites", wrapper.CreateInvites)
+	router.GET(options.BaseURL+"/me/invites", wrapper.GetMyInvites)
+	router.POST(options.BaseURL+"/me/invites/accept", wrapper.AcceptMyInvites)
+	router.POST(options.BaseURL+"/me/invites/decline", wrapper.DeclineMyInvites)
 	router.POST(options.BaseURL+"/me/notifications/test", wrapper.SendTestNotification)
 	router.GET(options.BaseURL+"/metrics", wrapper.GetMetrics)
 	router.GET(options.BaseURL+"/orchards", wrapper.GetOrchards)
@@ -877,6 +1221,11 @@ func RegisterHandlersWithOptions(router gin.IRouter, si ServerInterface, options
 	router.GET(options.BaseURL+"/orchards/:orchardId/alert-rules", wrapper.GetAlertRules)
 	router.POST(options.BaseURL+"/orchards/:orchardId/alert-rules", wrapper.CreateAlertRule)
 	router.GET(options.BaseURL+"/orchards/:orchardId/alerts", wrapper.GetAlertEvents)
+	router.DELETE(options.BaseURL+"/orchards/:orchardId/invites/:inviteId", wrapper.RevokeOrchardInvite)
+	router.POST(options.BaseURL+"/orchards/:orchardId/leave", wrapper.LeaveOrchard)
+	router.GET(options.BaseURL+"/orchards/:orchardId/members", wrapper.GetOrchardPeople)
+	router.DELETE(options.BaseURL+"/orchards/:orchardId/members/:userId", wrapper.RemoveOrchardMember)
+	router.PUT(options.BaseURL+"/orchards/:orchardId/members/:userId", wrapper.UpdateOrchardMember)
 	router.GET(options.BaseURL+"/orchards/:orchardId/stations", wrapper.GetStationsByOrchard)
 	router.POST(options.BaseURL+"/stations", wrapper.CreateStation)
 	router.DELETE(options.BaseURL+"/stations/:stationId", wrapper.DeleteStation)
@@ -959,6 +1308,188 @@ type UpdateAlertRule404JSONResponse Error
 func (response UpdateAlertRule404JSONResponse) VisitUpdateAlertRuleResponse(w http.ResponseWriter) error {
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(404)
+
+	return json.NewEncoder(w).Encode(response)
+}
+
+type CreateInvitesRequestObject struct {
+	Body *CreateInvitesJSONRequestBody
+}
+
+type CreateInvitesResponseObject interface {
+	VisitCreateInvitesResponse(w http.ResponseWriter) error
+}
+
+type CreateInvites200JSONResponse InviteResult
+
+func (response CreateInvites200JSONResponse) VisitCreateInvitesResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+
+	return json.NewEncoder(w).Encode(response)
+}
+
+type CreateInvites400JSONResponse Error
+
+func (response CreateInvites400JSONResponse) VisitCreateInvitesResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+
+	return json.NewEncoder(w).Encode(response)
+}
+
+type CreateInvites401JSONResponse Error
+
+func (response CreateInvites401JSONResponse) VisitCreateInvitesResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+
+	return json.NewEncoder(w).Encode(response)
+}
+
+type CreateInvites404JSONResponse Error
+
+func (response CreateInvites404JSONResponse) VisitCreateInvitesResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+
+	return json.NewEncoder(w).Encode(response)
+}
+
+type CreateInvites429JSONResponse Error
+
+func (response CreateInvites429JSONResponse) VisitCreateInvitesResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+
+	return json.NewEncoder(w).Encode(response)
+}
+
+type CreateInvites502JSONResponse Error
+
+func (response CreateInvites502JSONResponse) VisitCreateInvitesResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(502)
+
+	return json.NewEncoder(w).Encode(response)
+}
+
+type GetMyInvitesRequestObject struct {
+}
+
+type GetMyInvitesResponseObject interface {
+	VisitGetMyInvitesResponse(w http.ResponseWriter) error
+}
+
+type GetMyInvites200JSONResponse []MyInvite
+
+func (response GetMyInvites200JSONResponse) VisitGetMyInvitesResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+
+	return json.NewEncoder(w).Encode(response)
+}
+
+type GetMyInvites401JSONResponse Error
+
+func (response GetMyInvites401JSONResponse) VisitGetMyInvitesResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+
+	return json.NewEncoder(w).Encode(response)
+}
+
+type GetMyInvites502JSONResponse Error
+
+func (response GetMyInvites502JSONResponse) VisitGetMyInvitesResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(502)
+
+	return json.NewEncoder(w).Encode(response)
+}
+
+type AcceptMyInvitesRequestObject struct {
+	Body *AcceptMyInvitesJSONRequestBody
+}
+
+type AcceptMyInvitesResponseObject interface {
+	VisitAcceptMyInvitesResponse(w http.ResponseWriter) error
+}
+
+type AcceptMyInvites204Response struct {
+}
+
+func (response AcceptMyInvites204Response) VisitAcceptMyInvitesResponse(w http.ResponseWriter) error {
+	w.WriteHeader(204)
+	return nil
+}
+
+type AcceptMyInvites400JSONResponse Error
+
+func (response AcceptMyInvites400JSONResponse) VisitAcceptMyInvitesResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+
+	return json.NewEncoder(w).Encode(response)
+}
+
+type AcceptMyInvites401JSONResponse Error
+
+func (response AcceptMyInvites401JSONResponse) VisitAcceptMyInvitesResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+
+	return json.NewEncoder(w).Encode(response)
+}
+
+type AcceptMyInvites502JSONResponse Error
+
+func (response AcceptMyInvites502JSONResponse) VisitAcceptMyInvitesResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(502)
+
+	return json.NewEncoder(w).Encode(response)
+}
+
+type DeclineMyInvitesRequestObject struct {
+	Body *DeclineMyInvitesJSONRequestBody
+}
+
+type DeclineMyInvitesResponseObject interface {
+	VisitDeclineMyInvitesResponse(w http.ResponseWriter) error
+}
+
+type DeclineMyInvites204Response struct {
+}
+
+func (response DeclineMyInvites204Response) VisitDeclineMyInvitesResponse(w http.ResponseWriter) error {
+	w.WriteHeader(204)
+	return nil
+}
+
+type DeclineMyInvites400JSONResponse Error
+
+func (response DeclineMyInvites400JSONResponse) VisitDeclineMyInvitesResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+
+	return json.NewEncoder(w).Encode(response)
+}
+
+type DeclineMyInvites401JSONResponse Error
+
+func (response DeclineMyInvites401JSONResponse) VisitDeclineMyInvitesResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+
+	return json.NewEncoder(w).Encode(response)
+}
+
+type DeclineMyInvites502JSONResponse Error
+
+func (response DeclineMyInvites502JSONResponse) VisitDeclineMyInvitesResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(502)
 
 	return json.NewEncoder(w).Encode(response)
 }
@@ -1375,6 +1906,253 @@ func (response GetAlertEvents404JSONResponse) VisitGetAlertEventsResponse(w http
 	return json.NewEncoder(w).Encode(response)
 }
 
+type RevokeOrchardInviteRequestObject struct {
+	OrchardId openapi_types.UUID `json:"orchardId"`
+	InviteId  openapi_types.UUID `json:"inviteId"`
+}
+
+type RevokeOrchardInviteResponseObject interface {
+	VisitRevokeOrchardInviteResponse(w http.ResponseWriter) error
+}
+
+type RevokeOrchardInvite204Response struct {
+}
+
+func (response RevokeOrchardInvite204Response) VisitRevokeOrchardInviteResponse(w http.ResponseWriter) error {
+	w.WriteHeader(204)
+	return nil
+}
+
+type RevokeOrchardInvite401JSONResponse Error
+
+func (response RevokeOrchardInvite401JSONResponse) VisitRevokeOrchardInviteResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+
+	return json.NewEncoder(w).Encode(response)
+}
+
+type RevokeOrchardInvite403JSONResponse Error
+
+func (response RevokeOrchardInvite403JSONResponse) VisitRevokeOrchardInviteResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+
+	return json.NewEncoder(w).Encode(response)
+}
+
+type RevokeOrchardInvite404JSONResponse Error
+
+func (response RevokeOrchardInvite404JSONResponse) VisitRevokeOrchardInviteResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+
+	return json.NewEncoder(w).Encode(response)
+}
+
+type LeaveOrchardRequestObject struct {
+	OrchardId openapi_types.UUID `json:"orchardId"`
+}
+
+type LeaveOrchardResponseObject interface {
+	VisitLeaveOrchardResponse(w http.ResponseWriter) error
+}
+
+type LeaveOrchard204Response struct {
+}
+
+func (response LeaveOrchard204Response) VisitLeaveOrchardResponse(w http.ResponseWriter) error {
+	w.WriteHeader(204)
+	return nil
+}
+
+type LeaveOrchard400JSONResponse Error
+
+func (response LeaveOrchard400JSONResponse) VisitLeaveOrchardResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+
+	return json.NewEncoder(w).Encode(response)
+}
+
+type LeaveOrchard401JSONResponse Error
+
+func (response LeaveOrchard401JSONResponse) VisitLeaveOrchardResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+
+	return json.NewEncoder(w).Encode(response)
+}
+
+type LeaveOrchard404JSONResponse Error
+
+func (response LeaveOrchard404JSONResponse) VisitLeaveOrchardResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+
+	return json.NewEncoder(w).Encode(response)
+}
+
+type GetOrchardPeopleRequestObject struct {
+	OrchardId openapi_types.UUID `json:"orchardId"`
+}
+
+type GetOrchardPeopleResponseObject interface {
+	VisitGetOrchardPeopleResponse(w http.ResponseWriter) error
+}
+
+type GetOrchardPeople200JSONResponse OrchardPeople
+
+func (response GetOrchardPeople200JSONResponse) VisitGetOrchardPeopleResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+
+	return json.NewEncoder(w).Encode(response)
+}
+
+type GetOrchardPeople401JSONResponse Error
+
+func (response GetOrchardPeople401JSONResponse) VisitGetOrchardPeopleResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+
+	return json.NewEncoder(w).Encode(response)
+}
+
+type GetOrchardPeople403JSONResponse Error
+
+func (response GetOrchardPeople403JSONResponse) VisitGetOrchardPeopleResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+
+	return json.NewEncoder(w).Encode(response)
+}
+
+type GetOrchardPeople404JSONResponse Error
+
+func (response GetOrchardPeople404JSONResponse) VisitGetOrchardPeopleResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+
+	return json.NewEncoder(w).Encode(response)
+}
+
+type GetOrchardPeople502JSONResponse Error
+
+func (response GetOrchardPeople502JSONResponse) VisitGetOrchardPeopleResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(502)
+
+	return json.NewEncoder(w).Encode(response)
+}
+
+type RemoveOrchardMemberRequestObject struct {
+	OrchardId openapi_types.UUID `json:"orchardId"`
+	UserId    string             `json:"userId"`
+}
+
+type RemoveOrchardMemberResponseObject interface {
+	VisitRemoveOrchardMemberResponse(w http.ResponseWriter) error
+}
+
+type RemoveOrchardMember204Response struct {
+}
+
+func (response RemoveOrchardMember204Response) VisitRemoveOrchardMemberResponse(w http.ResponseWriter) error {
+	w.WriteHeader(204)
+	return nil
+}
+
+type RemoveOrchardMember400JSONResponse Error
+
+func (response RemoveOrchardMember400JSONResponse) VisitRemoveOrchardMemberResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+
+	return json.NewEncoder(w).Encode(response)
+}
+
+type RemoveOrchardMember401JSONResponse Error
+
+func (response RemoveOrchardMember401JSONResponse) VisitRemoveOrchardMemberResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+
+	return json.NewEncoder(w).Encode(response)
+}
+
+type RemoveOrchardMember403JSONResponse Error
+
+func (response RemoveOrchardMember403JSONResponse) VisitRemoveOrchardMemberResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+
+	return json.NewEncoder(w).Encode(response)
+}
+
+type RemoveOrchardMember404JSONResponse Error
+
+func (response RemoveOrchardMember404JSONResponse) VisitRemoveOrchardMemberResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+
+	return json.NewEncoder(w).Encode(response)
+}
+
+type UpdateOrchardMemberRequestObject struct {
+	OrchardId openapi_types.UUID `json:"orchardId"`
+	UserId    string             `json:"userId"`
+	Body      *UpdateOrchardMemberJSONRequestBody
+}
+
+type UpdateOrchardMemberResponseObject interface {
+	VisitUpdateOrchardMemberResponse(w http.ResponseWriter) error
+}
+
+type UpdateOrchardMember204Response struct {
+}
+
+func (response UpdateOrchardMember204Response) VisitUpdateOrchardMemberResponse(w http.ResponseWriter) error {
+	w.WriteHeader(204)
+	return nil
+}
+
+type UpdateOrchardMember400JSONResponse Error
+
+func (response UpdateOrchardMember400JSONResponse) VisitUpdateOrchardMemberResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+
+	return json.NewEncoder(w).Encode(response)
+}
+
+type UpdateOrchardMember401JSONResponse Error
+
+func (response UpdateOrchardMember401JSONResponse) VisitUpdateOrchardMemberResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+
+	return json.NewEncoder(w).Encode(response)
+}
+
+type UpdateOrchardMember403JSONResponse Error
+
+func (response UpdateOrchardMember403JSONResponse) VisitUpdateOrchardMemberResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+
+	return json.NewEncoder(w).Encode(response)
+}
+
+type UpdateOrchardMember404JSONResponse Error
+
+func (response UpdateOrchardMember404JSONResponse) VisitUpdateOrchardMemberResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+
+	return json.NewEncoder(w).Encode(response)
+}
+
 type GetStationsByOrchardRequestObject struct {
 	OrchardId openapi_types.UUID `json:"orchardId,omitempty"`
 }
@@ -1603,6 +2381,18 @@ type StrictServerInterface interface {
 	// Replace one of the caller's alert rules (the kind cannot change)
 	// (PUT /alert-rules/{ruleId})
 	UpdateAlertRule(ctx context.Context, request UpdateAlertRuleRequestObject) (UpdateAlertRuleResponseObject, error)
+	// Invite one email address to one or more orchards the caller owns
+	// (POST /invites)
+	CreateInvites(ctx context.Context, request CreateInvitesRequestObject) (CreateInvitesResponseObject, error)
+	// Get the invites waiting for the caller's verified email addresses
+	// (GET /me/invites)
+	GetMyInvites(ctx context.Context, request GetMyInvitesRequestObject) (GetMyInvitesResponseObject, error)
+	// Accept invites and become a member of those orchards
+	// (POST /me/invites/accept)
+	AcceptMyInvites(ctx context.Context, request AcceptMyInvitesRequestObject) (AcceptMyInvitesResponseObject, error)
+	// Decline invites
+	// (POST /me/invites/decline)
+	DeclineMyInvites(ctx context.Context, request DeclineMyInvitesRequestObject) (DeclineMyInvitesResponseObject, error)
 	// Send the caller a test notification over one channel
 	// (POST /me/notifications/test)
 	SendTestNotification(ctx context.Context, request SendTestNotificationRequestObject) (SendTestNotificationResponseObject, error)
@@ -1633,6 +2423,21 @@ type StrictServerInterface interface {
 	// Get what the caller's alert rules fired in an orchard, open incidents first, then newest first
 	// (GET /orchards/{orchardId}/alerts)
 	GetAlertEvents(ctx context.Context, request GetAlertEventsRequestObject) (GetAlertEventsResponseObject, error)
+	// Take back a pending invite (owner only)
+	// (DELETE /orchards/{orchardId}/invites/{inviteId})
+	RevokeOrchardInvite(ctx context.Context, request RevokeOrchardInviteRequestObject) (RevokeOrchardInviteResponseObject, error)
+	// Give up the caller's own access to an orchard
+	// (POST /orchards/{orchardId}/leave)
+	LeaveOrchard(ctx context.Context, request LeaveOrchardRequestObject) (LeaveOrchardResponseObject, error)
+	// Get the members of an orchard and its pending invites (owner only)
+	// (GET /orchards/{orchardId}/members)
+	GetOrchardPeople(ctx context.Context, request GetOrchardPeopleRequestObject) (GetOrchardPeopleResponseObject, error)
+	// Remove a member and their alert rules from an orchard (owner only)
+	// (DELETE /orchards/{orchardId}/members/{userId})
+	RemoveOrchardMember(ctx context.Context, request RemoveOrchardMemberRequestObject) (RemoveOrchardMemberResponseObject, error)
+	// Change a member's role (owner only)
+	// (PUT /orchards/{orchardId}/members/{userId})
+	UpdateOrchardMember(ctx context.Context, request UpdateOrchardMemberRequestObject) (UpdateOrchardMemberResponseObject, error)
 	// Get all stations from a orchard
 	// (GET /orchards/{orchardId}/stations)
 	GetStationsByOrchard(ctx context.Context, request GetStationsByOrchardRequestObject) (GetStationsByOrchardResponseObject, error)
@@ -1717,6 +2522,130 @@ func (sh *strictHandler) UpdateAlertRule(ctx *gin.Context, ruleId openapi_types.
 		ctx.Status(http.StatusInternalServerError)
 	} else if validResponse, ok := response.(UpdateAlertRuleResponseObject); ok {
 		if err := validResponse.VisitUpdateAlertRuleResponse(ctx.Writer); err != nil {
+			ctx.Error(err)
+		}
+	} else if response != nil {
+		ctx.Error(fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// CreateInvites operation middleware
+func (sh *strictHandler) CreateInvites(ctx *gin.Context) {
+	var request CreateInvitesRequestObject
+
+	var body CreateInvitesJSONRequestBody
+	if err := ctx.ShouldBindJSON(&body); err != nil {
+		ctx.Status(http.StatusBadRequest)
+		ctx.Error(err)
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx *gin.Context, request interface{}) (interface{}, error) {
+		return sh.ssi.CreateInvites(ctx, request.(CreateInvitesRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "CreateInvites")
+	}
+
+	response, err := handler(ctx, request)
+
+	if err != nil {
+		ctx.Error(err)
+		ctx.Status(http.StatusInternalServerError)
+	} else if validResponse, ok := response.(CreateInvitesResponseObject); ok {
+		if err := validResponse.VisitCreateInvitesResponse(ctx.Writer); err != nil {
+			ctx.Error(err)
+		}
+	} else if response != nil {
+		ctx.Error(fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetMyInvites operation middleware
+func (sh *strictHandler) GetMyInvites(ctx *gin.Context) {
+	var request GetMyInvitesRequestObject
+
+	handler := func(ctx *gin.Context, request interface{}) (interface{}, error) {
+		return sh.ssi.GetMyInvites(ctx, request.(GetMyInvitesRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetMyInvites")
+	}
+
+	response, err := handler(ctx, request)
+
+	if err != nil {
+		ctx.Error(err)
+		ctx.Status(http.StatusInternalServerError)
+	} else if validResponse, ok := response.(GetMyInvitesResponseObject); ok {
+		if err := validResponse.VisitGetMyInvitesResponse(ctx.Writer); err != nil {
+			ctx.Error(err)
+		}
+	} else if response != nil {
+		ctx.Error(fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// AcceptMyInvites operation middleware
+func (sh *strictHandler) AcceptMyInvites(ctx *gin.Context) {
+	var request AcceptMyInvitesRequestObject
+
+	var body AcceptMyInvitesJSONRequestBody
+	if err := ctx.ShouldBindJSON(&body); err != nil {
+		ctx.Status(http.StatusBadRequest)
+		ctx.Error(err)
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx *gin.Context, request interface{}) (interface{}, error) {
+		return sh.ssi.AcceptMyInvites(ctx, request.(AcceptMyInvitesRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "AcceptMyInvites")
+	}
+
+	response, err := handler(ctx, request)
+
+	if err != nil {
+		ctx.Error(err)
+		ctx.Status(http.StatusInternalServerError)
+	} else if validResponse, ok := response.(AcceptMyInvitesResponseObject); ok {
+		if err := validResponse.VisitAcceptMyInvitesResponse(ctx.Writer); err != nil {
+			ctx.Error(err)
+		}
+	} else if response != nil {
+		ctx.Error(fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// DeclineMyInvites operation middleware
+func (sh *strictHandler) DeclineMyInvites(ctx *gin.Context) {
+	var request DeclineMyInvitesRequestObject
+
+	var body DeclineMyInvitesJSONRequestBody
+	if err := ctx.ShouldBindJSON(&body); err != nil {
+		ctx.Status(http.StatusBadRequest)
+		ctx.Error(err)
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx *gin.Context, request interface{}) (interface{}, error) {
+		return sh.ssi.DeclineMyInvites(ctx, request.(DeclineMyInvitesRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "DeclineMyInvites")
+	}
+
+	response, err := handler(ctx, request)
+
+	if err != nil {
+		ctx.Error(err)
+		ctx.Status(http.StatusInternalServerError)
+	} else if validResponse, ok := response.(DeclineMyInvitesResponseObject); ok {
+		if err := validResponse.VisitDeclineMyInvitesResponse(ctx.Writer); err != nil {
 			ctx.Error(err)
 		}
 	} else if response != nil {
@@ -2013,6 +2942,152 @@ func (sh *strictHandler) GetAlertEvents(ctx *gin.Context, orchardId openapi_type
 		ctx.Status(http.StatusInternalServerError)
 	} else if validResponse, ok := response.(GetAlertEventsResponseObject); ok {
 		if err := validResponse.VisitGetAlertEventsResponse(ctx.Writer); err != nil {
+			ctx.Error(err)
+		}
+	} else if response != nil {
+		ctx.Error(fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// RevokeOrchardInvite operation middleware
+func (sh *strictHandler) RevokeOrchardInvite(ctx *gin.Context, orchardId openapi_types.UUID, inviteId openapi_types.UUID) {
+	var request RevokeOrchardInviteRequestObject
+
+	request.OrchardId = orchardId
+	request.InviteId = inviteId
+
+	handler := func(ctx *gin.Context, request interface{}) (interface{}, error) {
+		return sh.ssi.RevokeOrchardInvite(ctx, request.(RevokeOrchardInviteRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "RevokeOrchardInvite")
+	}
+
+	response, err := handler(ctx, request)
+
+	if err != nil {
+		ctx.Error(err)
+		ctx.Status(http.StatusInternalServerError)
+	} else if validResponse, ok := response.(RevokeOrchardInviteResponseObject); ok {
+		if err := validResponse.VisitRevokeOrchardInviteResponse(ctx.Writer); err != nil {
+			ctx.Error(err)
+		}
+	} else if response != nil {
+		ctx.Error(fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// LeaveOrchard operation middleware
+func (sh *strictHandler) LeaveOrchard(ctx *gin.Context, orchardId openapi_types.UUID) {
+	var request LeaveOrchardRequestObject
+
+	request.OrchardId = orchardId
+
+	handler := func(ctx *gin.Context, request interface{}) (interface{}, error) {
+		return sh.ssi.LeaveOrchard(ctx, request.(LeaveOrchardRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "LeaveOrchard")
+	}
+
+	response, err := handler(ctx, request)
+
+	if err != nil {
+		ctx.Error(err)
+		ctx.Status(http.StatusInternalServerError)
+	} else if validResponse, ok := response.(LeaveOrchardResponseObject); ok {
+		if err := validResponse.VisitLeaveOrchardResponse(ctx.Writer); err != nil {
+			ctx.Error(err)
+		}
+	} else if response != nil {
+		ctx.Error(fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetOrchardPeople operation middleware
+func (sh *strictHandler) GetOrchardPeople(ctx *gin.Context, orchardId openapi_types.UUID) {
+	var request GetOrchardPeopleRequestObject
+
+	request.OrchardId = orchardId
+
+	handler := func(ctx *gin.Context, request interface{}) (interface{}, error) {
+		return sh.ssi.GetOrchardPeople(ctx, request.(GetOrchardPeopleRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetOrchardPeople")
+	}
+
+	response, err := handler(ctx, request)
+
+	if err != nil {
+		ctx.Error(err)
+		ctx.Status(http.StatusInternalServerError)
+	} else if validResponse, ok := response.(GetOrchardPeopleResponseObject); ok {
+		if err := validResponse.VisitGetOrchardPeopleResponse(ctx.Writer); err != nil {
+			ctx.Error(err)
+		}
+	} else if response != nil {
+		ctx.Error(fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// RemoveOrchardMember operation middleware
+func (sh *strictHandler) RemoveOrchardMember(ctx *gin.Context, orchardId openapi_types.UUID, userId string) {
+	var request RemoveOrchardMemberRequestObject
+
+	request.OrchardId = orchardId
+	request.UserId = userId
+
+	handler := func(ctx *gin.Context, request interface{}) (interface{}, error) {
+		return sh.ssi.RemoveOrchardMember(ctx, request.(RemoveOrchardMemberRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "RemoveOrchardMember")
+	}
+
+	response, err := handler(ctx, request)
+
+	if err != nil {
+		ctx.Error(err)
+		ctx.Status(http.StatusInternalServerError)
+	} else if validResponse, ok := response.(RemoveOrchardMemberResponseObject); ok {
+		if err := validResponse.VisitRemoveOrchardMemberResponse(ctx.Writer); err != nil {
+			ctx.Error(err)
+		}
+	} else if response != nil {
+		ctx.Error(fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// UpdateOrchardMember operation middleware
+func (sh *strictHandler) UpdateOrchardMember(ctx *gin.Context, orchardId openapi_types.UUID, userId string) {
+	var request UpdateOrchardMemberRequestObject
+
+	request.OrchardId = orchardId
+	request.UserId = userId
+
+	var body UpdateOrchardMemberJSONRequestBody
+	if err := ctx.ShouldBindJSON(&body); err != nil {
+		ctx.Status(http.StatusBadRequest)
+		ctx.Error(err)
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx *gin.Context, request interface{}) (interface{}, error) {
+		return sh.ssi.UpdateOrchardMember(ctx, request.(UpdateOrchardMemberRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "UpdateOrchardMember")
+	}
+
+	response, err := handler(ctx, request)
+
+	if err != nil {
+		ctx.Error(err)
+		ctx.Status(http.StatusInternalServerError)
+	} else if validResponse, ok := response.(UpdateOrchardMemberResponseObject); ok {
+		if err := validResponse.VisitUpdateOrchardMemberResponse(ctx.Writer); err != nil {
 			ctx.Error(err)
 		}
 	} else if response != nil {

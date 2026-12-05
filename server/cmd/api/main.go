@@ -10,10 +10,12 @@ import (
 	"server/internal/alerting"
 	"server/internal/chirpstack"
 	db "server/internal/db/sqlc"
+	"server/internal/mail"
 	"server/internal/migrate"
 	mqttSub "server/internal/mqtt"
 	"server/internal/reconciler"
 	"server/internal/server"
+	"server/internal/users"
 	"strconv"
 	"strings"
 	"syscall"
@@ -118,10 +120,17 @@ func main() {
 		log.Fatalf("ChirpStack bootstrap failed: %v", err)
 	}
 
-	// Setup Alerting (evaluates rules on every uplink, delivers notifications)
+	// Setup mail and alerting (evaluates rules on every uplink, delivers
+	// notifications). Without an SMTP relay nothing is sent: alerts and
+	// invitations then only show up in the app.
 
+	mailer := smtpMailer(env)
+	alertSenders := map[string]alerting.Sender{}
+	if mailer != nil {
+		alertSenders[alerting.ChannelEmail] = alerting.NewEmailSender(mailer, users.Clerk{})
+	}
 	alerts := alerting.New(pool, alerting.Config{
-		Senders:    alertSenders(env),
+		Senders:    alertSenders,
 		AppBaseURL: env.APP_BASE_URL,
 	})
 
@@ -150,7 +159,7 @@ func main() {
 	}
 
 	// Set before the workers start: alerting looks up email addresses
-	// through the Clerk API.
+	// through the Clerk API (users.Clerk).
 	clerk.SetKey(env.CLERK_SECRET_KEY)
 
 	workerCtx, stopWorkers := context.WithCancel(ctx)
@@ -158,7 +167,16 @@ func main() {
 	go rec.Run(workerCtx)
 	go alerts.Run(workerCtx)
 
-	serverImpl := server.NewServer(pool, rec, alerts)
+	serverCfg := server.Config{
+		Sync:       rec,
+		Alerts:     alerts,
+		Users:      users.Clerk{},
+		AppBaseURL: env.APP_BASE_URL,
+	}
+	if mailer != nil {
+		serverCfg.Mailer = mailer
+	}
+	serverImpl := server.NewServer(pool, serverCfg)
 
 	strictHandler := server.NewHandler(serverImpl)
 
@@ -194,14 +212,12 @@ func main() {
 	log.Println("Graceful shutdown complete.")
 }
 
-// alertSenders builds the notification channels that are configured. Email
-// needs an SMTP relay; without one alerts are still evaluated and shown in
-// the app, they are just not sent anywhere.
-func alertSenders(env conf.EnvVars) map[string]alerting.Sender {
-	senders := map[string]alerting.Sender{}
+// smtpMailer builds the mailer for alert and invitation emails, or returns
+// nil when no SMTP relay is configured.
+func smtpMailer(env conf.EnvVars) *mail.SMTP {
 	if env.SMTP_HOST == "" || env.ALERT_EMAIL_FROM == "" {
-		log.Println("Warning: SMTP_HOST or ALERT_EMAIL_FROM not set, email alerts disabled")
-		return senders
+		log.Println("Warning: SMTP_HOST or ALERT_EMAIL_FROM not set, no emails will be sent")
+		return nil
 	}
 	port := 587
 	if env.SMTP_PORT != "" {
@@ -211,18 +227,17 @@ func alertSenders(env conf.EnvVars) map[string]alerting.Sender {
 		}
 		port = parsed
 	}
-	email, err := alerting.NewEmailSender(alerting.SMTPConfig{
+	mailer, err := mail.NewSMTP(mail.SMTPConfig{
 		Host:     env.SMTP_HOST,
 		Port:     port,
 		Username: env.SMTP_USERNAME,
 		Password: env.SMTP_PASSWORD,
 		From:     env.ALERT_EMAIL_FROM,
-	}, alerting.ClerkEmail)
+	})
 	if err != nil {
-		log.Fatalf("Invalid email alert configuration: %v", err)
+		log.Fatalf("Invalid email configuration: %v", err)
 	}
-	senders[alerting.ChannelEmail] = email
-	return senders
+	return mailer
 }
 
 // corsOrigins parses the comma-separated CORS_ALLOWED_ORIGINS value, falling

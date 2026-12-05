@@ -20,3 +20,24 @@ FROM alert_rule r
 JOIN orchard_member m ON m.orchard_id = r.orchard_id AND m.user_id = r.user_id
 WHERE r.id = $1
   AND r.user_id = $2;
+
+-- name: ListOrchardMembers :many
+SELECT user_id, role, created_at FROM orchard_member
+WHERE orchard_id = $1
+ORDER BY role DESC, created_at, user_id;
+
+-- name: UpdateOrchardMemberRole :execrows
+-- The owner's role is fixed: an orchard has exactly one owner.
+UPDATE orchard_member
+SET role = $3
+WHERE orchard_id = $1
+  AND user_id = $2
+  AND role <> 'owner';
+
+-- name: DeleteOrchardMember :execrows
+-- Removes a member, and with them their alert rules for the orchard. The
+-- owner cannot be removed; the orchard is deleted instead.
+DELETE FROM orchard_member
+WHERE orchard_id = $1
+  AND user_id = $2
+  AND role <> 'owner';

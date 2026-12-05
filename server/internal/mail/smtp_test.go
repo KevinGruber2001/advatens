@@ -1,22 +1,22 @@
-package alerting
+package mail
 
 import (
 	"io"
 	"mime"
 	"mime/quotedprintable"
-	"net/mail"
+	netmail "net/mail"
 	"strings"
 	"testing"
 	"time"
 )
 
 func TestBuildEmail(t *testing.T) {
-	from, err := mail.ParseAddress("AgriNode <alerts@agrinode.it>")
+	from, err := netmail.ParseAddress("AgriNode <alerts@agrinode.it>")
 	if err != nil {
 		t.Fatal(err)
 	}
 	msg := Message{
-		Subject: "[AgriNode] Critical: Frost at Südhang",
+		Subject: "[AgriNode] Frost at Südhang",
 		Body:    "Temperature is -0.4 °C.\nSecond line.\n",
 	}
 
@@ -26,7 +26,7 @@ func TestBuildEmail(t *testing.T) {
 	}
 
 	// Parsing it back proves the headers and encoding are well-formed.
-	parsed, err := mail.ReadMessage(strings.NewReader(string(raw)))
+	parsed, err := netmail.ReadMessage(strings.NewReader(string(raw)))
 	if err != nil {
 		t.Fatalf("message does not parse: %v", err)
 	}
@@ -56,7 +56,7 @@ func TestBuildEmail(t *testing.T) {
 }
 
 func TestBuildEmailRejectsHeaderInjection(t *testing.T) {
-	from := &mail.Address{Address: "alerts@agrinode.it"}
+	from := &netmail.Address{Address: "alerts@agrinode.it"}
 	if _, err := buildEmail(from, "a@example.com", Message{Subject: "x\r\nBcc: evil@example.com"}, time.Now()); err == nil {
 		t.Error("subject with a line break was accepted")
 	}

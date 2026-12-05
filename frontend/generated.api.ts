@@ -80,6 +80,37 @@ type AlertEvent = {
 type TestNotification = {
   channel: NotificationChannel;
 };
+type InviteCreate = {
+  email: string;
+  role: InvitableRole;
+  orchard_ids: Array<string>;
+};
+type InvitableRole = "viewer" | "manager";
+type OrchardMember = {
+  user_id: string;
+  name?: string | undefined;
+  email?: string | undefined;
+  role: OrchardRole;
+};
+type OrchardMemberUpdate = {
+  role: InvitableRole;
+};
+type OrchardInvite = {
+  id: string;
+  email: string;
+  role: InvitableRole;
+  created_at: string;
+};
+type OrchardPeople = {
+  members: Array<OrchardMember>;
+  invites: Array<OrchardInvite>;
+};
+type MyInvite = {
+  orchard_id: string;
+  orchard_name: string;
+  role: InvitableRole;
+  invited_by?: string | undefined;
+};
 
 const Parcel: z.ZodType<Parcel> = z
   .object({
@@ -212,6 +243,62 @@ const TestNotification: z.ZodType<TestNotification> = z
   .object({ channel: NotificationChannel })
   .strict()
   .passthrough();
+const InvitableRole = z.enum(["viewer", "manager"]);
+const InviteCreate: z.ZodType<InviteCreate> = z
+  .object({
+    email: z.string(),
+    role: InvitableRole,
+    orchard_ids: z.array(z.string().uuid()).min(1).max(100),
+  })
+  .strict()
+  .passthrough();
+const InviteResult = z
+  .object({
+    invited_orchard_ids: z.array(z.string().uuid()),
+    skipped_orchard_ids: z.array(z.string().uuid()),
+    email_sent: z.boolean(),
+  })
+  .strict()
+  .passthrough();
+const OrchardMember: z.ZodType<OrchardMember> = z
+  .object({
+    user_id: z.string(),
+    name: z.string().optional(),
+    email: z.string().optional(),
+    role: OrchardRole,
+  })
+  .strict()
+  .passthrough();
+const OrchardInvite: z.ZodType<OrchardInvite> = z
+  .object({
+    id: z.string().uuid(),
+    email: z.string(),
+    role: InvitableRole,
+    created_at: z.string().datetime({ offset: true }),
+  })
+  .strict()
+  .passthrough();
+const OrchardPeople: z.ZodType<OrchardPeople> = z
+  .object({ members: z.array(OrchardMember), invites: z.array(OrchardInvite) })
+  .strict()
+  .passthrough();
+const OrchardMemberUpdate: z.ZodType<OrchardMemberUpdate> = z
+  .object({ role: InvitableRole })
+  .strict()
+  .passthrough();
+const MyInvite: z.ZodType<MyInvite> = z
+  .object({
+    orchard_id: z.string().uuid(),
+    orchard_name: z.string(),
+    role: InvitableRole,
+    invited_by: z.string().optional(),
+  })
+  .strict()
+  .passthrough();
+const InviteAnswer = z
+  .object({ orchard_ids: z.array(z.string().uuid()).min(1).max(100) })
+  .strict()
+  .passthrough();
 const Metric = z
   .object({
     station_id: z.string().uuid(),
@@ -248,6 +335,15 @@ export const schemas = {
   AlertRuleInput,
   AlertEvent,
   TestNotification,
+  InvitableRole,
+  InviteCreate,
+  InviteResult,
+  OrchardMember,
+  OrchardInvite,
+  OrchardPeople,
+  OrchardMemberUpdate,
+  MyInvite,
+  InviteAnswer,
   Metric,
 };
 
@@ -310,6 +406,128 @@ const endpoints = makeApi([
       {
         status: 404,
         description: `Alert rule not found`,
+        schema: Error,
+      },
+    ],
+  },
+  {
+    method: "post",
+    path: "/invites",
+    alias: "createInvites",
+    requestFormat: "json",
+    parameters: [
+      {
+        name: "body",
+        type: "Body",
+        schema: InviteCreate,
+      },
+    ],
+    response: InviteResult,
+    errors: [
+      {
+        status: 400,
+        description: `Invalid input`,
+        schema: Error,
+      },
+      {
+        status: 401,
+        description: `Unauthorized`,
+        schema: Error,
+      },
+      {
+        status: 404,
+        description: `One of the orchards does not exist or is not owned by the caller`,
+        schema: Error,
+      },
+      {
+        status: 429,
+        description: `Too many invitations in a short time`,
+        schema: Error,
+      },
+      {
+        status: 502,
+        description: `The account directory could not be reached`,
+        schema: Error,
+      },
+    ],
+  },
+  {
+    method: "get",
+    path: "/me/invites",
+    alias: "getMyInvites",
+    requestFormat: "json",
+    response: z.array(MyInvite),
+    errors: [
+      {
+        status: 401,
+        description: `Unauthorized`,
+        schema: Error,
+      },
+      {
+        status: 502,
+        description: `The account directory could not be reached`,
+        schema: Error,
+      },
+    ],
+  },
+  {
+    method: "post",
+    path: "/me/invites/accept",
+    alias: "acceptMyInvites",
+    requestFormat: "json",
+    parameters: [
+      {
+        name: "body",
+        type: "Body",
+        schema: InviteAnswer,
+      },
+    ],
+    response: z.void(),
+    errors: [
+      {
+        status: 400,
+        description: `Invalid input`,
+        schema: Error,
+      },
+      {
+        status: 401,
+        description: `Unauthorized`,
+        schema: Error,
+      },
+      {
+        status: 502,
+        description: `The account directory could not be reached`,
+        schema: Error,
+      },
+    ],
+  },
+  {
+    method: "post",
+    path: "/me/invites/decline",
+    alias: "declineMyInvites",
+    requestFormat: "json",
+    parameters: [
+      {
+        name: "body",
+        type: "Body",
+        schema: InviteAnswer,
+      },
+    ],
+    response: z.void(),
+    errors: [
+      {
+        status: 400,
+        description: `Invalid input`,
+        schema: Error,
+      },
+      {
+        status: 401,
+        description: `Unauthorized`,
+        schema: Error,
+      },
+      {
+        status: 502,
+        description: `The account directory could not be reached`,
         schema: Error,
       },
     ],
@@ -629,6 +847,196 @@ const endpoints = makeApi([
       {
         status: 404,
         description: `Orchard not found`,
+        schema: Error,
+      },
+    ],
+  },
+  {
+    method: "delete",
+    path: "/orchards/:orchardId/invites/:inviteId",
+    alias: "revokeOrchardInvite",
+    requestFormat: "json",
+    parameters: [
+      {
+        name: "orchardId",
+        type: "Path",
+        schema: z.string().uuid(),
+      },
+      {
+        name: "inviteId",
+        type: "Path",
+        schema: z.string().uuid(),
+      },
+    ],
+    response: z.void(),
+    errors: [
+      {
+        status: 401,
+        description: `Unauthorized`,
+        schema: Error,
+      },
+      {
+        status: 403,
+        description: `Only the owner may revoke invites`,
+        schema: Error,
+      },
+      {
+        status: 404,
+        description: `Orchard or invite not found`,
+        schema: Error,
+      },
+    ],
+  },
+  {
+    method: "post",
+    path: "/orchards/:orchardId/leave",
+    alias: "leaveOrchard",
+    requestFormat: "json",
+    parameters: [
+      {
+        name: "orchardId",
+        type: "Path",
+        schema: z.string().uuid(),
+      },
+    ],
+    response: z.void(),
+    errors: [
+      {
+        status: 400,
+        description: `The owner cannot leave an orchard`,
+        schema: Error,
+      },
+      {
+        status: 401,
+        description: `Unauthorized`,
+        schema: Error,
+      },
+      {
+        status: 404,
+        description: `Orchard not found`,
+        schema: Error,
+      },
+    ],
+  },
+  {
+    method: "get",
+    path: "/orchards/:orchardId/members",
+    alias: "getOrchardPeople",
+    requestFormat: "json",
+    parameters: [
+      {
+        name: "orchardId",
+        type: "Path",
+        schema: z.string().uuid(),
+      },
+    ],
+    response: OrchardPeople,
+    errors: [
+      {
+        status: 401,
+        description: `Unauthorized`,
+        schema: Error,
+      },
+      {
+        status: 403,
+        description: `Only the owner may see who has access`,
+        schema: Error,
+      },
+      {
+        status: 404,
+        description: `Orchard not found`,
+        schema: Error,
+      },
+      {
+        status: 502,
+        description: `The account directory could not be reached`,
+        schema: Error,
+      },
+    ],
+  },
+  {
+    method: "put",
+    path: "/orchards/:orchardId/members/:userId",
+    alias: "updateOrchardMember",
+    requestFormat: "json",
+    parameters: [
+      {
+        name: "body",
+        type: "Body",
+        schema: OrchardMemberUpdate,
+      },
+      {
+        name: "orchardId",
+        type: "Path",
+        schema: z.string().uuid(),
+      },
+      {
+        name: "userId",
+        type: "Path",
+        schema: z.string(),
+      },
+    ],
+    response: z.void(),
+    errors: [
+      {
+        status: 400,
+        description: `Invalid role, or the member is the owner`,
+        schema: Error,
+      },
+      {
+        status: 401,
+        description: `Unauthorized`,
+        schema: Error,
+      },
+      {
+        status: 403,
+        description: `Only the owner may change roles`,
+        schema: Error,
+      },
+      {
+        status: 404,
+        description: `Orchard or member not found`,
+        schema: Error,
+      },
+    ],
+  },
+  {
+    method: "delete",
+    path: "/orchards/:orchardId/members/:userId",
+    alias: "removeOrchardMember",
+    requestFormat: "json",
+    parameters: [
+      {
+        name: "orchardId",
+        type: "Path",
+        schema: z.string().uuid(),
+      },
+      {
+        name: "userId",
+        type: "Path",
+        schema: z.string(),
+      },
+    ],
+    response: z.void(),
+    errors: [
+      {
+        status: 400,
+        description: `The owner cannot be removed`,
+        schema: Error,
+      },
+      {
+        status: 401,
+        description: `Unauthorized`,
+        schema: Error,
+      },
+      {
+        status: 403,
+        description: `Only the owner may remove members`,
+        schema: Error,
+      },
+      {
+        status: 404,
+        description: `Orchard or member not found`,
         schema: Error,
       },
     ],

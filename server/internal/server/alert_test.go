@@ -15,16 +15,41 @@ import (
 	"server/internal/migrate"
 )
 
-// These tests run the alert endpoints against a real TimescaleDB, behind the
-// real access check. See internal/alerting/integration_test.go for how to
+// These tests (and those in invite_test.go) run the endpoints against a real
+// TimescaleDB, behind the real access check. See internal/alerting/integration_test.go for how to
 // start a database; without ALERTING_TEST_DATABASE_URL they are skipped.
-type alertAPI struct {
+type testAPI struct {
 	t    *testing.T
 	r    *gin.Engine
 	pool *pgxpool.Pool
 }
 
-func newAlertAPI(t *testing.T) alertAPI {
+func newAlertAPI(t *testing.T) testAPI {
+	t.Helper()
+	return newAPI(t, Config{})
+}
+
+// newAPI serves the real handlers on the test database. Sync and Alerts are
+// filled in when cfg leaves them out.
+func newAPI(t *testing.T, cfg Config) testAPI {
+	t.Helper()
+	pool := testPool(t)
+	if cfg.Sync == nil {
+		cfg.Sync = noopNudger{}
+	}
+	if cfg.Alerts == nil {
+		// No SMTP relay: alerting.Config{} has no senders.
+		cfg.Alerts = alerting.New(pool, alerting.Config{})
+	}
+	if cfg.Users == nil {
+		cfg.Users = &fakeUsers{}
+	}
+	return testAPI{t: t, r: routerFor(NewServer(pool, cfg)), pool: pool}
+}
+
+// testPool connects to the test database and migrates it, or skips the test
+// when ALERTING_TEST_DATABASE_URL is not set.
+func testPool(t *testing.T) *pgxpool.Pool {
 	t.Helper()
 	url := os.Getenv("ALERTING_TEST_DATABASE_URL")
 	if url == "" {
@@ -39,9 +64,7 @@ func newAlertAPI(t *testing.T) alertAPI {
 	if err := migrateTestDB(ctx, pool); err != nil {
 		t.Fatal(err)
 	}
-	// No SMTP relay: alerting.Config{} has no senders.
-	s := NewServer(pool, noopNudger{}, alerting.New(pool, alerting.Config{}))
-	return alertAPI{t: t, r: routerFor(s), pool: pool}
+	return pool
 }
 
 // migrateTestDB prepares the test database. Go runs test packages in
@@ -66,7 +89,7 @@ func migrateTestDB(ctx context.Context, pool *pgxpool.Pool) error {
 
 // call sends a request as user, checks the status and decodes the response
 // into out (nil to ignore it).
-func (a alertAPI) call(user, method, path string, body any, wantStatus int, out any) {
+func (a testAPI) call(user, method, path string, body any, wantStatus int, out any) {
 	a.t.Helper()
 	payload := ""
 	if body != nil {
@@ -87,7 +110,7 @@ func (a alertAPI) call(user, method, path string, body any, wantStatus int, out 
 	}
 }
 
-func (a alertAPI) createOrchard(owner string) Orchard {
+func (a testAPI) createOrchard(owner string) Orchard {
 	a.t.Helper()
 	var orchard Orchard
 	a.call(owner, "POST", "/orchards", OrchardCreate{Name: "Test orchard"}, 201, &orchard)
@@ -97,8 +120,8 @@ func (a alertAPI) createOrchard(owner string) Orchard {
 	return orchard
 }
 
-// addMember shares an orchard. There is no endpoint for this yet.
-func (a alertAPI) addMember(orchardID uuid.UUID, user, role string) {
+// addMember makes someone a member directly, skipping the invite.
+func (a testAPI) addMember(orchardID uuid.UUID, user, role string) {
 	a.t.Helper()
 	if _, err := a.pool.Exec(context.Background(),
 		"INSERT INTO orchard_member (orchard_id, user_id, role) VALUES ($1, $2, $3)", orchardID, user, role); err != nil {
@@ -106,7 +129,7 @@ func (a alertAPI) addMember(orchardID uuid.UUID, user, role string) {
 	}
 }
 
-func (a alertAPI) rules(user string, orchardID uuid.UUID) []AlertRule {
+func (a testAPI) rules(user string, orchardID uuid.UUID) []AlertRule {
 	a.t.Helper()
 	var rules []AlertRule
 	a.call(user, "GET", rulesPath(orchardID), nil, 200, &rules)
@@ -204,7 +227,8 @@ func TestRulesBelongToOneMember(t *testing.T) {
 	a.call(stranger, "POST", rulesPath(orchard.Id), edit, 404, nil)
 	a.call(stranger, "PUT", rulePath(ownersRule.Id), edit, 404, nil)
 
-	// A member starts without rules of their own, cannot see or touch the
+	// A member added directly has no rules yet (an invited one starts with
+	// the defaults, see invite_test.go). They cannot see or touch the
 	// owner's, and can add their own even as a viewer.
 	if got := len(a.rules(member, orchard.Id)); got != 0 {
 		t.Errorf("member sees %d rules before adding any", got)

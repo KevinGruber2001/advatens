@@ -94,6 +94,30 @@ var policies = map[string]policy{
 		return r.(DeleteAlertRuleRequestObject).RuleId
 	}},
 	"SendTestNotification": {kind: callerScoped},
+
+	// Who has access to an orchard is the owner's business. CreateInvites
+	// names several orchards at once, so its handler checks that the caller
+	// owns each of them. The /me/invites operations only ever touch invites
+	// for the caller's own verified email addresses.
+	"CreateInvites": {kind: callerScoped},
+	"GetOrchardPeople": {orchardResource, db.OrchardRoleOwner, func(r any) uuid.UUID {
+		return r.(GetOrchardPeopleRequestObject).OrchardId
+	}},
+	"UpdateOrchardMember": {orchardResource, db.OrchardRoleOwner, func(r any) uuid.UUID {
+		return r.(UpdateOrchardMemberRequestObject).OrchardId
+	}},
+	"RemoveOrchardMember": {orchardResource, db.OrchardRoleOwner, func(r any) uuid.UUID {
+		return r.(RemoveOrchardMemberRequestObject).OrchardId
+	}},
+	"RevokeOrchardInvite": {orchardResource, db.OrchardRoleOwner, func(r any) uuid.UUID {
+		return r.(RevokeOrchardInviteRequestObject).OrchardId
+	}},
+	"LeaveOrchard": {orchardResource, db.OrchardRoleViewer, func(r any) uuid.UUID {
+		return r.(LeaveOrchardRequestObject).OrchardId
+	}},
+	"GetMyInvites":     {kind: callerScoped},
+	"AcceptMyInvites":  {kind: callerScoped},
+	"DeclineMyInvites": {kind: callerScoped},
 }
 
 // NewHandler wires the server behind the access check. Use this rather than

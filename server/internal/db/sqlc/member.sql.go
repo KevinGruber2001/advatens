@@ -9,7 +9,30 @@ import (
 	"context"
 
 	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5/pgtype"
 )
+
+const deleteOrchardMember = `-- name: DeleteOrchardMember :execrows
+DELETE FROM orchard_member
+WHERE orchard_id = $1
+  AND user_id = $2
+  AND role <> 'owner'
+`
+
+type DeleteOrchardMemberParams struct {
+	OrchardID uuid.UUID `json:"orchard_id"`
+	UserID    string    `json:"user_id"`
+}
+
+// Removes a member, and with them their alert rules for the orchard. The
+// owner cannot be removed; the orchard is deleted instead.
+func (q *Queries) DeleteOrchardMember(ctx context.Context, arg DeleteOrchardMemberParams) (int64, error) {
+	result, err := q.db.Exec(ctx, deleteOrchardMember, arg.OrchardID, arg.UserID)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
 
 const getAlertRuleRole = `-- name: GetAlertRuleRole :one
 SELECT m.role
@@ -71,4 +94,59 @@ func (q *Queries) GetStationRole(ctx context.Context, arg GetStationRoleParams) 
 	var role OrchardRole
 	err := row.Scan(&role)
 	return role, err
+}
+
+const listOrchardMembers = `-- name: ListOrchardMembers :many
+SELECT user_id, role, created_at FROM orchard_member
+WHERE orchard_id = $1
+ORDER BY role DESC, created_at, user_id
+`
+
+type ListOrchardMembersRow struct {
+	UserID    string             `json:"user_id"`
+	Role      OrchardRole        `json:"role"`
+	CreatedAt pgtype.Timestamptz `json:"created_at"`
+}
+
+func (q *Queries) ListOrchardMembers(ctx context.Context, orchardID uuid.UUID) ([]ListOrchardMembersRow, error) {
+	rows, err := q.db.Query(ctx, listOrchardMembers, orchardID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ListOrchardMembersRow
+	for rows.Next() {
+		var i ListOrchardMembersRow
+		if err := rows.Scan(&i.UserID, &i.Role, &i.CreatedAt); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const updateOrchardMemberRole = `-- name: UpdateOrchardMemberRole :execrows
+UPDATE orchard_member
+SET role = $3
+WHERE orchard_id = $1
+  AND user_id = $2
+  AND role <> 'owner'
+`
+
+type UpdateOrchardMemberRoleParams struct {
+	OrchardID uuid.UUID   `json:"orchard_id"`
+	UserID    string      `json:"user_id"`
+	Role      OrchardRole `json:"role"`
+}
+
+// The owner's role is fixed: an orchard has exactly one owner.
+func (q *Queries) UpdateOrchardMemberRole(ctx context.Context, arg UpdateOrchardMemberRoleParams) (int64, error) {
+	result, err := q.db.Exec(ctx, updateOrchardMemberRole, arg.OrchardID, arg.UserID, arg.Role)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
 }

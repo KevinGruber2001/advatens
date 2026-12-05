@@ -1,5 +1,16 @@
 import { http, HttpResponse } from "msw"
-import { mockOrchards, allStations, mockMetrics, mockAlertRules, mockAlertEvents, defaultAlertRules } from "./data"
+import {
+  mockOrchards,
+  allStations,
+  mockMetrics,
+  mockAlertRules,
+  mockAlertEvents,
+  defaultAlertRules,
+  mockMe,
+  mockMembers,
+  mockOrchardInvites,
+  mockMyInvites,
+} from "./data"
 import { mockPlots } from "./plots"
 
 type MockParcel = { municipality: number; number: string }
@@ -16,6 +27,11 @@ type AlertRuleBody = Omit<(typeof mockAlertRules)[number], "id" | "orchard_id">
 const rulesOf = (orchardId: unknown) => mockAlertRules.filter((r) => r.orchard_id === orchardId)
 
 const notFound = (what: string) => HttpResponse.json({ code: 404, message: `${what} not found` }, { status: 404 })
+
+// Orchards the mock user created during the session have just them as a member.
+const membersOf = (orchardId: string) => (mockMembers[orchardId] ??= [mockMe])
+const invitesOf = (orchardId: string) => (mockOrchardInvites[orchardId] ??= [])
+const noContent = () => new HttpResponse(null, { status: 204 })
 
 export const handlers = [
   // --- Orchards ---
@@ -167,6 +183,89 @@ export const handlers = [
 
   http.post(`${BASE}/me/notifications/test`, () => {
     return new HttpResponse(null, { status: 204 })
+  }),
+
+  // --- People: the mock user owns the orchards and manages who has access ---
+  http.get(`${BASE}/orchards/:orchardId/members`, ({ params }) => {
+    const orchardId = params.orchardId as string
+    return HttpResponse.json({ members: membersOf(orchardId), invites: invitesOf(orchardId) })
+  }),
+
+  http.post(`${BASE}/invites`, async ({ request }) => {
+    const body = (await request.json()) as { email: string; role: "viewer" | "manager"; orchard_ids: string[] }
+    const email = body.email.trim().toLowerCase()
+    const invited: string[] = []
+    const skipped: string[] = []
+    for (const orchardId of body.orchard_ids) {
+      // Like the server: someone who already has access is not invited again,
+      // and inviting an address twice changes the pending role.
+      if (membersOf(orchardId).some((m) => m.email === email)) {
+        skipped.push(orchardId)
+        continue
+      }
+      const invites = invitesOf(orchardId)
+      const existing = invites.find((i) => i.email === email)
+      if (existing) existing.role = body.role
+      else invites.push({ id: crypto.randomUUID(), email, role: body.role, created_at: new Date().toISOString() })
+      invited.push(orchardId)
+    }
+    return HttpResponse.json({ invited_orchard_ids: invited, skipped_orchard_ids: skipped, email_sent: invited.length > 0 })
+  }),
+
+  http.put(`${BASE}/orchards/:orchardId/members/:userId`, async ({ params, request }) => {
+    const member = membersOf(params.orchardId as string).find((m) => m.user_id === params.userId)
+    if (!member || member.role === "owner") return notFound("Member")
+    member.role = ((await request.json()) as { role: "viewer" | "manager" }).role
+    return noContent()
+  }),
+
+  http.delete(`${BASE}/orchards/:orchardId/members/:userId`, ({ params }) => {
+    const members = membersOf(params.orchardId as string)
+    const idx = members.findIndex((m) => m.user_id === params.userId && m.role !== "owner")
+    if (idx === -1) return notFound("Member")
+    members.splice(idx, 1)
+    return noContent()
+  }),
+
+  http.delete(`${BASE}/orchards/:orchardId/invites/:inviteId`, ({ params }) => {
+    const invites = invitesOf(params.orchardId as string)
+    const idx = invites.findIndex((i) => i.id === params.inviteId)
+    if (idx === -1) return notFound("Invite")
+    invites.splice(idx, 1)
+    return noContent()
+  }),
+
+  http.post(`${BASE}/orchards/:orchardId/leave`, ({ params }) => {
+    const idx = mockOrchards.findIndex((o) => o.id === params.orchardId && o.role !== "owner")
+    if (idx === -1) return notFound("Orchard")
+    mockOrchards.splice(idx, 1)
+    return noContent()
+  }),
+
+  // --- Invites waiting for the mock user ---
+  http.get(`${BASE}/me/invites`, () => {
+    return HttpResponse.json(mockMyInvites)
+  }),
+
+  http.post(`${BASE}/me/invites/accept`, async ({ request }) => {
+    const { orchard_ids } = (await request.json()) as { orchard_ids: string[] }
+    for (let i = mockMyInvites.length - 1; i >= 0; i--) {
+      const invite = mockMyInvites[i]
+      if (!orchard_ids.includes(invite.orchard_id)) continue
+      // Like the server: the new member starts with the default alerts.
+      mockOrchards.push({ id: invite.orchard_id, role: invite.role, name: invite.orchard_name, stations: [] })
+      mockAlertRules.push(...defaultAlertRules(invite.orchard_id))
+      mockMyInvites.splice(i, 1)
+    }
+    return noContent()
+  }),
+
+  http.post(`${BASE}/me/invites/decline`, async ({ request }) => {
+    const { orchard_ids } = (await request.json()) as { orchard_ids: string[] }
+    for (let i = mockMyInvites.length - 1; i >= 0; i--) {
+      if (orchard_ids.includes(mockMyInvites[i].orchard_id)) mockMyInvites.splice(i, 1)
+    }
+    return noContent()
   }),
 
   // --- Metrics ---
