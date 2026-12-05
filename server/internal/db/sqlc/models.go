@@ -161,9 +161,13 @@ type MeasurementHourly struct {
 }
 
 type Orchard struct {
-	ID        uuid.UUID        `json:"id"`
-	Name      string           `json:"name"`
-	CreatedAt pgtype.Timestamp `json:"created_at"`
+	ID                 uuid.UUID        `json:"id"`
+	Name               string           `json:"name"`
+	CreatedAt          pgtype.Timestamp `json:"created_at"`
+	ParcelMunicipality *int32           `json:"parcel_municipality"`
+	ParcelNumber       *string          `json:"parcel_number"`
+	PlotOutline        []byte           `json:"plot_outline"`
+	PlotArea           *float64         `json:"plot_area"`
 }
 
 type OrchardMember struct {

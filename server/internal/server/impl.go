@@ -5,6 +5,7 @@ import (
 
 	"github.com/jackc/pgx/v5/pgxpool"
 	db "server/internal/db/sqlc"
+	"server/internal/geodata"
 )
 
 // UserIDKey is the gin context key under which the auth middleware stores the
@@ -21,14 +22,21 @@ type Nudger interface {
 	Nudge()
 }
 
+// PlotFinder looks up the cultivated plot a land-registry parcel lies on.
+type PlotFinder interface {
+	FindPlot(ctx context.Context, municipality int32, number string) (geodata.Plot, error)
+}
+
 type Server struct {
 	queries db.Querier
 	sync    Nudger
+	plots   PlotFinder
 }
 
 func NewServer(dbPool *pgxpool.Pool, sync Nudger) Server {
 	return Server{
 		queries: db.New(dbPool),
 		sync:    sync,
+		plots:   geodata.NewClient(),
 	}
 }

@@ -79,6 +79,12 @@ type Orchard struct {
 	// Name Name of the orchard
 	Name string `json:"name"`
 
+	// Parcel One South Tyrolean land-registry parcel of the orchard. When it is set, the server looks up the orchard's plot from it in the province's open geodata and stores it.
+	Parcel *Parcel `json:"parcel,omitempty"`
+
+	// Plot The cultivated plot the orchard's parcel lies on, as found in the provincial farm register when the parcel was set. Read-only.
+	Plot *Plot `json:"plot,omitempty"`
+
 	// Role The authenticated user's role on an orchard. Viewers can read, managers can also change the orchard and its stations, and only the owner can delete the orchard.
 	Role OrchardRole `json:"role"`
 
@@ -90,6 +96,9 @@ type Orchard struct {
 type OrchardCreate struct {
 	// Name Name of the orchard to be created
 	Name string `json:"name"`
+
+	// Parcel One South Tyrolean land-registry parcel of the orchard. When it is set, the server looks up the orchard's plot from it in the province's open geodata and stores it.
+	Parcel *Parcel `json:"parcel,omitempty"`
 }
 
 // OrchardRole The authenticated user's role on an orchard. Viewers can read, managers can also change the orchard and its stations, and only the owner can delete the orchard.
@@ -99,6 +108,27 @@ type OrchardRole string
 type OrchardUpdate struct {
 	// Name Updated name of the orchard
 	Name *string `json:"name,omitempty"`
+
+	// Parcel One South Tyrolean land-registry parcel of the orchard. When it is set, the server looks up the orchard's plot from it in the province's open geodata and stores it.
+	Parcel *Parcel `json:"parcel,omitempty"`
+}
+
+// Parcel One South Tyrolean land-registry parcel of the orchard. When it is set, the server looks up the orchard's plot from it in the province's open geodata and stores it.
+type Parcel struct {
+	// Municipality Code of the cadastral municipality (Katastralgemeinde), e.g. 812 for Terlan
+	Municipality int32 `json:"municipality"`
+
+	// Number Parcel number within the municipality, e.g. "464/2"; building parcels carry a leading dot
+	Number string `json:"number"`
+}
+
+// Plot The cultivated plot the orchard's parcel lies on, as found in the provincial farm register when the parcel was set. Read-only.
+type Plot struct {
+	// Area Registered area in square metres, if the register gives one
+	Area *float64 `json:"area,omitempty"`
+
+	// Outline Outer boundary as [longitude, latitude] pairs (WGS84), first point repeated last
+	Outline [][]float64 `json:"outline"`
 }
 
 // Station defines model for Station.
@@ -668,6 +698,15 @@ func (response CreateOrchard401JSONResponse) VisitCreateOrchardResponse(w http.R
 	return json.NewEncoder(w).Encode(response)
 }
 
+type CreateOrchard503JSONResponse Error
+
+func (response CreateOrchard503JSONResponse) VisitCreateOrchardResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
+
+	return json.NewEncoder(w).Encode(response)
+}
+
 type DeleteOrchardRequestObject struct {
 	OrchardId openapi_types.UUID `json:"orchardId"`
 }
@@ -796,6 +835,15 @@ type UpdateOrchard404JSONResponse Error
 func (response UpdateOrchard404JSONResponse) VisitUpdateOrchardResponse(w http.ResponseWriter) error {
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(404)
+
+	return json.NewEncoder(w).Encode(response)
+}
+
+type UpdateOrchard503JSONResponse Error
+
+func (response UpdateOrchard503JSONResponse) VisitUpdateOrchardResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 
 	return json.NewEncoder(w).Encode(response)
 }

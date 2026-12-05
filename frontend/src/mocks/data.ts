@@ -1,4 +1,5 @@
 // Mock data fixtures for decoupled frontend development
+import { mockPlots } from "./plots"
 
 const STATION_IDS = {
   alpine1: "a1b2c3d4-1111-4000-a000-000000000001",
@@ -25,18 +26,32 @@ export const mockStations = {
   ],
 }
 
-export const mockOrchards = [
+type MockStation = (typeof mockStations.alpine)[number]
+type MockOrchard = {
+  id: string
+  role: "viewer" | "manager" | "owner"
+  name: string
+  stations: MockStation[]
+  parcel?: { municipality: number; number: string }
+  plot?: { outline: number[][]; area: number }
+}
+
+export const mockOrchards: MockOrchard[] = [
   {
     id: ORCHARD_IDS.alpine,
     role: "owner" as const,
     name: "Alpine Orchard",
     stations: mockStations.alpine,
+    parcel: { municipality: 812, number: "464/2" }, // Terlan
+    plot: mockPlots["812:464/2"],
   },
   {
     id: ORCHARD_IDS.valley,
     role: "owner" as const,
     name: "Valley Orchard",
     stations: mockStations.valley,
+    parcel: { municipality: 606, number: "1453" }, // Andrian
+    plot: mockPlots["606:1453"],
   },
 ]
 

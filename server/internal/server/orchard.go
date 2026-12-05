@@ -2,13 +2,67 @@ package server
 
 import (
 	"context"
+	"encoding/json"
+	"errors"
 	"fmt"
 	"log"
+	"net/http"
+	"regexp"
 
 	"github.com/google/uuid"
 
 	db "server/internal/db/sqlc"
+	"server/internal/geodata"
 )
+
+// Land parcels are "123" or "123/4"; building parcels carry a leading dot.
+var parcelNumber = regexp.MustCompile(`^\.?\d+(/\d+)?$`)
+
+var errInvalidParcel = errors.New("malformed parcel")
+
+// orchardLocation is an orchard's parcel and the plot found for it, as stored.
+// It is all nil when the request carried no parcel.
+type orchardLocation struct {
+	municipality *int32
+	number       *string
+	outline      []byte
+	area         *float64
+}
+
+// locate checks an optional parcel and looks up its plot in the province's
+// geodata, so the outline is stored once instead of fetched on every view.
+func (s Server) locate(ctx context.Context, parcel *Parcel) (orchardLocation, error) {
+	if parcel == nil {
+		return orchardLocation{}, nil
+	}
+	if parcel.Municipality < 1 || len(parcel.Number) > 16 || !parcelNumber.MatchString(parcel.Number) {
+		return orchardLocation{}, errInvalidParcel
+	}
+	plot, err := s.plots.FindPlot(ctx, parcel.Municipality, parcel.Number)
+	if err != nil {
+		return orchardLocation{}, err
+	}
+	outline, err := json.Marshal(plot.Outline)
+	if err != nil {
+		return orchardLocation{}, err
+	}
+	return orchardLocation{&parcel.Municipality, &parcel.Number, outline, plot.Area}, nil
+}
+
+// locateFailure is the answer for a parcel that could not be located: 400 when
+// the parcel is the problem, 503 when the province's service is.
+func locateFailure(err error, parcel *Parcel) Error {
+	switch {
+	case errors.Is(err, errInvalidParcel):
+		return errorResponse(http.StatusBadRequest, "Parcel numbers look like 464 or 464/2.")
+	case errors.Is(err, geodata.ErrNoParcel):
+		return errorResponse(http.StatusBadRequest, fmt.Sprintf("No parcel %s in that municipality.", parcel.Number))
+	case errors.Is(err, geodata.ErrNoPlot):
+		return errorResponse(http.StatusBadRequest, "That parcel has no cultivated plot in the farm register.")
+	}
+	log.Printf("Error looking up parcel %d %s: %v", parcel.Municipality, parcel.Number, err)
+	return errorResponse(http.StatusServiceUnavailable, "The provincial geodata service did not answer. Please try again.")
+}
 
 func (s Server) GetOrchards(ctx context.Context, request GetOrchardsRequestObject) (GetOrchardsResponseObject, error) {
 
@@ -81,9 +135,22 @@ func (s Server) CreateOrchard(ctx context.Context, request CreateOrchardRequestO
 		return nil, fmt.Errorf("orchard name must be between 2 and 32 characters")
 	}
 
+	location, err := s.locate(ctx, request.Body.Parcel)
+	if err != nil {
+		failure := locateFailure(err, request.Body.Parcel)
+		if *failure.Code == http.StatusBadRequest {
+			return CreateOrchard400JSONResponse(failure), nil
+		}
+		return CreateOrchard503JSONResponse(failure), nil
+	}
+
 	orchard, err := s.queries.CreateOrchard(ctx, db.CreateOrchardParams{
-		Name:   request.Body.Name,
-		UserID: userId,
+		Name:               request.Body.Name,
+		UserID:             userId,
+		ParcelMunicipality: location.municipality,
+		ParcelNumber:       location.number,
+		PlotOutline:        location.outline,
+		PlotArea:           location.area,
 	})
 
 	if err != nil {
@@ -107,9 +174,22 @@ func (s Server) UpdateOrchard(ctx context.Context, request UpdateOrchardRequestO
 		return nil, fmt.Errorf("orchard name must be between 2 and 32 characters")
 	}
 
+	location, err := s.locate(ctx, request.Body.Parcel)
+	if err != nil {
+		failure := locateFailure(err, request.Body.Parcel)
+		if *failure.Code == http.StatusBadRequest {
+			return UpdateOrchard400JSONResponse(failure), nil
+		}
+		return UpdateOrchard503JSONResponse(failure), nil
+	}
+
 	orchard, err := s.queries.UpdateOrchard(ctx, db.UpdateOrchardParams{
-		ID:   request.OrchardId,
-		Name: request.Body.Name,
+		ID:                 request.OrchardId,
+		Name:               request.Body.Name,
+		ParcelMunicipality: location.municipality,
+		ParcelNumber:       location.number,
+		PlotOutline:        location.outline,
+		PlotArea:           location.area,
 	})
 
 	if err != nil {

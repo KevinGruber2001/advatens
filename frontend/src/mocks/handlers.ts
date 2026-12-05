@@ -1,5 +1,13 @@
 import { http, HttpResponse } from "msw"
 import { mockOrchards, allStations, mockMetrics } from "./data"
+import { mockPlots } from "./plots"
+
+type MockParcel = { municipality: number; number: string }
+
+// Like the real server, which looks a parcel up in the provincial geodata: only known parcels lead to a plot.
+const findPlot = (parcel: MockParcel) => mockPlots[`${parcel.municipality}:${parcel.number}`]
+const noParcel = (parcel: MockParcel) =>
+  HttpResponse.json({ code: 400, message: `No parcel ${parcel.number} in that municipality.` }, { status: 400 })
 
 const BASE = "http://localhost:8888"
 
@@ -16,12 +24,16 @@ export const handlers = [
   }),
 
   http.post(`${BASE}/orchards`, async ({ request }) => {
-    const body = (await request.json()) as { name: string }
+    const body = (await request.json()) as { name: string; parcel?: MockParcel }
+    const plot = body.parcel && findPlot(body.parcel)
+    if (body.parcel && !plot) return noParcel(body.parcel)
     const newOrchard = {
       id: crypto.randomUUID(),
       role: "owner" as const,
       name: body.name,
       stations: [],
+      parcel: body.parcel,
+      plot,
     }
     mockOrchards.push(newOrchard)
     return HttpResponse.json(newOrchard, { status: 201 })
@@ -30,8 +42,14 @@ export const handlers = [
   http.patch(`${BASE}/orchards/:orchardId`, async ({ params, request }) => {
     const orchard = mockOrchards.find((o) => o.id === params.orchardId)
     if (!orchard) return HttpResponse.json({ code: 404, message: "Orchard not found" }, { status: 404 })
-    const body = (await request.json()) as { name?: string }
+    const body = (await request.json()) as { name?: string; parcel?: MockParcel }
+    const plot = body.parcel && findPlot(body.parcel)
+    if (body.parcel && !plot) return noParcel(body.parcel)
     if (body.name) orchard.name = body.name
+    if (body.parcel) {
+      orchard.parcel = body.parcel
+      orchard.plot = plot
+    }
     return HttpResponse.json(orchard)
   }),
 

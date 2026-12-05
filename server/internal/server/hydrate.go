@@ -1,17 +1,32 @@
 package server
 
 import (
+	"encoding/json"
+	"log"
+
 	db "server/internal/db/sqlc"
 )
 
 // OrchardToDomain takes the caller's role alongside the orchard: the role is
 // per user, so it is not part of the orchard row.
 func OrchardToDomain(orchard db.Orchard, role db.OrchardRole) Orchard {
-	return Orchard{
+	domain := Orchard{
 		Id:   orchard.ID,
 		Name: orchard.Name,
 		Role: OrchardRole(role),
 	}
+	if orchard.ParcelMunicipality != nil && orchard.ParcelNumber != nil {
+		domain.Parcel = &Parcel{Municipality: *orchard.ParcelMunicipality, Number: *orchard.ParcelNumber}
+	}
+	if orchard.PlotOutline != nil {
+		var outline [][]float64
+		if err := json.Unmarshal(orchard.PlotOutline, &outline); err != nil {
+			log.Printf("Orchard %s has an unreadable plot outline: %v", orchard.ID, err)
+		} else {
+			domain.Plot = &Plot{Outline: outline, Area: orchard.PlotArea}
+		}
+	}
+	return domain
 }
 
 func StationToDomain(station db.Station) Station {
