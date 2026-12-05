@@ -407,6 +407,8 @@ components:
           items:
             $ref: '#/components/schemas/Station'
           description: Stations belonging to this orchard
+        parcel:
+          $ref: '#/components/schemas/Parcel'
 
     OrchardCreate:
       type: object
@@ -418,6 +420,8 @@ components:
           description: Name of the orchard to be created
           minLength: 2
           maxLength: 32
+        parcel:
+          $ref: '#/components/schemas/Parcel'
 
     OrchardUpdate:
       type: object
@@ -427,6 +431,28 @@ components:
           description: Updated name of the orchard
           minLength: 2
           maxLength: 32
+        parcel:
+          $ref: '#/components/schemas/Parcel'
+
+    Parcel:
+      type: object
+      description: >-
+        One South Tyrolean land-registry parcel of the orchard. The orchard's outline, crop and
+        area are looked up from it in the province's open geodata.
+      required:
+        - municipality
+        - number
+      properties:
+        municipality:
+          type: integer
+          format: int32
+          minimum: 1
+          description: Code of the cadastral municipality (Katastralgemeinde), e.g. 812 for Terlan
+        number:
+          type: string
+          pattern: '^\.?\d+(/\d+)?$'
+          maxLength: 16
+          description: Parcel number within the municipality, e.g. "464/2"; building parcels carry a leading dot
 
     Station:
       type: object

@@ -5,11 +5,15 @@ import (
 )
 
 func OrchardToDomain(orchard db.Orchard) Orchard {
-	return Orchard{
+	domain := Orchard{
 		Id:      orchard.ID,
 		Name:    orchard.Name,
 		OwnerId: orchard.OwnerID,
 	}
+	if orchard.ParcelMunicipality != nil && orchard.ParcelNumber != nil {
+		domain.Parcel = &Parcel{Municipality: *orchard.ParcelMunicipality, Number: *orchard.ParcelNumber}
+	}
+	return domain
 }
 
 func StationToDomain(station db.Station) Station {

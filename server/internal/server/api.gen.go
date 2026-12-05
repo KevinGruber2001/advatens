@@ -75,6 +75,9 @@ type Orchard struct {
 	// OwnerId Clerk user ID of the orchard owner
 	OwnerId string `json:"owner_id"`
 
+	// Parcel One South Tyrolean land-registry parcel of the orchard. The orchard's outline, crop and area are looked up from it in the province's open geodata.
+	Parcel *Parcel `json:"parcel,omitempty"`
+
 	// Stations Stations belonging to this orchard
 	Stations *[]Station `json:"stations,omitempty"`
 }
@@ -83,12 +86,27 @@ type Orchard struct {
 type OrchardCreate struct {
 	// Name Name of the orchard to be created
 	Name string `json:"name"`
+
+	// Parcel One South Tyrolean land-registry parcel of the orchard. The orchard's outline, crop and area are looked up from it in the province's open geodata.
+	Parcel *Parcel `json:"parcel,omitempty"`
 }
 
 // OrchardUpdate defines model for OrchardUpdate.
 type OrchardUpdate struct {
 	// Name Updated name of the orchard
 	Name *string `json:"name,omitempty"`
+
+	// Parcel One South Tyrolean land-registry parcel of the orchard. The orchard's outline, crop and area are looked up from it in the province's open geodata.
+	Parcel *Parcel `json:"parcel,omitempty"`
+}
+
+// Parcel One South Tyrolean land-registry parcel of the orchard. The orchard's outline, crop and area are looked up from it in the province's open geodata.
+type Parcel struct {
+	// Municipality Code of the cadastral municipality (Katastralgemeinde), e.g. 812 for Terlan
+	Municipality int32 `json:"municipality"`
+
+	// Number Parcel number within the municipality, e.g. "464/2"; building parcels carry a leading dot
+	Number string `json:"number"`
 }
 
 // Station defines model for Station.

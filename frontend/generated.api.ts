@@ -6,6 +6,7 @@ type Orchard = {
   owner_id: string;
   name: string;
   stations?: Array<Station> | undefined;
+  parcel?: Parcel | undefined;
 };
 type Station = {
   id: string;
@@ -13,9 +14,31 @@ type Station = {
   name: string;
   device_id: string;
 };
+type Parcel = {
+  municipality: number;
+  number: string;
+};
+type OrchardCreate = {
+  name: string;
+  parcel?: Parcel | undefined;
+};
+type OrchardUpdate = Partial<{
+  name: string;
+  parcel: Parcel;
+}>;
 
-const OrchardCreate = z
-  .object({ name: z.string().min(2).max(32) })
+const Parcel: z.ZodType<Parcel> = z
+  .object({
+    municipality: z.number().int().gte(1),
+    number: z
+      .string()
+      .max(16)
+      .regex(/^\.?\d+(\/\d+)?$/),
+  })
+  .strict()
+  .passthrough();
+const OrchardCreate: z.ZodType<OrchardCreate> = z
+  .object({ name: z.string().min(2).max(32), parcel: Parcel.optional() })
   .strict()
   .passthrough();
 const Station: z.ZodType<Station> = z
@@ -33,6 +56,7 @@ const Orchard: z.ZodType<Orchard> = z
     owner_id: z.string(),
     name: z.string().min(2).max(32),
     stations: z.array(Station).optional(),
+    parcel: Parcel.optional(),
   })
   .strict()
   .passthrough();
@@ -41,8 +65,8 @@ const Error = z
   .partial()
   .strict()
   .passthrough();
-const OrchardUpdate = z
-  .object({ name: z.string().min(2).max(32) })
+const OrchardUpdate: z.ZodType<OrchardUpdate> = z
+  .object({ name: z.string().min(2).max(32), parcel: Parcel })
   .partial()
   .strict()
   .passthrough();
@@ -83,6 +107,7 @@ const Metric = z
   .passthrough();
 
 export const schemas = {
+  Parcel,
   OrchardCreate,
   Station,
   Orchard,
@@ -151,10 +176,7 @@ const endpoints = makeApi([
       {
         name: "body",
         type: "Body",
-        schema: z
-          .object({ name: z.string().min(2).max(32) })
-          .strict()
-          .passthrough(),
+        schema: OrchardCreate,
       },
     ],
     response: Orchard,
@@ -220,11 +242,7 @@ const endpoints = makeApi([
       {
         name: "body",
         type: "Body",
-        schema: z
-          .object({ name: z.string().min(2).max(32) })
-          .partial()
-          .strict()
-          .passthrough(),
+        schema: OrchardUpdate,
       },
       {
         name: "orchardId",

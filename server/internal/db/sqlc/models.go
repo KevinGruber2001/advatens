@@ -118,10 +118,12 @@ type MeasurementHourly struct {
 }
 
 type Orchard struct {
-	ID        uuid.UUID        `json:"id"`
-	Name      string           `json:"name"`
-	CreatedAt pgtype.Timestamp `json:"created_at"`
-	OwnerID   string           `json:"owner_id"`
+	ID                 uuid.UUID        `json:"id"`
+	Name               string           `json:"name"`
+	CreatedAt          pgtype.Timestamp `json:"created_at"`
+	OwnerID            string           `json:"owner_id"`
+	ParcelMunicipality *int32           `json:"parcel_municipality"`
+	ParcelNumber       *string          `json:"parcel_number"`
 }
 
 type Station struct {

@@ -25,18 +25,29 @@ export const mockStations = {
   ],
 }
 
-export const mockOrchards = [
+type MockStation = (typeof mockStations.alpine)[number]
+type MockOrchard = {
+  id: string
+  owner_id: string
+  name: string
+  stations: MockStation[]
+  parcel?: { municipality: number; number: string }
+}
+
+export const mockOrchards: MockOrchard[] = [
   {
     id: ORCHARD_IDS.alpine,
     owner_id: "mock-user-001",
     name: "Alpine Orchard",
     stations: mockStations.alpine,
+    parcel: { municipality: 812, number: "464/2" }, // Terlan
   },
   {
     id: ORCHARD_IDS.valley,
     owner_id: "mock-user-001",
     name: "Valley Orchard",
     stations: mockStations.valley,
+    parcel: { municipality: 606, number: "1453" }, // Andrian
   },
 ]
 

@@ -32,6 +32,7 @@ import {
   AlertDialogTrigger,
 } from "./ui/alert-dialog"
 import RenameOrchard from "./RenameOrchard"
+import FieldTwin from "@/twin/FieldTwin"
 
 function OrchardHeaderActions({ orchardId, orchardName }: { orchardId: string; orchardName: string }) {
   const apiClient = useApiClient()
@@ -253,19 +254,22 @@ function OrchardOverview() {
         <OrchardHeaderActions orchardId={orchard.id} orchardName={orchard.name} />
       </div>
 
-      {stations.length === 0 ? (
-        <Card>
-          <CardContent className="py-8 text-center text-muted-foreground">
-            No stations in this orchard yet. Add one using the "Create Station"
-            button in the sidebar.
-          </CardContent>
-        </Card>
-      ) : (
-        <div className="space-y-4">
-          <ComparisonChart stations={stations} metricType="temperature" />
-          <ComparisonChart stations={stations} metricType="soil_moisture" />
-        </div>
-      )}
+      <div className="space-y-4">
+        <FieldTwin key={orchard.id} orchardId={orchard.id} parcel={orchard.parcel} stations={stations} />
+        {stations.length === 0 ? (
+          <Card>
+            <CardContent className="py-8 text-center text-muted-foreground">
+              No stations in this orchard yet. Add one using the "Create Station"
+              button in the sidebar.
+            </CardContent>
+          </Card>
+        ) : (
+          <>
+            <ComparisonChart stations={stations} metricType="temperature" />
+            <ComparisonChart stations={stations} metricType="soil_moisture" />
+          </>
+        )}
+      </div>
     </div>
   )
 }

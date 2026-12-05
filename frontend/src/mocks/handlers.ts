@@ -16,12 +16,13 @@ export const handlers = [
   }),
 
   http.post(`${BASE}/orchards`, async ({ request }) => {
-    const body = (await request.json()) as { name: string }
+    const body = (await request.json()) as { name: string; parcel?: { municipality: number; number: string } }
     const newOrchard = {
       id: crypto.randomUUID(),
       owner_id: "mock-user-001",
       name: body.name,
       stations: [],
+      parcel: body.parcel,
     }
     mockOrchards.push(newOrchard)
     return HttpResponse.json(newOrchard, { status: 201 })
@@ -30,8 +31,9 @@ export const handlers = [
   http.patch(`${BASE}/orchards/:orchardId`, async ({ params, request }) => {
     const orchard = mockOrchards.find((o) => o.id === params.orchardId)
     if (!orchard) return HttpResponse.json({ code: 404, message: "Orchard not found" }, { status: 404 })
-    const body = (await request.json()) as { name?: string }
+    const body = (await request.json()) as { name?: string; parcel?: { municipality: number; number: string } }
     if (body.name) orchard.name = body.name
+    if (body.parcel) orchard.parcel = body.parcel
     return HttpResponse.json(orchard)
   }),
 

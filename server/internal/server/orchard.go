@@ -4,11 +4,33 @@ import (
 	"context"
 	"fmt"
 	"log"
+	"net/http"
+	"regexp"
 
 	"github.com/google/uuid"
 
 	db "server/internal/db/sqlc"
 )
+
+// Land parcels are "123" or "123/4"; building parcels carry a leading dot.
+var parcelNumber = regexp.MustCompile(`^\.?\d+(/\d+)?$`)
+
+// parcelColumns splits an optional parcel into its two nullable columns, checking its form.
+// Whether the parcel exists is not checked here: the client looks it up in the province's geodata.
+func parcelColumns(parcel *Parcel) (municipality *int32, number *string, err error) {
+	if parcel == nil {
+		return nil, nil, nil
+	}
+	if parcel.Municipality < 1 || len(parcel.Number) > 16 || !parcelNumber.MatchString(parcel.Number) {
+		return nil, nil, fmt.Errorf("parcel needs a cadastral municipality code and a number like 464 or 464/2")
+	}
+	return &parcel.Municipality, &parcel.Number, nil
+}
+
+func badRequest(err error) Error {
+	code, message := http.StatusBadRequest, err.Error()
+	return Error{Code: &code, Message: &message}
+}
 
 func (s Server) GetOrchards(ctx context.Context, request GetOrchardsRequestObject) (GetOrchardsResponseObject, error) {
 
@@ -76,9 +98,16 @@ func (s Server) CreateOrchard(ctx context.Context, request CreateOrchardRequestO
 		return nil, fmt.Errorf("orchard name must be between 2 and 32 characters")
 	}
 
+	municipality, number, err := parcelColumns(request.Body.Parcel)
+	if err != nil {
+		return CreateOrchard400JSONResponse(badRequest(err)), nil
+	}
+
 	orchard, err := s.queries.CreateOrchard(ctx, db.CreateOrchardParams{
-		Name:    request.Body.Name,
-		OwnerID: userId,
+		Name:               request.Body.Name,
+		OwnerID:            userId,
+		ParcelMunicipality: municipality,
+		ParcelNumber:       number,
 	})
 
 	if err != nil {
@@ -97,9 +126,16 @@ func (s Server) UpdateOrchard(ctx context.Context, request UpdateOrchardRequestO
 		return nil, fmt.Errorf("orchard name must be between 2 and 32 characters")
 	}
 
+	municipality, number, err := parcelColumns(request.Body.Parcel)
+	if err != nil {
+		return UpdateOrchard400JSONResponse(badRequest(err)), nil
+	}
+
 	orchard, err := s.queries.UpdateOrchard(ctx, db.UpdateOrchardParams{
-		ID:   request.OrchardId,
-		Name: request.Body.Name,
+		ID:                 request.OrchardId,
+		Name:               request.Body.Name,
+		ParcelMunicipality: municipality,
+		ParcelNumber:       number,
 	})
 
 	if err != nil {

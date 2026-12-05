@@ -12,24 +12,33 @@ import (
 )
 
 const createOrchard = `-- name: CreateOrchard :one
-INSERT INTO orchard (name, owner_id)
-VALUES ($1, $2)
-    RETURNING id, name, created_at, owner_id
+INSERT INTO orchard (name, owner_id, parcel_municipality, parcel_number)
+VALUES ($1, $2, $3, $4)
+    RETURNING id, name, created_at, owner_id, parcel_municipality, parcel_number
 `
 
 type CreateOrchardParams struct {
-	Name    string `json:"name"`
-	OwnerID string `json:"owner_id"`
+	Name               string  `json:"name"`
+	OwnerID            string  `json:"owner_id"`
+	ParcelMunicipality *int32  `json:"parcel_municipality"`
+	ParcelNumber       *string `json:"parcel_number"`
 }
 
 func (q *Queries) CreateOrchard(ctx context.Context, arg CreateOrchardParams) (Orchard, error) {
-	row := q.db.QueryRow(ctx, createOrchard, arg.Name, arg.OwnerID)
+	row := q.db.QueryRow(ctx, createOrchard,
+		arg.Name,
+		arg.OwnerID,
+		arg.ParcelMunicipality,
+		arg.ParcelNumber,
+	)
 	var i Orchard
 	err := row.Scan(
 		&i.ID,
 		&i.Name,
 		&i.CreatedAt,
 		&i.OwnerID,
+		&i.ParcelMunicipality,
+		&i.ParcelNumber,
 	)
 	return i, err
 }
@@ -45,7 +54,7 @@ func (q *Queries) DeleteOrchard(ctx context.Context, id uuid.UUID) error {
 }
 
 const getOrchardById = `-- name: GetOrchardById :one
-SELECT id, name, created_at, owner_id FROM orchard
+SELECT id, name, created_at, owner_id, parcel_municipality, parcel_number FROM orchard
 WHERE id = $1
 `
 
@@ -57,12 +66,14 @@ func (q *Queries) GetOrchardById(ctx context.Context, id uuid.UUID) (Orchard, er
 		&i.Name,
 		&i.CreatedAt,
 		&i.OwnerID,
+		&i.ParcelMunicipality,
+		&i.ParcelNumber,
 	)
 	return i, err
 }
 
 const listOrchards = `-- name: ListOrchards :many
-SELECT id, name, created_at, owner_id FROM orchard
+SELECT id, name, created_at, owner_id, parcel_municipality, parcel_number FROM orchard
          WHERE owner_id = $1
 ORDER BY created_at DESC
 `
@@ -81,6 +92,8 @@ func (q *Queries) ListOrchards(ctx context.Context, ownerID string) ([]Orchard, 
 			&i.Name,
 			&i.CreatedAt,
 			&i.OwnerID,
+			&i.ParcelMunicipality,
+			&i.ParcelNumber,
 		); err != nil {
 			return nil, err
 		}
@@ -94,24 +107,35 @@ func (q *Queries) ListOrchards(ctx context.Context, ownerID string) ([]Orchard, 
 
 const updateOrchard = `-- name: UpdateOrchard :one
 UPDATE orchard
-SET name = coalesce($2, name)
+SET name = coalesce($2, name),
+    parcel_municipality = coalesce($3, parcel_municipality),
+    parcel_number = coalesce($4, parcel_number)
 WHERE id = $1
-    RETURNING id, name, created_at, owner_id
+    RETURNING id, name, created_at, owner_id, parcel_municipality, parcel_number
 `
 
 type UpdateOrchardParams struct {
-	ID   uuid.UUID `json:"id"`
-	Name *string   `json:"name"`
+	ID                 uuid.UUID `json:"id"`
+	Name               *string   `json:"name"`
+	ParcelMunicipality *int32    `json:"parcel_municipality"`
+	ParcelNumber       *string   `json:"parcel_number"`
 }
 
 func (q *Queries) UpdateOrchard(ctx context.Context, arg UpdateOrchardParams) (Orchard, error) {
-	row := q.db.QueryRow(ctx, updateOrchard, arg.ID, arg.Name)
+	row := q.db.QueryRow(ctx, updateOrchard,
+		arg.ID,
+		arg.Name,
+		arg.ParcelMunicipality,
+		arg.ParcelNumber,
+	)
 	var i Orchard
 	err := row.Scan(
 		&i.ID,
 		&i.Name,
 		&i.CreatedAt,
 		&i.OwnerID,
+		&i.ParcelMunicipality,
+		&i.ParcelNumber,
 	)
 	return i, err
 }
