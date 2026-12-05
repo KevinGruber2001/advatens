@@ -319,11 +319,14 @@ const glass = "border border-white/10 bg-[#0a1017]/70 text-white shadow-xl shado
 export default function FieldTwin({
   orchardId,
   parcel,
+  canEdit,
   stations,
 }: {
   orchardId: string
   /** The orchard's saved parcel, if it has one yet. */
   parcel?: ParcelRef
+  /** Whether the caller's role lets them set the parcel (viewers may not). */
+  canEdit: boolean
   stations: Station[]
 }) {
   const apiClient = useApiClient()
@@ -385,10 +388,19 @@ export default function FieldTwin({
                   <MapPin className="size-4" style={{ color: ACCENT }} />
                   Show this orchard from above
                 </div>
-                <p className="mt-1 mb-4 text-xs leading-relaxed text-white/55">
-                  Enter one land-registry parcel of the orchard. Its outline, crop and area are found automatically.
-                </p>
-                {form ?? <LoaderCircle className="size-4 animate-spin text-white/50" />}
+                {canEdit ? (
+                  <>
+                    <p className="mt-1 mb-4 text-xs leading-relaxed text-white/55">
+                      Enter one land-registry parcel of the orchard. Its outline, crop and area are found automatically.
+                    </p>
+                    {form ?? <LoaderCircle className="size-4 animate-spin text-white/50" />}
+                  </>
+                ) : (
+                  <p className="mt-1 text-xs leading-relaxed text-white/55">
+                    {problem ? problem.message : "No land-registry parcel has been set for this orchard yet."} Its owner
+                    or a manager can set one.
+                  </p>
+                )}
               </div>
             )}
           </div>
@@ -408,8 +420,9 @@ export default function FieldTwin({
               <button
                 type="button"
                 onClick={toggleForm}
-                title="Change the parcel"
-                className="rounded-lg bg-white/5 px-3 py-2 text-left transition-colors hover:bg-white/10"
+                disabled={!canEdit}
+                title={canEdit ? "Change the parcel" : undefined}
+                className="rounded-lg bg-white/5 px-3 py-2 text-left transition-colors enabled:hover:bg-white/10"
               >
                 <div className="text-white/50">Parcel</div>
                 <div className="truncate text-sm font-medium tabular-nums">
@@ -474,8 +487,14 @@ export default function FieldTwin({
             </div>
             <div className="text-sm text-white/60 tabular-nums">{plot.area ? (plot.area / 10000).toFixed(2) : "–"} ha</div>
           </div>
-          <button type="button" onClick={toggleForm} className="text-xs text-white/60 underline-offset-2 hover:underline">
-            Parcel {place ?? "…"} {parcel?.number} · change
+          <button
+            type="button"
+            onClick={toggleForm}
+            disabled={!canEdit}
+            className="text-xs text-white/60 underline-offset-2 enabled:hover:underline"
+          >
+            Parcel {place ?? "…"} {parcel?.number}
+            {canEdit && " · change"}
           </button>
           {editing && form}
         </div>

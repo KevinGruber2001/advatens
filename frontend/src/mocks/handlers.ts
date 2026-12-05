@@ -19,7 +19,7 @@ export const handlers = [
     const body = (await request.json()) as { name: string; parcel?: { municipality: number; number: string } }
     const newOrchard = {
       id: crypto.randomUUID(),
-      owner_id: "mock-user-001",
+      role: "owner" as const,
       name: body.name,
       stations: [],
       parcel: body.parcel,

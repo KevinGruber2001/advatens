@@ -1,0 +1,144 @@
+package server
+
+import (
+	"context"
+	"errors"
+	"log"
+	"net/http"
+
+	"github.com/gin-gonic/gin"
+	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
+
+	db "server/internal/db/sqlc"
+)
+
+const orchardRoleKey = "orchardRole"
+
+var roleRank = map[db.OrchardRole]int{
+	db.OrchardRoleViewer:  1,
+	db.OrchardRoleManager: 2,
+	db.OrchardRoleOwner:   3,
+}
+
+type resourceKind int
+
+const (
+	// The handler scopes its own query to the caller; no role is needed.
+	callerScoped resourceKind = iota
+	orchardResource
+	stationResource
+)
+
+// policy is what a request must satisfy before its handler runs: the caller
+// needs at least minRole on the orchard the request targets (directly, or
+// through one of its stations).
+type policy struct {
+	kind    resourceKind
+	minRole db.OrchardRole
+	id      func(request any) uuid.UUID
+}
+
+// policies is keyed by operation ID. An operation without an entry is
+// rejected, so a new endpoint is closed until someone decides who may call it.
+var policies = map[string]policy{
+	"GetOrchards":   {kind: callerScoped},
+	"CreateOrchard": {kind: callerScoped},
+
+	"GetOrchard": {orchardResource, db.OrchardRoleViewer, func(r any) uuid.UUID {
+		return r.(GetOrchardRequestObject).OrchardId
+	}},
+	"UpdateOrchard": {orchardResource, db.OrchardRoleManager, func(r any) uuid.UUID {
+		return r.(UpdateOrchardRequestObject).OrchardId
+	}},
+	"DeleteOrchard": {orchardResource, db.OrchardRoleOwner, func(r any) uuid.UUID {
+		return r.(DeleteOrchardRequestObject).OrchardId
+	}},
+	"GetStationsByOrchard": {orchardResource, db.OrchardRoleViewer, func(r any) uuid.UUID {
+		return r.(GetStationsByOrchardRequestObject).OrchardId
+	}},
+	"CreateStation": {orchardResource, db.OrchardRoleManager, func(r any) uuid.UUID {
+		return r.(CreateStationRequestObject).Body.OrchardId
+	}},
+
+	"GetStation": {stationResource, db.OrchardRoleViewer, func(r any) uuid.UUID {
+		return r.(GetStationRequestObject).StationId
+	}},
+	"UpdateStation": {stationResource, db.OrchardRoleManager, func(r any) uuid.UUID {
+		return r.(UpdateStationRequestObject).StationId
+	}},
+	"DeleteStation": {stationResource, db.OrchardRoleManager, func(r any) uuid.UUID {
+		return r.(DeleteStationRequestObject).StationId
+	}},
+	"GetMetrics": {stationResource, db.OrchardRoleViewer, func(r any) uuid.UUID {
+		return r.(GetMetricsRequestObject).Params.StationId
+	}},
+}
+
+// NewHandler wires the server behind the access check. Use this rather than
+// NewStrictHandler directly, which would serve every operation unchecked.
+func NewHandler(s Server) ServerInterface {
+	return NewStrictHandler(s, []StrictMiddlewareFunc{s.authorize})
+}
+
+func (s Server) authorize(next StrictHandlerFunc, operationID string) StrictHandlerFunc {
+	p, known := policies[operationID]
+
+	return func(c *gin.Context, request any) (any, error) {
+		deny := func(status int, message string) (any, error) {
+			c.AbortWithStatusJSON(status, errorResponse(status, message))
+			return nil, nil
+		}
+
+		userID, ok := userIDFromContext(c)
+		if !ok {
+			return deny(http.StatusUnauthorized, "unauthorized")
+		}
+		if !known {
+			log.Printf("authz: no access policy for operation %s, rejecting", operationID)
+			return deny(http.StatusForbidden, "forbidden")
+		}
+		if p.kind == callerScoped {
+			return next(c, request)
+		}
+
+		var role db.OrchardRole
+		var err error
+		switch p.kind {
+		case orchardResource:
+			role, err = s.queries.GetOrchardRole(c, db.GetOrchardRoleParams{
+				OrchardID: p.id(request),
+				UserID:    userID,
+			})
+		case stationResource:
+			role, err = s.queries.GetStationRole(c, db.GetStationRoleParams{
+				ID:     p.id(request),
+				UserID: userID,
+			})
+		}
+		// Not a member and no such resource look the same to the caller, so
+		// IDs of other people's orchards and stations can't be probed.
+		if errors.Is(err, pgx.ErrNoRows) {
+			return deny(http.StatusNotFound, "not found")
+		}
+		if err != nil {
+			return nil, err
+		}
+		if roleRank[role] < roleRank[p.minRole] {
+			return deny(http.StatusForbidden, "your role on this orchard does not permit this")
+		}
+
+		c.Set(orchardRoleKey, role)
+		return next(c, request)
+	}
+}
+
+// orchardRoleFromContext returns the role the access check resolved for the
+// orchard this request targets.
+func orchardRoleFromContext(ctx context.Context) (db.OrchardRole, error) {
+	role, ok := ctx.Value(orchardRoleKey).(db.OrchardRole)
+	if !ok {
+		return "", errors.New("no orchard role on context: handler is not behind the access check")
+	}
+	return role, nil
+}

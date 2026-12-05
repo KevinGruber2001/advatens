@@ -255,7 +255,13 @@ function OrchardOverview() {
       </div>
 
       <div className="space-y-4">
-        <FieldTwin key={orchard.id} orchardId={orchard.id} parcel={orchard.parcel} stations={stations} />
+        <FieldTwin
+          key={orchard.id}
+          orchardId={orchard.id}
+          parcel={orchard.parcel}
+          canEdit={orchard.role !== "viewer"}
+          stations={stations}
+        />
         {stations.length === 0 ? (
           <Card>
             <CardContent className="py-8 text-center text-muted-foreground">

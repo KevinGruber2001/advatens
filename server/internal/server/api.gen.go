@@ -28,6 +28,13 @@ const (
 	MetricMetricTypeTemperature  MetricMetricType = "temperature"
 )
 
+// Defines values for OrchardRole.
+const (
+	Manager OrchardRole = "manager"
+	Owner   OrchardRole = "owner"
+	Viewer  OrchardRole = "viewer"
+)
+
 // Defines values for GetMetricsParamsMetricType.
 const (
 	GetMetricsParamsMetricTypeBatteryLevel GetMetricsParamsMetricType = "battery_level"
@@ -72,11 +79,11 @@ type Orchard struct {
 	// Name Name of the orchard
 	Name string `json:"name"`
 
-	// OwnerId Clerk user ID of the orchard owner
-	OwnerId string `json:"owner_id"`
-
 	// Parcel One South Tyrolean land-registry parcel of the orchard. The orchard's outline, crop and area are looked up from it in the province's open geodata.
 	Parcel *Parcel `json:"parcel,omitempty"`
+
+	// Role The authenticated user's role on an orchard. Viewers can read, managers can also change the orchard and its stations, and only the owner can delete the orchard.
+	Role OrchardRole `json:"role"`
 
 	// Stations Stations belonging to this orchard
 	Stations *[]Station `json:"stations,omitempty"`
@@ -90,6 +97,9 @@ type OrchardCreate struct {
 	// Parcel One South Tyrolean land-registry parcel of the orchard. The orchard's outline, crop and area are looked up from it in the province's open geodata.
 	Parcel *Parcel `json:"parcel,omitempty"`
 }
+
+// OrchardRole The authenticated user's role on an orchard. Viewers can read, managers can also change the orchard and its stations, and only the owner can delete the orchard.
+type OrchardRole string
 
 // OrchardUpdate defines model for OrchardUpdate.
 type OrchardUpdate struct {
@@ -607,6 +617,15 @@ func (response GetMetrics401JSONResponse) VisitGetMetricsResponse(w http.Respons
 	return json.NewEncoder(w).Encode(response)
 }
 
+type GetMetrics404JSONResponse Error
+
+func (response GetMetrics404JSONResponse) VisitGetMetricsResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+
+	return json.NewEncoder(w).Encode(response)
+}
+
 type GetOrchardsRequestObject struct {
 }
 
@@ -692,6 +711,15 @@ func (response DeleteOrchard401JSONResponse) VisitDeleteOrchardResponse(w http.R
 	return json.NewEncoder(w).Encode(response)
 }
 
+type DeleteOrchard403JSONResponse Error
+
+func (response DeleteOrchard403JSONResponse) VisitDeleteOrchardResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+
+	return json.NewEncoder(w).Encode(response)
+}
+
 type DeleteOrchard404JSONResponse Error
 
 func (response DeleteOrchard404JSONResponse) VisitDeleteOrchardResponse(w http.ResponseWriter) error {
@@ -772,6 +800,15 @@ func (response UpdateOrchard401JSONResponse) VisitUpdateOrchardResponse(w http.R
 	return json.NewEncoder(w).Encode(response)
 }
 
+type UpdateOrchard403JSONResponse Error
+
+func (response UpdateOrchard403JSONResponse) VisitUpdateOrchardResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+
+	return json.NewEncoder(w).Encode(response)
+}
+
 type UpdateOrchard404JSONResponse Error
 
 func (response UpdateOrchard404JSONResponse) VisitUpdateOrchardResponse(w http.ResponseWriter) error {
@@ -803,6 +840,15 @@ type GetStationsByOrchard401JSONResponse Error
 func (response GetStationsByOrchard401JSONResponse) VisitGetStationsByOrchardResponse(w http.ResponseWriter) error {
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(401)
+
+	return json.NewEncoder(w).Encode(response)
+}
+
+type GetStationsByOrchard404JSONResponse Error
+
+func (response GetStationsByOrchard404JSONResponse) VisitGetStationsByOrchardResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
 
 	return json.NewEncoder(w).Encode(response)
 }
@@ -842,6 +888,24 @@ func (response CreateStation401JSONResponse) VisitCreateStationResponse(w http.R
 	return json.NewEncoder(w).Encode(response)
 }
 
+type CreateStation403JSONResponse Error
+
+func (response CreateStation403JSONResponse) VisitCreateStationResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+
+	return json.NewEncoder(w).Encode(response)
+}
+
+type CreateStation404JSONResponse Error
+
+func (response CreateStation404JSONResponse) VisitCreateStationResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+
+	return json.NewEncoder(w).Encode(response)
+}
+
 type DeleteStationRequestObject struct {
 	StationId openapi_types.UUID `json:"stationId"`
 }
@@ -863,6 +927,15 @@ type DeleteStation401JSONResponse Error
 func (response DeleteStation401JSONResponse) VisitDeleteStationResponse(w http.ResponseWriter) error {
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(401)
+
+	return json.NewEncoder(w).Encode(response)
+}
+
+type DeleteStation403JSONResponse Error
+
+func (response DeleteStation403JSONResponse) VisitDeleteStationResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
 
 	return json.NewEncoder(w).Encode(response)
 }
@@ -943,6 +1016,15 @@ type UpdateStation401JSONResponse Error
 func (response UpdateStation401JSONResponse) VisitUpdateStationResponse(w http.ResponseWriter) error {
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(401)
+
+	return json.NewEncoder(w).Encode(response)
+}
+
+type UpdateStation403JSONResponse Error
+
+func (response UpdateStation403JSONResponse) VisitUpdateStationResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
 
 	return json.NewEncoder(w).Encode(response)
 }

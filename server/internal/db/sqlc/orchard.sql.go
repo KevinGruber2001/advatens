@@ -9,34 +9,50 @@ import (
 	"context"
 
 	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5/pgtype"
 )
 
 const createOrchard = `-- name: CreateOrchard :one
-INSERT INTO orchard (name, owner_id, parcel_municipality, parcel_number)
-VALUES ($1, $2, $3, $4)
-    RETURNING id, name, created_at, owner_id, parcel_municipality, parcel_number
+WITH new_orchard AS (
+    INSERT INTO orchard (name, parcel_municipality, parcel_number)
+    VALUES ($1, $2, $3)
+    RETURNING id, name, created_at, parcel_municipality, parcel_number
+), new_owner AS (
+    INSERT INTO orchard_member (orchard_id, user_id, role)
+    SELECT id, $4::text, 'owner'::orchard_role FROM new_orchard
+)
+SELECT id, name, created_at, parcel_municipality, parcel_number FROM new_orchard
 `
 
 type CreateOrchardParams struct {
 	Name               string  `json:"name"`
-	OwnerID            string  `json:"owner_id"`
 	ParcelMunicipality *int32  `json:"parcel_municipality"`
 	ParcelNumber       *string `json:"parcel_number"`
+	UserID             string  `json:"user_id"`
 }
 
-func (q *Queries) CreateOrchard(ctx context.Context, arg CreateOrchardParams) (Orchard, error) {
+type CreateOrchardRow struct {
+	ID                 uuid.UUID        `json:"id"`
+	Name               string           `json:"name"`
+	CreatedAt          pgtype.Timestamp `json:"created_at"`
+	ParcelMunicipality *int32           `json:"parcel_municipality"`
+	ParcelNumber       *string          `json:"parcel_number"`
+}
+
+// The orchard and its owner membership are written in one statement so an
+// orchard can never exist without an owner.
+func (q *Queries) CreateOrchard(ctx context.Context, arg CreateOrchardParams) (CreateOrchardRow, error) {
 	row := q.db.QueryRow(ctx, createOrchard,
 		arg.Name,
-		arg.OwnerID,
 		arg.ParcelMunicipality,
 		arg.ParcelNumber,
+		arg.UserID,
 	)
-	var i Orchard
+	var i CreateOrchardRow
 	err := row.Scan(
 		&i.ID,
 		&i.Name,
 		&i.CreatedAt,
-		&i.OwnerID,
 		&i.ParcelMunicipality,
 		&i.ParcelNumber,
 	)
@@ -54,7 +70,7 @@ func (q *Queries) DeleteOrchard(ctx context.Context, id uuid.UUID) error {
 }
 
 const getOrchardById = `-- name: GetOrchardById :one
-SELECT id, name, created_at, owner_id, parcel_municipality, parcel_number FROM orchard
+SELECT id, name, created_at, parcel_municipality, parcel_number FROM orchard
 WHERE id = $1
 `
 
@@ -65,35 +81,41 @@ func (q *Queries) GetOrchardById(ctx context.Context, id uuid.UUID) (Orchard, er
 		&i.ID,
 		&i.Name,
 		&i.CreatedAt,
-		&i.OwnerID,
 		&i.ParcelMunicipality,
 		&i.ParcelNumber,
 	)
 	return i, err
 }
 
-const listOrchards = `-- name: ListOrchards :many
-SELECT id, name, created_at, owner_id, parcel_municipality, parcel_number FROM orchard
-         WHERE owner_id = $1
-ORDER BY created_at DESC
+const listOrchardsForUser = `-- name: ListOrchardsForUser :many
+SELECT o.id, o.name, o.created_at, o.parcel_municipality, o.parcel_number, m.role
+FROM orchard o
+JOIN orchard_member m ON m.orchard_id = o.id
+WHERE m.user_id = $1
+ORDER BY o.created_at DESC
 `
 
-func (q *Queries) ListOrchards(ctx context.Context, ownerID string) ([]Orchard, error) {
-	rows, err := q.db.Query(ctx, listOrchards, ownerID)
+type ListOrchardsForUserRow struct {
+	Orchard Orchard     `json:"orchard"`
+	Role    OrchardRole `json:"role"`
+}
+
+func (q *Queries) ListOrchardsForUser(ctx context.Context, userID string) ([]ListOrchardsForUserRow, error) {
+	rows, err := q.db.Query(ctx, listOrchardsForUser, userID)
 	if err != nil {
 		return nil, err
 	}
 	defer rows.Close()
-	var items []Orchard
+	var items []ListOrchardsForUserRow
 	for rows.Next() {
-		var i Orchard
+		var i ListOrchardsForUserRow
 		if err := rows.Scan(
-			&i.ID,
-			&i.Name,
-			&i.CreatedAt,
-			&i.OwnerID,
-			&i.ParcelMunicipality,
-			&i.ParcelNumber,
+			&i.Orchard.ID,
+			&i.Orchard.Name,
+			&i.Orchard.CreatedAt,
+			&i.Orchard.ParcelMunicipality,
+			&i.Orchard.ParcelNumber,
+			&i.Role,
 		); err != nil {
 			return nil, err
 		}
@@ -111,7 +133,7 @@ SET name = coalesce($2, name),
     parcel_municipality = coalesce($3, parcel_municipality),
     parcel_number = coalesce($4, parcel_number)
 WHERE id = $1
-    RETURNING id, name, created_at, owner_id, parcel_municipality, parcel_number
+    RETURNING id, name, created_at, parcel_municipality, parcel_number
 `
 
 type UpdateOrchardParams struct {
@@ -133,7 +155,6 @@ func (q *Queries) UpdateOrchard(ctx context.Context, arg UpdateOrchardParams) (O
 		&i.ID,
 		&i.Name,
 		&i.CreatedAt,
-		&i.OwnerID,
 		&i.ParcelMunicipality,
 		&i.ParcelNumber,
 	)

@@ -3,11 +3,12 @@ import { z } from "zod";
 
 type Orchard = {
   id: string;
-  owner_id: string;
+  role: OrchardRole;
   name: string;
   stations?: Array<Station> | undefined;
   parcel?: Parcel | undefined;
 };
+type OrchardRole = "viewer" | "manager" | "owner";
 type Station = {
   id: string;
   orchard_id: string;
@@ -41,6 +42,7 @@ const OrchardCreate: z.ZodType<OrchardCreate> = z
   .object({ name: z.string().min(2).max(32), parcel: Parcel.optional() })
   .strict()
   .passthrough();
+const OrchardRole = z.enum(["viewer", "manager", "owner"]);
 const Station: z.ZodType<Station> = z
   .object({
     id: z.string().uuid(),
@@ -53,7 +55,7 @@ const Station: z.ZodType<Station> = z
 const Orchard: z.ZodType<Orchard> = z
   .object({
     id: z.string().uuid(),
-    owner_id: z.string(),
+    role: OrchardRole,
     name: z.string().min(2).max(32),
     stations: z.array(Station).optional(),
     parcel: Parcel.optional(),
@@ -109,6 +111,7 @@ const Metric = z
 export const schemas = {
   Parcel,
   OrchardCreate,
+  OrchardRole,
   Station,
   Orchard,
   Error,
@@ -163,6 +166,11 @@ const endpoints = makeApi([
       {
         status: 401,
         description: `Unauthorized`,
+        schema: Error,
+      },
+      {
+        status: 404,
+        description: `Station not found`,
         schema: Error,
       },
     ],
@@ -263,6 +271,11 @@ const endpoints = makeApi([
         schema: Error,
       },
       {
+        status: 403,
+        description: `The role of the caller on the orchard does not permit this`,
+        schema: Error,
+      },
+      {
         status: 404,
         description: `Orchard not found`,
         schema: Error,
@@ -286,6 +299,11 @@ const endpoints = makeApi([
       {
         status: 401,
         description: `Unauthorized`,
+        schema: Error,
+      },
+      {
+        status: 403,
+        description: `The role of the caller on the orchard does not permit this`,
         schema: Error,
       },
       {
@@ -314,6 +332,11 @@ const endpoints = makeApi([
         description: `Unauthorized`,
         schema: Error,
       },
+      {
+        status: 404,
+        description: `Orchard not found`,
+        schema: Error,
+      },
     ],
   },
   {
@@ -338,6 +361,16 @@ const endpoints = makeApi([
       {
         status: 401,
         description: `Unauthorized`,
+        schema: Error,
+      },
+      {
+        status: 403,
+        description: `The role of the caller on the orchard does not permit this`,
+        schema: Error,
+      },
+      {
+        status: 404,
+        description: `Orchard not found`,
         schema: Error,
       },
     ],
@@ -398,6 +431,11 @@ const endpoints = makeApi([
         schema: Error,
       },
       {
+        status: 403,
+        description: `The role of the caller on the orchard does not permit this`,
+        schema: Error,
+      },
+      {
         status: 404,
         description: `Station not found`,
         schema: Error,
@@ -421,6 +459,11 @@ const endpoints = makeApi([
       {
         status: 401,
         description: `Unauthorized`,
+        schema: Error,
+      },
+      {
+        status: 403,
+        description: `The role of the caller on the orchard does not permit this`,
         schema: Error,
       },
       {

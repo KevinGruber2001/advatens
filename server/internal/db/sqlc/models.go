@@ -57,6 +57,49 @@ func (ns NullMetricType) Value() (driver.Value, error) {
 	return string(ns.MetricType), nil
 }
 
+type OrchardRole string
+
+const (
+	OrchardRoleViewer  OrchardRole = "viewer"
+	OrchardRoleManager OrchardRole = "manager"
+	OrchardRoleOwner   OrchardRole = "owner"
+)
+
+func (e *OrchardRole) Scan(src interface{}) error {
+	switch s := src.(type) {
+	case []byte:
+		*e = OrchardRole(s)
+	case string:
+		*e = OrchardRole(s)
+	default:
+		return fmt.Errorf("unsupported scan type for OrchardRole: %T", src)
+	}
+	return nil
+}
+
+type NullOrchardRole struct {
+	OrchardRole OrchardRole `json:"orchard_role"`
+	Valid       bool        `json:"valid"` // Valid is true if OrchardRole is not NULL
+}
+
+// Scan implements the Scanner interface.
+func (ns *NullOrchardRole) Scan(value interface{}) error {
+	if value == nil {
+		ns.OrchardRole, ns.Valid = "", false
+		return nil
+	}
+	ns.Valid = true
+	return ns.OrchardRole.Scan(value)
+}
+
+// Value implements the driver Valuer interface.
+func (ns NullOrchardRole) Value() (driver.Value, error) {
+	if !ns.Valid {
+		return nil, nil
+	}
+	return string(ns.OrchardRole), nil
+}
+
 type StationSyncStatus string
 
 const (
@@ -121,9 +164,15 @@ type Orchard struct {
 	ID                 uuid.UUID        `json:"id"`
 	Name               string           `json:"name"`
 	CreatedAt          pgtype.Timestamp `json:"created_at"`
-	OwnerID            string           `json:"owner_id"`
 	ParcelMunicipality *int32           `json:"parcel_municipality"`
 	ParcelNumber       *string          `json:"parcel_number"`
+}
+
+type OrchardMember struct {
+	OrchardID uuid.UUID          `json:"orchard_id"`
+	UserID    string             `json:"user_id"`
+	Role      OrchardRole        `json:"role"`
+	CreatedAt pgtype.Timestamptz `json:"created_at"`
 }
 
 type Station struct {
