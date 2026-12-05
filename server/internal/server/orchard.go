@@ -17,15 +17,15 @@ func (s Server) GetOrchards(ctx context.Context, request GetOrchardsRequestObjec
 		return GetOrchards401JSONResponse{}, nil
 	}
 
-	orchards, err := s.queries.ListOrchards(ctx, userId)
+	orchards, err := s.queries.ListOrchardsForUser(ctx, userId)
 	if err != nil {
 		log.Printf("Error listing orchards for user %s: %v", userId, err)
 		return nil, err
 	}
 
 	orchardIds := make([]uuid.UUID, len(orchards))
-	for i, orchard := range orchards {
-		orchardIds[i] = orchard.ID
+	for i, row := range orchards {
+		orchardIds[i] = row.Orchard.ID
 	}
 
 	stations, err := s.queries.ListStationsByOrchards(ctx, orchardIds)
@@ -40,9 +40,9 @@ func (s Server) GetOrchards(ctx context.Context, request GetOrchardsRequestObjec
 	}
 
 	domainOrchards := make([]Orchard, len(orchards))
-	for i, orchard := range orchards {
-		domainOrchards[i] = OrchardToDomain(orchard)
-		orchardStations := stationsByOrchard[orchard.ID]
+	for i, row := range orchards {
+		domainOrchards[i] = OrchardToDomain(row.Orchard, row.Role)
+		orchardStations := stationsByOrchard[row.Orchard.ID]
 		if orchardStations == nil {
 			orchardStations = []Station{}
 		}
@@ -54,13 +54,18 @@ func (s Server) GetOrchards(ctx context.Context, request GetOrchardsRequestObjec
 
 func (s Server) GetOrchard(ctx context.Context, request GetOrchardRequestObject) (GetOrchardResponseObject, error) {
 
+	role, err := orchardRoleFromContext(ctx)
+	if err != nil {
+		return nil, err
+	}
+
 	orchard, err := s.queries.GetOrchardById(ctx, request.OrchardId)
 
 	if err != nil {
 		log.Printf("Error getting orchard %s: %v", request.OrchardId, err)
 		return nil, err
 	}
-	return GetOrchard200JSONResponse(OrchardToDomain(orchard)), nil
+	return GetOrchard200JSONResponse(OrchardToDomain(orchard, role)), nil
 }
 
 func (s Server) CreateOrchard(ctx context.Context, request CreateOrchardRequestObject) (CreateOrchardResponseObject, error) {
@@ -77,8 +82,8 @@ func (s Server) CreateOrchard(ctx context.Context, request CreateOrchardRequestO
 	}
 
 	orchard, err := s.queries.CreateOrchard(ctx, db.CreateOrchardParams{
-		Name:    request.Body.Name,
-		OwnerID: userId,
+		Name:   request.Body.Name,
+		UserID: userId,
 	})
 
 	if err != nil {
@@ -86,10 +91,15 @@ func (s Server) CreateOrchard(ctx context.Context, request CreateOrchardRequestO
 		return nil, err
 	}
 
-	return CreateOrchard201JSONResponse(OrchardToDomain(orchard)), nil
+	return CreateOrchard201JSONResponse(OrchardToDomain(db.Orchard(orchard), db.OrchardRoleOwner)), nil
 }
 
 func (s Server) UpdateOrchard(ctx context.Context, request UpdateOrchardRequestObject) (UpdateOrchardResponseObject, error) {
+
+	role, err := orchardRoleFromContext(ctx)
+	if err != nil {
+		return nil, err
+	}
 
 	// Validate input
 	if request.Body.Name != nil && (len(*request.Body.Name) < 2 || len(*request.Body.Name) > 32) {
@@ -107,7 +117,7 @@ func (s Server) UpdateOrchard(ctx context.Context, request UpdateOrchardRequestO
 		return nil, err
 	}
 
-	return UpdateOrchard200JSONResponse(OrchardToDomain(orchard)), nil
+	return UpdateOrchard200JSONResponse(OrchardToDomain(orchard, role)), nil
 }
 
 func (s Server) DeleteOrchard(ctx context.Context, request DeleteOrchardRequestObject) (DeleteOrchardResponseObject, error) {

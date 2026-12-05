@@ -9,28 +9,38 @@ import (
 	"context"
 
 	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5/pgtype"
 )
 
 const createOrchard = `-- name: CreateOrchard :one
-INSERT INTO orchard (name, owner_id)
-VALUES ($1, $2)
-    RETURNING id, name, created_at, owner_id
+WITH new_orchard AS (
+    INSERT INTO orchard (name)
+    VALUES ($1)
+    RETURNING id, name, created_at
+), new_owner AS (
+    INSERT INTO orchard_member (orchard_id, user_id, role)
+    SELECT id, $2::text, 'owner'::orchard_role FROM new_orchard
+)
+SELECT id, name, created_at FROM new_orchard
 `
 
 type CreateOrchardParams struct {
-	Name    string `json:"name"`
-	OwnerID string `json:"owner_id"`
+	Name   string `json:"name"`
+	UserID string `json:"user_id"`
 }
 
-func (q *Queries) CreateOrchard(ctx context.Context, arg CreateOrchardParams) (Orchard, error) {
-	row := q.db.QueryRow(ctx, createOrchard, arg.Name, arg.OwnerID)
-	var i Orchard
-	err := row.Scan(
-		&i.ID,
-		&i.Name,
-		&i.CreatedAt,
-		&i.OwnerID,
-	)
+type CreateOrchardRow struct {
+	ID        uuid.UUID        `json:"id"`
+	Name      string           `json:"name"`
+	CreatedAt pgtype.Timestamp `json:"created_at"`
+}
+
+// The orchard and its owner membership are written in one statement so an
+// orchard can never exist without an owner.
+func (q *Queries) CreateOrchard(ctx context.Context, arg CreateOrchardParams) (CreateOrchardRow, error) {
+	row := q.db.QueryRow(ctx, createOrchard, arg.Name, arg.UserID)
+	var i CreateOrchardRow
+	err := row.Scan(&i.ID, &i.Name, &i.CreatedAt)
 	return i, err
 }
 
@@ -45,42 +55,44 @@ func (q *Queries) DeleteOrchard(ctx context.Context, id uuid.UUID) error {
 }
 
 const getOrchardById = `-- name: GetOrchardById :one
-SELECT id, name, created_at, owner_id FROM orchard
+SELECT id, name, created_at FROM orchard
 WHERE id = $1
 `
 
 func (q *Queries) GetOrchardById(ctx context.Context, id uuid.UUID) (Orchard, error) {
 	row := q.db.QueryRow(ctx, getOrchardById, id)
 	var i Orchard
-	err := row.Scan(
-		&i.ID,
-		&i.Name,
-		&i.CreatedAt,
-		&i.OwnerID,
-	)
+	err := row.Scan(&i.ID, &i.Name, &i.CreatedAt)
 	return i, err
 }
 
-const listOrchards = `-- name: ListOrchards :many
-SELECT id, name, created_at, owner_id FROM orchard
-         WHERE owner_id = $1
-ORDER BY created_at DESC
+const listOrchardsForUser = `-- name: ListOrchardsForUser :many
+SELECT o.id, o.name, o.created_at, m.role
+FROM orchard o
+JOIN orchard_member m ON m.orchard_id = o.id
+WHERE m.user_id = $1
+ORDER BY o.created_at DESC
 `
 
-func (q *Queries) ListOrchards(ctx context.Context, ownerID string) ([]Orchard, error) {
-	rows, err := q.db.Query(ctx, listOrchards, ownerID)
+type ListOrchardsForUserRow struct {
+	Orchard Orchard     `json:"orchard"`
+	Role    OrchardRole `json:"role"`
+}
+
+func (q *Queries) ListOrchardsForUser(ctx context.Context, userID string) ([]ListOrchardsForUserRow, error) {
+	rows, err := q.db.Query(ctx, listOrchardsForUser, userID)
 	if err != nil {
 		return nil, err
 	}
 	defer rows.Close()
-	var items []Orchard
+	var items []ListOrchardsForUserRow
 	for rows.Next() {
-		var i Orchard
+		var i ListOrchardsForUserRow
 		if err := rows.Scan(
-			&i.ID,
-			&i.Name,
-			&i.CreatedAt,
-			&i.OwnerID,
+			&i.Orchard.ID,
+			&i.Orchard.Name,
+			&i.Orchard.CreatedAt,
+			&i.Role,
 		); err != nil {
 			return nil, err
 		}
@@ -96,7 +108,7 @@ const updateOrchard = `-- name: UpdateOrchard :one
 UPDATE orchard
 SET name = coalesce($2, name)
 WHERE id = $1
-    RETURNING id, name, created_at, owner_id
+    RETURNING id, name, created_at
 `
 
 type UpdateOrchardParams struct {
@@ -107,11 +119,6 @@ type UpdateOrchardParams struct {
 func (q *Queries) UpdateOrchard(ctx context.Context, arg UpdateOrchardParams) (Orchard, error) {
 	row := q.db.QueryRow(ctx, updateOrchard, arg.ID, arg.Name)
 	var i Orchard
-	err := row.Scan(
-		&i.ID,
-		&i.Name,
-		&i.CreatedAt,
-		&i.OwnerID,
-	)
+	err := row.Scan(&i.ID, &i.Name, &i.CreatedAt)
 	return i, err
 }

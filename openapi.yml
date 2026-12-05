@@ -134,6 +134,12 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
+        '403':
+          description: The role of the caller on the orchard does not permit this
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
         '404':
           description: Orchard not found
           content:
@@ -151,6 +157,12 @@ paths:
           description: Orchard deleted successfully (no content)
         '401':
           description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: The role of the caller on the orchard does not permit this
           content:
             application/json:
               schema:
@@ -192,6 +204,12 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
+        '404':
+          description: Orchard not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
 
   # Station endpoints
   /stations:
@@ -223,6 +241,18 @@ paths:
                 $ref: '#/components/schemas/Error'
         '401':
           description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: The role of the caller on the orchard does not permit this
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Orchard not found
           content:
             application/json:
               schema:
@@ -293,6 +323,12 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
+        '403':
+          description: The role of the caller on the orchard does not permit this
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
         '404':
           description: Station not found
           content:
@@ -310,6 +346,12 @@ paths:
           description: Station deleted successfully (no content)
         '401':
           description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: The role of the caller on the orchard does not permit this
           content:
             application/json:
               schema:
@@ -380,23 +422,38 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
+        '404':
+          description: Station not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
 
 components:
   schemas:
+    OrchardRole:
+      type: string
+      description: The authenticated user's role on an orchard. Viewers can
+        read, managers can also change the orchard and its stations, and
+        only the owner can delete the orchard.
+      enum:
+        - viewer
+        - manager
+        - owner
+
     Orchard:
       type: object
       required:
         - id
-        - owner_id
         - name
+        - role
       properties:
         id:
           type: string
           format: uuid
           description: Unique identifier for the orchard
-        owner_id:
-          type: string
-          description: Clerk user ID of the orchard owner
+        role:
+          $ref: '#/components/schemas/OrchardRole'
         name:
           type: string
           description: Name of the orchard

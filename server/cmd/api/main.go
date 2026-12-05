@@ -148,7 +148,7 @@ func main() {
 
 	clerk.SetKey(env.CLERK_SECRET_KEY)
 
-	strictHandler := server.NewStrictHandler(serverImpl, []server.StrictMiddlewareFunc{})
+	strictHandler := server.NewHandler(serverImpl)
 
 	r := gin.Default()
 

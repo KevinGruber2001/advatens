@@ -11,16 +11,21 @@ import (
 )
 
 type Querier interface {
-	CreateOrchard(ctx context.Context, arg CreateOrchardParams) (Orchard, error)
+	// The orchard and its owner membership are written in one statement so an
+	// orchard can never exist without an owner.
+	CreateOrchard(ctx context.Context, arg CreateOrchardParams) (CreateOrchardRow, error)
 	CreateStation(ctx context.Context, arg CreateStationParams) (Station, error)
 	DeleteOrchard(ctx context.Context, id uuid.UUID) error
 	GetMeasurementsHourly(ctx context.Context, arg GetMeasurementsHourlyParams) ([]GetMeasurementsHourlyRow, error)
 	GetOrchardById(ctx context.Context, id uuid.UUID) (Orchard, error)
+	GetOrchardRole(ctx context.Context, arg GetOrchardRoleParams) (OrchardRole, error)
 	GetStationByDeviceId(ctx context.Context, deviceID string) (Station, error)
 	GetStationById(ctx context.Context, id uuid.UUID) (Station, error)
+	// The caller's role on the orchard a station belongs to.
+	GetStationRole(ctx context.Context, arg GetStationRoleParams) (OrchardRole, error)
 	HardDeleteStation(ctx context.Context, id uuid.UUID) error
 	InsertMeasurements(ctx context.Context, arg []InsertMeasurementsParams) *InsertMeasurementsBatchResults
-	ListOrchards(ctx context.Context, ownerID string) ([]Orchard, error)
+	ListOrchardsForUser(ctx context.Context, userID string) ([]ListOrchardsForUserRow, error)
 	ListStationsByOrchard(ctx context.Context, orchardID uuid.UUID) ([]Station, error)
 	ListStationsByOrchards(ctx context.Context, orchardIds []uuid.UUID) ([]Station, error)
 	ListStationsForSync(ctx context.Context) ([]Station, error)
