@@ -4,11 +4,13 @@ import (
 	db "server/internal/db/sqlc"
 )
 
-func OrchardToDomain(orchard db.Orchard) Orchard {
+// OrchardToDomain takes the caller's role alongside the orchard: the role is
+// per user, so it is not part of the orchard row.
+func OrchardToDomain(orchard db.Orchard, role db.OrchardRole) Orchard {
 	return Orchard{
-		Id:      orchard.ID,
-		Name:    orchard.Name,
-		OwnerId: orchard.OwnerID,
+		Id:   orchard.ID,
+		Name: orchard.Name,
+		Role: OrchardRole(role),
 	}
 }
 

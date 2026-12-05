@@ -28,13 +28,13 @@ export const mockStations = {
 export const mockOrchards = [
   {
     id: ORCHARD_IDS.alpine,
-    owner_id: "mock-user-001",
+    role: "owner" as const,
     name: "Alpine Orchard",
     stations: mockStations.alpine,
   },
   {
     id: ORCHARD_IDS.valley,
-    owner_id: "mock-user-001",
+    role: "owner" as const,
     name: "Valley Orchard",
     stations: mockStations.valley,
   },

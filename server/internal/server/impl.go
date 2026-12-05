@@ -22,7 +22,7 @@ type Nudger interface {
 }
 
 type Server struct {
-	queries *db.Queries
+	queries db.Querier
 	sync    Nudger
 }
 
