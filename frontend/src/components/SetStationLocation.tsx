@@ -4,6 +4,7 @@ import type z from "zod"
 import type { schemas } from "generated.api"
 import { LocateFixed } from "lucide-react"
 import { useApiClient } from "@/hooks/useApiClient"
+import { apiErrorMessage } from "@/lib/apiError"
 import { formatCoordinates, type LatLng } from "@/lib/geo"
 import { Button } from "./ui/button"
 import { Skeleton } from "./ui/skeleton"
@@ -144,9 +145,9 @@ function SetStationLocation({
           )}
         </div>
 
-        {(saveMutation.isError || removeMutation.isError) && (
+        {(saveMutation.error ?? removeMutation.error) && (
           <p role="alert" className="text-sm text-destructive">
-            Couldn't save the location. Check your connection and try again.
+            {apiErrorMessage(saveMutation.error ?? removeMutation.error)}
           </p>
         )}
 
@@ -159,7 +160,7 @@ function SetStationLocation({
           </Button>
           {saved && (
             <Button variant="ghost" onClick={() => removeMutation.mutate()} disabled={busy}>
-              Remove from map
+              Remove location
             </Button>
           )}
         </div>

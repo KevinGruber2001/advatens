@@ -10,6 +10,10 @@ tags:
     description: Manage orchards
   - name: station
     description: Manage stations
+  - name: alert
+    description: Each member's own alert rules and incidents per orchard
+  - name: member
+    description: Who has access to an orchard, and invitations
 
 servers:
   - url: http://localhost:8888
@@ -36,7 +40,13 @@ paths:
               schema:
                 $ref: '#/components/schemas/Orchard'
         '400':
-          description: Invalid input
+          description: Invalid input, or the parcel does not exist or has no cultivated plot on it
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '503':
+          description: The provincial geodata service could not be reached to look up the parcel
           content:
             application/json:
               schema:
@@ -123,13 +133,25 @@ paths:
               schema:
                 $ref: '#/components/schemas/Orchard'
         '400':
-          description: Invalid input
+          description: Invalid input, or the parcel does not exist or has no cultivated plot on it
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '503':
+          description: The provincial geodata service could not be reached to look up the parcel
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
         '401':
           description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: The role of the caller on the orchard does not permit this
           content:
             application/json:
               schema:
@@ -151,6 +173,12 @@ paths:
           description: Orchard deleted successfully (no content)
         '401':
           description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: The role of the caller on the orchard does not permit this
           content:
             application/json:
               schema:
@@ -192,6 +220,12 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
+        '404':
+          description: Orchard not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
 
   # Station endpoints
   /stations:
@@ -223,6 +257,18 @@ paths:
                 $ref: '#/components/schemas/Error'
         '401':
           description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: The role of the caller on the orchard does not permit this
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Orchard not found
           content:
             application/json:
               schema:
@@ -293,6 +339,12 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
+        '403':
+          description: The role of the caller on the orchard does not permit this
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
         '404':
           description: Station not found
           content:
@@ -310,6 +362,12 @@ paths:
           description: Station deleted successfully (no content)
         '401':
           description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: The role of the caller on the orchard does not permit this
           content:
             application/json:
               schema:
@@ -334,7 +392,7 @@ paths:
     put:
       tags:
         - station
-      summary: Set where the station physically stands
+      summary: Set where the station physically stands (managers and owners)
       description: Stations carry no GNSS hardware. The location is captured
         once from the installer's phone, or by placing a pin on the map, and
         replaced as a whole whenever the station is moved.
@@ -364,6 +422,12 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
+        '403':
+          description: The role of the caller on the orchard does not permit this
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
         '404':
           description: Station not found
           content:
@@ -374,7 +438,7 @@ paths:
     delete:
       tags:
         - station
-      summary: Remove the station's location
+      summary: Remove the station's location (managers and owners)
       operationId: clearStationLocation
       responses:
         '204':
@@ -385,8 +449,587 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
+        '403':
+          description: The role of the caller on the orchard does not permit this
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
         '404':
           description: Station not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+  # Alerting endpoints. Every member has their own alert rules for an orchard:
+  # these only ever read and change the rules of the authenticated user.
+  /orchards/{orchardId}/alert-rules:
+    parameters:
+      - name: orchardId
+        in: path
+        required: true
+        description: ID of the orchard
+        schema:
+          type: string
+          format: uuid
+
+    get:
+      tags:
+        - alert
+      summary: Get the caller's alert rules for an orchard
+      operationId: getAlertRules
+      responses:
+        '200':
+          description: The caller's alert rules
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/AlertRule'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Orchard not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+    post:
+      tags:
+        - alert
+      summary: Add an alert rule for the caller
+      operationId: createAlertRule
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AlertRuleInput'
+      responses:
+        '201':
+          description: Alert rule created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AlertRule'
+        '400':
+          description: Invalid input
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Orchard not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+  /orchards/{orchardId}/alerts:
+    parameters:
+      - name: orchardId
+        in: path
+        required: true
+        description: ID of the orchard
+        schema:
+          type: string
+          format: uuid
+
+    get:
+      tags:
+        - alert
+      summary: Get what the caller's alert rules fired in an orchard, open incidents first, then newest first
+      operationId: getAlertEvents
+      responses:
+        '200':
+          description: The most recent incidents
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/AlertEvent'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Orchard not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+  /alert-rules/{ruleId}:
+    parameters:
+      - name: ruleId
+        in: path
+        required: true
+        description: ID of the alert rule
+        schema:
+          type: string
+          format: uuid
+
+    put:
+      tags:
+        - alert
+      summary: Replace one of the caller's alert rules (the kind cannot change)
+      operationId: updateAlertRule
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AlertRuleInput'
+      responses:
+        '200':
+          description: Alert rule updated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AlertRule'
+        '400':
+          description: Invalid input
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Alert rule not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+    delete:
+      tags:
+        - alert
+      summary: Delete one of the caller's alert rules and its incidents
+      operationId: deleteAlertRule
+      responses:
+        '204':
+          description: Alert rule deleted
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Alert rule not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+  /me/notifications/test:
+    post:
+      tags:
+        - alert
+      summary: Send the caller a test notification over one channel
+      operationId: sendTestNotification
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TestNotification'
+      responses:
+        '204':
+          description: Test notification sent
+        '400':
+          description: The channel is not set up on this server
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '502':
+          description: The notification could not be delivered
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+  # Sharing endpoints. The owner of an orchard invites people by email
+  # address; an invite belongs to whoever signs in with that address.
+  /invites:
+    post:
+      tags:
+        - member
+      summary: Invite one email address to one or more orchards the caller owns
+      operationId: createInvites
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/InviteCreate'
+      responses:
+        '200':
+          description: The invites were saved
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InviteResult'
+        '400':
+          description: Invalid input
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: One of the orchards does not exist or is not owned by the caller
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '502':
+          description: The account directory could not be reached
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+  /orchards/{orchardId}/members:
+    parameters:
+      - name: orchardId
+        in: path
+        required: true
+        description: ID of the orchard
+        schema:
+          type: string
+          format: uuid
+
+    get:
+      tags:
+        - member
+      summary: Get the members of an orchard and its pending invites (owner only)
+      operationId: getOrchardPeople
+      responses:
+        '200':
+          description: Members and pending invites
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OrchardPeople'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Only the owner may see who has access
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Orchard not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '502':
+          description: The account directory could not be reached
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+  /orchards/{orchardId}/members/{userId}:
+    parameters:
+      - name: orchardId
+        in: path
+        required: true
+        description: ID of the orchard
+        schema:
+          type: string
+          format: uuid
+      - name: userId
+        in: path
+        required: true
+        description: ID of the member
+        schema:
+          type: string
+
+    put:
+      tags:
+        - member
+      summary: Change a member's role (owner only)
+      operationId: updateOrchardMember
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/OrchardMemberUpdate'
+      responses:
+        '204':
+          description: Role changed
+        '400':
+          description: Invalid role, or the member is the owner
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Only the owner may change roles
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Orchard or member not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+    delete:
+      tags:
+        - member
+      summary: Remove a member and their alert rules from an orchard (owner only)
+      operationId: removeOrchardMember
+      responses:
+        '204':
+          description: Member removed
+        '400':
+          description: The owner cannot be removed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Only the owner may remove members
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Orchard or member not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+  /orchards/{orchardId}/invites/{inviteId}:
+    parameters:
+      - name: orchardId
+        in: path
+        required: true
+        description: ID of the orchard
+        schema:
+          type: string
+          format: uuid
+      - name: inviteId
+        in: path
+        required: true
+        description: ID of the invite
+        schema:
+          type: string
+          format: uuid
+
+    delete:
+      tags:
+        - member
+      summary: Take back a pending invite (owner only)
+      operationId: revokeOrchardInvite
+      responses:
+        '204':
+          description: Invite revoked
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Only the owner may revoke invites
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Orchard or invite not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+  /orchards/{orchardId}/leave:
+    parameters:
+      - name: orchardId
+        in: path
+        required: true
+        description: ID of the orchard
+        schema:
+          type: string
+          format: uuid
+
+    post:
+      tags:
+        - member
+      summary: Give up the caller's own access to an orchard
+      operationId: leaveOrchard
+      responses:
+        '204':
+          description: The caller is no longer a member
+        '400':
+          description: The owner cannot leave an orchard
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Orchard not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+  /me/invites:
+    get:
+      tags:
+        - member
+      summary: Get the invites waiting for the caller's verified email addresses
+      operationId: getMyInvites
+      responses:
+        '200':
+          description: Pending invites
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/MyInvite'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '502':
+          description: The account directory could not be reached
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+  /me/invites/accept:
+    post:
+      tags:
+        - member
+      summary: Accept invites and become a member of those orchards
+      operationId: acceptMyInvites
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/InviteAnswer'
+      responses:
+        '204':
+          description: Invites accepted
+        '400':
+          description: Invalid input
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '502':
+          description: The account directory could not be reached
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+  /me/invites/decline:
+    post:
+      tags:
+        - member
+      summary: Decline invites
+      operationId: declineMyInvites
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/InviteAnswer'
+      responses:
+        '204':
+          description: Invites declined
+        '400':
+          description: Invalid input
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '502':
+          description: The account directory could not be reached
           content:
             application/json:
               schema:
@@ -451,23 +1094,38 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
+        '404':
+          description: Station not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
 
 components:
   schemas:
+    OrchardRole:
+      type: string
+      description: The authenticated user's role on an orchard. Viewers can
+        read, managers can also change the orchard and its stations, and
+        only the owner can delete the orchard.
+      enum:
+        - viewer
+        - manager
+        - owner
+
     Orchard:
       type: object
       required:
         - id
-        - owner_id
         - name
+        - role
       properties:
         id:
           type: string
           format: uuid
           description: Unique identifier for the orchard
-        owner_id:
-          type: string
-          description: Clerk user ID of the orchard owner
+        role:
+          $ref: '#/components/schemas/OrchardRole'
         name:
           type: string
           description: Name of the orchard
@@ -478,6 +1136,10 @@ components:
           items:
             $ref: '#/components/schemas/Station'
           description: Stations belonging to this orchard
+        parcel:
+          $ref: '#/components/schemas/Parcel'
+        plot:
+          $ref: '#/components/schemas/Plot'
 
     OrchardCreate:
       type: object
@@ -489,6 +1151,8 @@ components:
           description: Name of the orchard to be created
           minLength: 2
           maxLength: 32
+        parcel:
+          $ref: '#/components/schemas/Parcel'
 
     OrchardUpdate:
       type: object
@@ -498,6 +1162,51 @@ components:
           description: Updated name of the orchard
           minLength: 2
           maxLength: 32
+        parcel:
+          $ref: '#/components/schemas/Parcel'
+
+    Parcel:
+      type: object
+      description: >-
+        One South Tyrolean land-registry parcel of the orchard. When it is set, the server looks
+        up the orchard's plot from it in the province's open geodata and stores it.
+      required:
+        - municipality
+        - number
+      properties:
+        municipality:
+          type: integer
+          format: int32
+          minimum: 1
+          description: Code of the cadastral municipality (Katastralgemeinde), e.g. 812 for Terlan
+        number:
+          type: string
+          pattern: '^\.?\d+(/\d+)?$'
+          maxLength: 16
+          description: Parcel number within the municipality, e.g. "464/2"; building parcels carry a leading dot
+
+    Plot:
+      type: object
+      description: >-
+        The cultivated plot the orchard's parcel lies on, as found in the provincial farm
+        register when the parcel was set. Read-only.
+      required:
+        - outline
+      properties:
+        outline:
+          type: array
+          description: Outer boundary as [longitude, latitude] pairs (WGS84), first point repeated last
+          items:
+            type: array
+            minItems: 2
+            maxItems: 2
+            items:
+              type: number
+              format: double
+        area:
+          type: number
+          format: double
+          description: Registered area in square metres, if the register gives one
 
     Station:
       type: object
@@ -637,6 +1346,310 @@ components:
           type: number
           format: float
           description: Measured value
+
+    MetricType:
+      type: string
+      description: Type of metric
+      enum:
+        - temperature
+        - soil_moisture
+        - humidity
+        - ph
+        - battery_level
+
+    NotificationChannel:
+      type: string
+      description: A way to deliver a notification
+      enum:
+        - email
+
+    AlertRuleKind:
+      type: string
+      description: threshold rules watch a reading, offline rules watch for
+        stations that stop reporting
+      enum:
+        - threshold
+        - offline
+
+    AlertComparison:
+      type: string
+      enum:
+        - below
+        - above
+
+    AlertRule:
+      type: object
+      description: One member's alert for one orchard. It applies to every
+        station in the orchard.
+      required:
+        - id
+        - orchard_id
+        - name
+        - kind
+        - channels
+        - enabled
+      properties:
+        id:
+          type: string
+          format: uuid
+        orchard_id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        kind:
+          $ref: '#/components/schemas/AlertRuleKind'
+        metric_type:
+          $ref: '#/components/schemas/MetricType'
+        comparison:
+          $ref: '#/components/schemas/AlertComparison'
+        threshold:
+          type: number
+          format: double
+          description: Threshold rules only. In the unit the metric is stored
+            in (°C, %, volts for battery_level).
+        offline_minutes:
+          type: integer
+          description: Offline rules only. How long a station must be silent.
+        channels:
+          type: array
+          description: Where the alert is sent. Empty means it is only shown
+            in the app.
+          items:
+            $ref: '#/components/schemas/NotificationChannel'
+        enabled:
+          type: boolean
+
+    AlertRuleInput:
+      type: object
+      description: Threshold rules need metric_type, comparison and threshold;
+        offline rules need offline_minutes.
+      required:
+        - name
+        - kind
+        - channels
+        - enabled
+      properties:
+        name:
+          type: string
+          description: 2 to 64 characters
+        kind:
+          $ref: '#/components/schemas/AlertRuleKind'
+        metric_type:
+          $ref: '#/components/schemas/MetricType'
+        comparison:
+          $ref: '#/components/schemas/AlertComparison'
+        threshold:
+          type: number
+          format: double
+        offline_minutes:
+          type: integer
+          description: 30 minutes to 7 days
+        channels:
+          type: array
+          items:
+            $ref: '#/components/schemas/NotificationChannel'
+        enabled:
+          type: boolean
+
+    AlertEvent:
+      type: object
+      description: One time a rule fired for a station. It is open until
+        resolved_at is set.
+      required:
+        - id
+        - rule_id
+        - rule_name
+        - station_id
+        - station_name
+        - kind
+        - fired_at
+      properties:
+        id:
+          type: string
+          format: uuid
+        rule_id:
+          type: string
+          format: uuid
+        rule_name:
+          type: string
+        station_id:
+          type: string
+          format: uuid
+        station_name:
+          type: string
+        kind:
+          $ref: '#/components/schemas/AlertRuleKind'
+        metric_type:
+          $ref: '#/components/schemas/MetricType'
+        comparison:
+          $ref: '#/components/schemas/AlertComparison'
+        threshold:
+          type: number
+          format: double
+          description: The rule's threshold when it fired
+        trigger_value:
+          type: number
+          format: double
+          description: The reading that fired the rule
+        fired_at:
+          type: string
+          format: date-time
+        resolved_at:
+          type: string
+          format: date-time
+
+    TestNotification:
+      type: object
+      required:
+        - channel
+      properties:
+        channel:
+          $ref: '#/components/schemas/NotificationChannel'
+
+    InvitableRole:
+      type: string
+      description: The roles an invite or a role change can give. Ownership
+        cannot be handed out.
+      enum:
+        - viewer
+        - manager
+
+    InviteCreate:
+      type: object
+      required:
+        - email
+        - role
+        - orchard_ids
+      properties:
+        email:
+          type: string
+          description: Address of the person to invite. They get access by
+            signing in with exactly this address.
+        role:
+          $ref: '#/components/schemas/InvitableRole'
+        orchard_ids:
+          type: array
+          description: The orchards to share. The caller must own all of them.
+          minItems: 1
+          maxItems: 100
+          items:
+            type: string
+            format: uuid
+
+    InviteResult:
+      type: object
+      required:
+        - invited_orchard_ids
+        - skipped_orchard_ids
+        - email_sent
+      properties:
+        invited_orchard_ids:
+          type: array
+          description: Orchards the address is now invited to
+          items:
+            type: string
+            format: uuid
+        skipped_orchard_ids:
+          type: array
+          description: Orchards the person already has access to
+          items:
+            type: string
+            format: uuid
+        email_sent:
+          type: boolean
+          description: Whether the invitation email went out. If not, the
+            invite still waits for the person in the app.
+
+    OrchardMember:
+      type: object
+      required:
+        - user_id
+        - role
+      properties:
+        user_id:
+          type: string
+        name:
+          type: string
+          description: Missing when the account has no name or no longer exists
+        email:
+          type: string
+        role:
+          $ref: '#/components/schemas/OrchardRole'
+
+    OrchardMemberUpdate:
+      type: object
+      required:
+        - role
+      properties:
+        role:
+          $ref: '#/components/schemas/InvitableRole'
+
+    OrchardInvite:
+      type: object
+      required:
+        - id
+        - email
+        - role
+        - created_at
+      properties:
+        id:
+          type: string
+          format: uuid
+        email:
+          type: string
+        role:
+          $ref: '#/components/schemas/InvitableRole'
+        created_at:
+          type: string
+          format: date-time
+
+    OrchardPeople:
+      type: object
+      required:
+        - members
+        - invites
+      properties:
+        members:
+          type: array
+          items:
+            $ref: '#/components/schemas/OrchardMember'
+        invites:
+          type: array
+          items:
+            $ref: '#/components/schemas/OrchardInvite'
+
+    MyInvite:
+      type: object
+      required:
+        - orchard_id
+        - orchard_name
+        - role
+      properties:
+        orchard_id:
+          type: string
+          format: uuid
+        orchard_name:
+          type: string
+        role:
+          $ref: '#/components/schemas/InvitableRole'
+        invited_by:
+          type: string
+          description: Email address of the owner who sent the invite
+
+    InviteAnswer:
+      type: object
+      required:
+        - orchard_ids
+      properties:
+        orchard_ids:
+          type: array
+          description: The orchards whose invites are accepted or declined
+          minItems: 1
+          maxItems: 100
+          items:
+            type: string
+            format: uuid
 
     Error:
       type: object

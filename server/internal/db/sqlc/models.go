@@ -57,6 +57,49 @@ func (ns NullMetricType) Value() (driver.Value, error) {
 	return string(ns.MetricType), nil
 }
 
+type OrchardRole string
+
+const (
+	OrchardRoleViewer  OrchardRole = "viewer"
+	OrchardRoleManager OrchardRole = "manager"
+	OrchardRoleOwner   OrchardRole = "owner"
+)
+
+func (e *OrchardRole) Scan(src interface{}) error {
+	switch s := src.(type) {
+	case []byte:
+		*e = OrchardRole(s)
+	case string:
+		*e = OrchardRole(s)
+	default:
+		return fmt.Errorf("unsupported scan type for OrchardRole: %T", src)
+	}
+	return nil
+}
+
+type NullOrchardRole struct {
+	OrchardRole OrchardRole `json:"orchard_role"`
+	Valid       bool        `json:"valid"` // Valid is true if OrchardRole is not NULL
+}
+
+// Scan implements the Scanner interface.
+func (ns *NullOrchardRole) Scan(value interface{}) error {
+	if value == nil {
+		ns.OrchardRole, ns.Valid = "", false
+		return nil
+	}
+	ns.Valid = true
+	return ns.OrchardRole.Scan(value)
+}
+
+// Value implements the driver Valuer interface.
+func (ns NullOrchardRole) Value() (driver.Value, error) {
+	if !ns.Valid {
+		return nil, nil
+	}
+	return string(ns.OrchardRole), nil
+}
+
 type StationSyncStatus string
 
 const (
@@ -100,6 +143,41 @@ func (ns NullStationSyncStatus) Value() (driver.Value, error) {
 	return string(ns.StationSyncStatus), nil
 }
 
+type AlertEvent struct {
+	ID           uuid.UUID          `json:"id"`
+	RuleID       uuid.UUID          `json:"rule_id"`
+	StationID    uuid.UUID          `json:"station_id"`
+	FiredAt      pgtype.Timestamptz `json:"fired_at"`
+	ResolvedAt   pgtype.Timestamptz `json:"resolved_at"`
+	TriggerValue *float64           `json:"trigger_value"`
+	Threshold    *float64           `json:"threshold"`
+}
+
+type AlertRule struct {
+	ID             uuid.UUID          `json:"id"`
+	OrchardID      uuid.UUID          `json:"orchard_id"`
+	UserID         string             `json:"user_id"`
+	Name           string             `json:"name"`
+	Kind           string             `json:"kind"`
+	MetricType     NullMetricType     `json:"metric_type"`
+	Comparison     *string            `json:"comparison"`
+	Threshold      *float64           `json:"threshold"`
+	OfflineMinutes *int32             `json:"offline_minutes"`
+	Channels       []string           `json:"channels"`
+	Enabled        bool               `json:"enabled"`
+	CreatedAt      pgtype.Timestamptz `json:"created_at"`
+	UpdatedAt      pgtype.Timestamptz `json:"updated_at"`
+}
+
+type DefaultAlertRule struct {
+	Name           string     `json:"name"`
+	Kind           string     `json:"kind"`
+	MetricType     MetricType `json:"metric_type"`
+	Comparison     string     `json:"comparison"`
+	Threshold      float64    `json:"threshold"`
+	OfflineMinutes *int32     `json:"offline_minutes"`
+}
+
 type Measurement struct {
 	Time       pgtype.Timestamptz `json:"time"`
 	StationID  uuid.UUID          `json:"station_id"`
@@ -118,21 +196,41 @@ type MeasurementHourly struct {
 }
 
 type Orchard struct {
-	ID        uuid.UUID        `json:"id"`
-	Name      string           `json:"name"`
-	CreatedAt pgtype.Timestamp `json:"created_at"`
-	OwnerID   string           `json:"owner_id"`
+	ID                 uuid.UUID        `json:"id"`
+	Name               string           `json:"name"`
+	CreatedAt          pgtype.Timestamp `json:"created_at"`
+	ParcelMunicipality *int32           `json:"parcel_municipality"`
+	ParcelNumber       *string          `json:"parcel_number"`
+	PlotOutline        []byte           `json:"plot_outline"`
+	PlotArea           *float64         `json:"plot_area"`
+}
+
+type OrchardInvite struct {
+	ID        uuid.UUID          `json:"id"`
+	OrchardID uuid.UUID          `json:"orchard_id"`
+	Email     string             `json:"email"`
+	Role      OrchardRole        `json:"role"`
+	InvitedBy string             `json:"invited_by"`
+	CreatedAt pgtype.Timestamptz `json:"created_at"`
+}
+
+type OrchardMember struct {
+	OrchardID uuid.UUID          `json:"orchard_id"`
+	UserID    string             `json:"user_id"`
+	Role      OrchardRole        `json:"role"`
+	CreatedAt pgtype.Timestamptz `json:"created_at"`
 }
 
 type Station struct {
-	ID                uuid.UUID         `json:"id"`
-	OrchardID         uuid.UUID         `json:"orchard_id"`
-	Name              string            `json:"name"`
-	DeviceID          string            `json:"device_id"`
-	CreatedAt         pgtype.Timestamp  `json:"created_at"`
-	SyncStatus        StationSyncStatus `json:"sync_status"`
-	AppKey            *string           `json:"app_key"`
-	Latitude          *float64          `json:"latitude"`
-	Longitude         *float64          `json:"longitude"`
-	LocationAccuracyM *float64          `json:"location_accuracy_m"`
+	ID                uuid.UUID          `json:"id"`
+	OrchardID         uuid.UUID          `json:"orchard_id"`
+	Name              string             `json:"name"`
+	DeviceID          string             `json:"device_id"`
+	CreatedAt         pgtype.Timestamp   `json:"created_at"`
+	SyncStatus        StationSyncStatus  `json:"sync_status"`
+	AppKey            *string            `json:"app_key"`
+	LastSeenAt        pgtype.Timestamptz `json:"last_seen_at"`
+	Latitude          *float64           `json:"latitude"`
+	Longitude         *float64           `json:"longitude"`
+	LocationAccuracyM *float64           `json:"location_accuracy_m"`
 }

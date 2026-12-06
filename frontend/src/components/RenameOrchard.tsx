@@ -1,7 +1,6 @@
 import { z } from "zod"
 import { useForm } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
-import { schemas } from "../../generated.api"
 import { useMutation, useQueryClient } from "@tanstack/react-query"
 import { useApiClient } from "../hooks/useApiClient"
 import {
@@ -15,14 +14,17 @@ import {
 import { Input } from "@/components/ui/input"
 import { Button } from "@/components/ui/button"
 import { SheetDescription, SheetHeader, SheetTitle } from "./ui/sheet"
+import { orchardName } from "@/lib/orchard"
+
+const formSchema = z.object({ name: orchardName })
 
 function RenameOrchard({ orchardId, currentName }: { orchardId: string; currentName: string }) {
-  type FormData = z.infer<typeof schemas.OrchardCreate>
+  type FormData = z.infer<typeof formSchema>
   const apiClient = useApiClient()
   const queryClient = useQueryClient()
 
   const form = useForm<FormData>({
-    resolver: zodResolver(schemas.OrchardCreate),
+    resolver: zodResolver(formSchema),
     defaultValues: {
       name: currentName,
     },

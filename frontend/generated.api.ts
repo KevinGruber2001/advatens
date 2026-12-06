@@ -3,10 +3,13 @@ import { z } from "zod";
 
 type Orchard = {
   id: string;
-  owner_id: string;
+  role: OrchardRole;
   name: string;
   stations?: Array<Station> | undefined;
+  parcel?: Parcel | undefined;
+  plot?: Plot | undefined;
 };
+type OrchardRole = "viewer" | "manager" | "owner";
 type Station = {
   id: string;
   orchard_id: string;
@@ -19,11 +22,117 @@ type StationLocation = {
   longitude: number;
   accuracy_m?: number | undefined;
 };
+type Parcel = {
+  municipality: number;
+  number: string;
+};
+type Plot = {
+  outline: Array<Array<number>>;
+  area?: number | undefined;
+};
+type OrchardCreate = {
+  name: string;
+  parcel?: Parcel | undefined;
+};
+type OrchardUpdate = Partial<{
+  name: string;
+  parcel: Parcel;
+}>;
+type AlertRule = {
+  id: string;
+  orchard_id: string;
+  name: string;
+  kind: AlertRuleKind;
+  metric_type?: MetricType | undefined;
+  comparison?: AlertComparison | undefined;
+  threshold?: number | undefined;
+  offline_minutes?: number | undefined;
+  channels: Array<NotificationChannel>;
+  enabled: boolean;
+};
+type AlertRuleKind = "threshold" | "offline";
+type MetricType =
+  | "temperature"
+  | "soil_moisture"
+  | "humidity"
+  | "ph"
+  | "battery_level";
+type AlertComparison = "below" | "above";
+type NotificationChannel = "email";
+type AlertRuleInput = {
+  name: string;
+  kind: AlertRuleKind;
+  metric_type?: MetricType | undefined;
+  comparison?: AlertComparison | undefined;
+  threshold?: number | undefined;
+  offline_minutes?: number | undefined;
+  channels: Array<NotificationChannel>;
+  enabled: boolean;
+};
+type AlertEvent = {
+  id: string;
+  rule_id: string;
+  rule_name: string;
+  station_id: string;
+  station_name: string;
+  kind: AlertRuleKind;
+  metric_type?: MetricType | undefined;
+  comparison?: AlertComparison | undefined;
+  threshold?: number | undefined;
+  trigger_value?: number | undefined;
+  fired_at: string;
+  resolved_at?: string | undefined;
+};
+type TestNotification = {
+  channel: NotificationChannel;
+};
+type InviteCreate = {
+  email: string;
+  role: InvitableRole;
+  orchard_ids: Array<string>;
+};
+type InvitableRole = "viewer" | "manager";
+type OrchardMember = {
+  user_id: string;
+  name?: string | undefined;
+  email?: string | undefined;
+  role: OrchardRole;
+};
+type OrchardMemberUpdate = {
+  role: InvitableRole;
+};
+type OrchardInvite = {
+  id: string;
+  email: string;
+  role: InvitableRole;
+  created_at: string;
+};
+type OrchardPeople = {
+  members: Array<OrchardMember>;
+  invites: Array<OrchardInvite>;
+};
+type MyInvite = {
+  orchard_id: string;
+  orchard_name: string;
+  role: InvitableRole;
+  invited_by?: string | undefined;
+};
 
-const OrchardCreate = z
-  .object({ name: z.string().min(2).max(32) })
+const Parcel: z.ZodType<Parcel> = z
+  .object({
+    municipality: z.number().int().gte(1),
+    number: z
+      .string()
+      .max(16)
+      .regex(/^\.?\d+(\/\d+)?$/),
+  })
   .strict()
   .passthrough();
+const OrchardCreate: z.ZodType<OrchardCreate> = z
+  .object({ name: z.string().min(2).max(32), parcel: Parcel.optional() })
+  .strict()
+  .passthrough();
+const OrchardRole = z.enum(["viewer", "manager", "owner"]);
 const StationLocation: z.ZodType<StationLocation> = z
   .object({
     latitude: z.number().gte(-90).lte(90),
@@ -42,12 +151,21 @@ const Station: z.ZodType<Station> = z
   })
   .strict()
   .passthrough();
+const Plot: z.ZodType<Plot> = z
+  .object({
+    outline: z.array(z.array(z.number()).min(2).max(2)),
+    area: z.number().optional(),
+  })
+  .strict()
+  .passthrough();
 const Orchard: z.ZodType<Orchard> = z
   .object({
     id: z.string().uuid(),
-    owner_id: z.string(),
+    role: OrchardRole,
     name: z.string().min(2).max(32),
     stations: z.array(Station).optional(),
+    parcel: Parcel.optional(),
+    plot: Plot.optional(),
   })
   .strict()
   .passthrough();
@@ -56,8 +174,8 @@ const Error = z
   .partial()
   .strict()
   .passthrough();
-const OrchardUpdate = z
-  .object({ name: z.string().min(2).max(32) })
+const OrchardUpdate: z.ZodType<OrchardUpdate> = z
+  .object({ name: z.string().min(2).max(32), parcel: Parcel })
   .partial()
   .strict()
   .passthrough();
@@ -81,6 +199,121 @@ const StationUpdate = z
   .partial()
   .strict()
   .passthrough();
+const AlertRuleKind = z.enum(["threshold", "offline"]);
+const MetricType = z.enum([
+  "temperature",
+  "soil_moisture",
+  "humidity",
+  "ph",
+  "battery_level",
+]);
+const AlertComparison = z.enum(["below", "above"]);
+const NotificationChannel = z.literal("email");
+const AlertRule: z.ZodType<AlertRule> = z
+  .object({
+    id: z.string().uuid(),
+    orchard_id: z.string().uuid(),
+    name: z.string(),
+    kind: AlertRuleKind,
+    metric_type: MetricType.optional(),
+    comparison: AlertComparison.optional(),
+    threshold: z.number().optional(),
+    offline_minutes: z.number().int().optional(),
+    channels: z.array(NotificationChannel),
+    enabled: z.boolean(),
+  })
+  .strict()
+  .passthrough();
+const AlertRuleInput: z.ZodType<AlertRuleInput> = z
+  .object({
+    name: z.string(),
+    kind: AlertRuleKind,
+    metric_type: MetricType.optional(),
+    comparison: AlertComparison.optional(),
+    threshold: z.number().optional(),
+    offline_minutes: z.number().int().optional(),
+    channels: z.array(NotificationChannel),
+    enabled: z.boolean(),
+  })
+  .strict()
+  .passthrough();
+const AlertEvent: z.ZodType<AlertEvent> = z
+  .object({
+    id: z.string().uuid(),
+    rule_id: z.string().uuid(),
+    rule_name: z.string(),
+    station_id: z.string().uuid(),
+    station_name: z.string(),
+    kind: AlertRuleKind,
+    metric_type: MetricType.optional(),
+    comparison: AlertComparison.optional(),
+    threshold: z.number().optional(),
+    trigger_value: z.number().optional(),
+    fired_at: z.string().datetime({ offset: true }),
+    resolved_at: z.string().datetime({ offset: true }).optional(),
+  })
+  .strict()
+  .passthrough();
+const TestNotification: z.ZodType<TestNotification> = z
+  .object({ channel: NotificationChannel })
+  .strict()
+  .passthrough();
+const InvitableRole = z.enum(["viewer", "manager"]);
+const InviteCreate: z.ZodType<InviteCreate> = z
+  .object({
+    email: z.string(),
+    role: InvitableRole,
+    orchard_ids: z.array(z.string().uuid()).min(1).max(100),
+  })
+  .strict()
+  .passthrough();
+const InviteResult = z
+  .object({
+    invited_orchard_ids: z.array(z.string().uuid()),
+    skipped_orchard_ids: z.array(z.string().uuid()),
+    email_sent: z.boolean(),
+  })
+  .strict()
+  .passthrough();
+const OrchardMember: z.ZodType<OrchardMember> = z
+  .object({
+    user_id: z.string(),
+    name: z.string().optional(),
+    email: z.string().optional(),
+    role: OrchardRole,
+  })
+  .strict()
+  .passthrough();
+const OrchardInvite: z.ZodType<OrchardInvite> = z
+  .object({
+    id: z.string().uuid(),
+    email: z.string(),
+    role: InvitableRole,
+    created_at: z.string().datetime({ offset: true }),
+  })
+  .strict()
+  .passthrough();
+const OrchardPeople: z.ZodType<OrchardPeople> = z
+  .object({ members: z.array(OrchardMember), invites: z.array(OrchardInvite) })
+  .strict()
+  .passthrough();
+const OrchardMemberUpdate: z.ZodType<OrchardMemberUpdate> = z
+  .object({ role: InvitableRole })
+  .strict()
+  .passthrough();
+const MyInvite: z.ZodType<MyInvite> = z
+  .object({
+    orchard_id: z.string().uuid(),
+    orchard_name: z.string(),
+    role: InvitableRole,
+    invited_by: z.string().optional(),
+  })
+  .strict()
+  .passthrough();
+const InviteAnswer = z
+  .object({ orchard_ids: z.array(z.string().uuid()).min(1).max(100) })
+  .strict()
+  .passthrough();
 const Metric = z
   .object({
     station_id: z.string().uuid(),
@@ -98,19 +331,249 @@ const Metric = z
   .passthrough();
 
 export const schemas = {
+  Parcel,
   OrchardCreate,
+  OrchardRole,
   StationLocation,
   Station,
+  Plot,
   Orchard,
   Error,
   OrchardUpdate,
   StationCreate,
   StationCredentials,
   StationUpdate,
+  AlertRuleKind,
+  MetricType,
+  AlertComparison,
+  NotificationChannel,
+  AlertRule,
+  AlertRuleInput,
+  AlertEvent,
+  TestNotification,
+  InvitableRole,
+  InviteCreate,
+  InviteResult,
+  OrchardMember,
+  OrchardInvite,
+  OrchardPeople,
+  OrchardMemberUpdate,
+  MyInvite,
+  InviteAnswer,
   Metric,
 };
 
 const endpoints = makeApi([
+  {
+    method: "put",
+    path: "/alert-rules/:ruleId",
+    alias: "updateAlertRule",
+    requestFormat: "json",
+    parameters: [
+      {
+        name: "body",
+        type: "Body",
+        schema: AlertRuleInput,
+      },
+      {
+        name: "ruleId",
+        type: "Path",
+        schema: z.string().uuid(),
+      },
+    ],
+    response: AlertRule,
+    errors: [
+      {
+        status: 400,
+        description: `Invalid input`,
+        schema: Error,
+      },
+      {
+        status: 401,
+        description: `Unauthorized`,
+        schema: Error,
+      },
+      {
+        status: 404,
+        description: `Alert rule not found`,
+        schema: Error,
+      },
+    ],
+  },
+  {
+    method: "delete",
+    path: "/alert-rules/:ruleId",
+    alias: "deleteAlertRule",
+    requestFormat: "json",
+    parameters: [
+      {
+        name: "ruleId",
+        type: "Path",
+        schema: z.string().uuid(),
+      },
+    ],
+    response: z.void(),
+    errors: [
+      {
+        status: 401,
+        description: `Unauthorized`,
+        schema: Error,
+      },
+      {
+        status: 404,
+        description: `Alert rule not found`,
+        schema: Error,
+      },
+    ],
+  },
+  {
+    method: "post",
+    path: "/invites",
+    alias: "createInvites",
+    requestFormat: "json",
+    parameters: [
+      {
+        name: "body",
+        type: "Body",
+        schema: InviteCreate,
+      },
+    ],
+    response: InviteResult,
+    errors: [
+      {
+        status: 400,
+        description: `Invalid input`,
+        schema: Error,
+      },
+      {
+        status: 401,
+        description: `Unauthorized`,
+        schema: Error,
+      },
+      {
+        status: 404,
+        description: `One of the orchards does not exist or is not owned by the caller`,
+        schema: Error,
+      },
+      {
+        status: 502,
+        description: `The account directory could not be reached`,
+        schema: Error,
+      },
+    ],
+  },
+  {
+    method: "get",
+    path: "/me/invites",
+    alias: "getMyInvites",
+    requestFormat: "json",
+    response: z.array(MyInvite),
+    errors: [
+      {
+        status: 401,
+        description: `Unauthorized`,
+        schema: Error,
+      },
+      {
+        status: 502,
+        description: `The account directory could not be reached`,
+        schema: Error,
+      },
+    ],
+  },
+  {
+    method: "post",
+    path: "/me/invites/accept",
+    alias: "acceptMyInvites",
+    requestFormat: "json",
+    parameters: [
+      {
+        name: "body",
+        type: "Body",
+        schema: InviteAnswer,
+      },
+    ],
+    response: z.void(),
+    errors: [
+      {
+        status: 400,
+        description: `Invalid input`,
+        schema: Error,
+      },
+      {
+        status: 401,
+        description: `Unauthorized`,
+        schema: Error,
+      },
+      {
+        status: 502,
+        description: `The account directory could not be reached`,
+        schema: Error,
+      },
+    ],
+  },
+  {
+    method: "post",
+    path: "/me/invites/decline",
+    alias: "declineMyInvites",
+    requestFormat: "json",
+    parameters: [
+      {
+        name: "body",
+        type: "Body",
+        schema: InviteAnswer,
+      },
+    ],
+    response: z.void(),
+    errors: [
+      {
+        status: 400,
+        description: `Invalid input`,
+        schema: Error,
+      },
+      {
+        status: 401,
+        description: `Unauthorized`,
+        schema: Error,
+      },
+      {
+        status: 502,
+        description: `The account directory could not be reached`,
+        schema: Error,
+      },
+    ],
+  },
+  {
+    method: "post",
+    path: "/me/notifications/test",
+    alias: "sendTestNotification",
+    requestFormat: "json",
+    parameters: [
+      {
+        name: "body",
+        type: "Body",
+        schema: TestNotification,
+      },
+    ],
+    response: z.void(),
+    errors: [
+      {
+        status: 400,
+        description: `The channel is not set up on this server`,
+        schema: Error,
+      },
+      {
+        status: 401,
+        description: `Unauthorized`,
+        schema: Error,
+      },
+      {
+        status: 502,
+        description: `The notification could not be delivered`,
+        schema: Error,
+      },
+    ],
+  },
   {
     method: "get",
     path: "/metrics",
@@ -156,6 +619,11 @@ const endpoints = makeApi([
         description: `Unauthorized`,
         schema: Error,
       },
+      {
+        status: 404,
+        description: `Station not found`,
+        schema: Error,
+      },
     ],
   },
   {
@@ -167,22 +635,24 @@ const endpoints = makeApi([
       {
         name: "body",
         type: "Body",
-        schema: z
-          .object({ name: z.string().min(2).max(32) })
-          .strict()
-          .passthrough(),
+        schema: OrchardCreate,
       },
     ],
     response: Orchard,
     errors: [
       {
         status: 400,
-        description: `Invalid input`,
+        description: `Invalid input, or the parcel does not exist or has no cultivated plot on it`,
         schema: Error,
       },
       {
         status: 401,
         description: `Unauthorized`,
+        schema: Error,
+      },
+      {
+        status: 503,
+        description: `The provincial geodata service could not be reached to look up the parcel`,
         schema: Error,
       },
     ],
@@ -236,11 +706,7 @@ const endpoints = makeApi([
       {
         name: "body",
         type: "Body",
-        schema: z
-          .object({ name: z.string().min(2).max(32) })
-          .partial()
-          .strict()
-          .passthrough(),
+        schema: OrchardUpdate,
       },
       {
         name: "orchardId",
@@ -252,7 +718,7 @@ const endpoints = makeApi([
     errors: [
       {
         status: 400,
-        description: `Invalid input`,
+        description: `Invalid input, or the parcel does not exist or has no cultivated plot on it`,
         schema: Error,
       },
       {
@@ -261,8 +727,18 @@ const endpoints = makeApi([
         schema: Error,
       },
       {
+        status: 403,
+        description: `The role of the caller on the orchard does not permit this`,
+        schema: Error,
+      },
+      {
         status: 404,
         description: `Orchard not found`,
+        schema: Error,
+      },
+      {
+        status: 503,
+        description: `The provincial geodata service could not be reached to look up the parcel`,
         schema: Error,
       },
     ],
@@ -287,8 +763,291 @@ const endpoints = makeApi([
         schema: Error,
       },
       {
+        status: 403,
+        description: `The role of the caller on the orchard does not permit this`,
+        schema: Error,
+      },
+      {
         status: 404,
         description: `Orchard not found`,
+        schema: Error,
+      },
+    ],
+  },
+  {
+    method: "get",
+    path: "/orchards/:orchardId/alert-rules",
+    alias: "getAlertRules",
+    requestFormat: "json",
+    parameters: [
+      {
+        name: "orchardId",
+        type: "Path",
+        schema: z.string().uuid(),
+      },
+    ],
+    response: z.array(AlertRule),
+    errors: [
+      {
+        status: 401,
+        description: `Unauthorized`,
+        schema: Error,
+      },
+      {
+        status: 404,
+        description: `Orchard not found`,
+        schema: Error,
+      },
+    ],
+  },
+  {
+    method: "post",
+    path: "/orchards/:orchardId/alert-rules",
+    alias: "createAlertRule",
+    requestFormat: "json",
+    parameters: [
+      {
+        name: "body",
+        type: "Body",
+        schema: AlertRuleInput,
+      },
+      {
+        name: "orchardId",
+        type: "Path",
+        schema: z.string().uuid(),
+      },
+    ],
+    response: AlertRule,
+    errors: [
+      {
+        status: 400,
+        description: `Invalid input`,
+        schema: Error,
+      },
+      {
+        status: 401,
+        description: `Unauthorized`,
+        schema: Error,
+      },
+      {
+        status: 404,
+        description: `Orchard not found`,
+        schema: Error,
+      },
+    ],
+  },
+  {
+    method: "get",
+    path: "/orchards/:orchardId/alerts",
+    alias: "getAlertEvents",
+    requestFormat: "json",
+    parameters: [
+      {
+        name: "orchardId",
+        type: "Path",
+        schema: z.string().uuid(),
+      },
+    ],
+    response: z.array(AlertEvent),
+    errors: [
+      {
+        status: 401,
+        description: `Unauthorized`,
+        schema: Error,
+      },
+      {
+        status: 404,
+        description: `Orchard not found`,
+        schema: Error,
+      },
+    ],
+  },
+  {
+    method: "delete",
+    path: "/orchards/:orchardId/invites/:inviteId",
+    alias: "revokeOrchardInvite",
+    requestFormat: "json",
+    parameters: [
+      {
+        name: "orchardId",
+        type: "Path",
+        schema: z.string().uuid(),
+      },
+      {
+        name: "inviteId",
+        type: "Path",
+        schema: z.string().uuid(),
+      },
+    ],
+    response: z.void(),
+    errors: [
+      {
+        status: 401,
+        description: `Unauthorized`,
+        schema: Error,
+      },
+      {
+        status: 403,
+        description: `Only the owner may revoke invites`,
+        schema: Error,
+      },
+      {
+        status: 404,
+        description: `Orchard or invite not found`,
+        schema: Error,
+      },
+    ],
+  },
+  {
+    method: "post",
+    path: "/orchards/:orchardId/leave",
+    alias: "leaveOrchard",
+    requestFormat: "json",
+    parameters: [
+      {
+        name: "orchardId",
+        type: "Path",
+        schema: z.string().uuid(),
+      },
+    ],
+    response: z.void(),
+    errors: [
+      {
+        status: 400,
+        description: `The owner cannot leave an orchard`,
+        schema: Error,
+      },
+      {
+        status: 401,
+        description: `Unauthorized`,
+        schema: Error,
+      },
+      {
+        status: 404,
+        description: `Orchard not found`,
+        schema: Error,
+      },
+    ],
+  },
+  {
+    method: "get",
+    path: "/orchards/:orchardId/members",
+    alias: "getOrchardPeople",
+    requestFormat: "json",
+    parameters: [
+      {
+        name: "orchardId",
+        type: "Path",
+        schema: z.string().uuid(),
+      },
+    ],
+    response: OrchardPeople,
+    errors: [
+      {
+        status: 401,
+        description: `Unauthorized`,
+        schema: Error,
+      },
+      {
+        status: 403,
+        description: `Only the owner may see who has access`,
+        schema: Error,
+      },
+      {
+        status: 404,
+        description: `Orchard not found`,
+        schema: Error,
+      },
+      {
+        status: 502,
+        description: `The account directory could not be reached`,
+        schema: Error,
+      },
+    ],
+  },
+  {
+    method: "put",
+    path: "/orchards/:orchardId/members/:userId",
+    alias: "updateOrchardMember",
+    requestFormat: "json",
+    parameters: [
+      {
+        name: "body",
+        type: "Body",
+        schema: OrchardMemberUpdate,
+      },
+      {
+        name: "orchardId",
+        type: "Path",
+        schema: z.string().uuid(),
+      },
+      {
+        name: "userId",
+        type: "Path",
+        schema: z.string(),
+      },
+    ],
+    response: z.void(),
+    errors: [
+      {
+        status: 400,
+        description: `Invalid role, or the member is the owner`,
+        schema: Error,
+      },
+      {
+        status: 401,
+        description: `Unauthorized`,
+        schema: Error,
+      },
+      {
+        status: 403,
+        description: `Only the owner may change roles`,
+        schema: Error,
+      },
+      {
+        status: 404,
+        description: `Orchard or member not found`,
+        schema: Error,
+      },
+    ],
+  },
+  {
+    method: "delete",
+    path: "/orchards/:orchardId/members/:userId",
+    alias: "removeOrchardMember",
+    requestFormat: "json",
+    parameters: [
+      {
+        name: "orchardId",
+        type: "Path",
+        schema: z.string().uuid(),
+      },
+      {
+        name: "userId",
+        type: "Path",
+        schema: z.string(),
+      },
+    ],
+    response: z.void(),
+    errors: [
+      {
+        status: 400,
+        description: `The owner cannot be removed`,
+        schema: Error,
+      },
+      {
+        status: 401,
+        description: `Unauthorized`,
+        schema: Error,
+      },
+      {
+        status: 403,
+        description: `Only the owner may remove members`,
+        schema: Error,
+      },
+      {
+        status: 404,
+        description: `Orchard or member not found`,
         schema: Error,
       },
     ],
@@ -310,6 +1069,11 @@ const endpoints = makeApi([
       {
         status: 401,
         description: `Unauthorized`,
+        schema: Error,
+      },
+      {
+        status: 404,
+        description: `Orchard not found`,
         schema: Error,
       },
     ],
@@ -336,6 +1100,16 @@ const endpoints = makeApi([
       {
         status: 401,
         description: `Unauthorized`,
+        schema: Error,
+      },
+      {
+        status: 403,
+        description: `The role of the caller on the orchard does not permit this`,
+        schema: Error,
+      },
+      {
+        status: 404,
+        description: `Orchard not found`,
         schema: Error,
       },
     ],
@@ -396,6 +1170,11 @@ const endpoints = makeApi([
         schema: Error,
       },
       {
+        status: 403,
+        description: `The role of the caller on the orchard does not permit this`,
+        schema: Error,
+      },
+      {
         status: 404,
         description: `Station not found`,
         schema: Error,
@@ -419,6 +1198,11 @@ const endpoints = makeApi([
       {
         status: 401,
         description: `Unauthorized`,
+        schema: Error,
+      },
+      {
+        status: 403,
+        description: `The role of the caller on the orchard does not permit this`,
         schema: Error,
       },
       {
@@ -459,6 +1243,11 @@ const endpoints = makeApi([
         schema: Error,
       },
       {
+        status: 403,
+        description: `The role of the caller on the orchard does not permit this`,
+        schema: Error,
+      },
+      {
         status: 404,
         description: `Station not found`,
         schema: Error,
@@ -482,6 +1271,11 @@ const endpoints = makeApi([
       {
         status: 401,
         description: `Unauthorized`,
+        schema: Error,
+      },
+      {
+        status: 403,
+        description: `The role of the caller on the orchard does not permit this`,
         schema: Error,
       },
       {

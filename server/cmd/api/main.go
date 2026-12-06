@@ -7,12 +7,16 @@ import (
 	"net/http"
 	"os/signal"
 	conf "server/config"
+	"server/internal/alerting"
 	"server/internal/chirpstack"
 	db "server/internal/db/sqlc"
+	"server/internal/mail"
 	"server/internal/migrate"
 	mqttSub "server/internal/mqtt"
 	"server/internal/reconciler"
 	"server/internal/server"
+	"server/internal/users"
+	"strconv"
 	"strings"
 	"syscall"
 	"time"
@@ -24,7 +28,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
-func gracefulShutdown(apiServer *http.Server, mqttSubscriber *mqttSub.Subscriber, stopReconciler context.CancelFunc, done chan bool) {
+func gracefulShutdown(apiServer *http.Server, mqttSubscriber *mqttSub.Subscriber, stopWorkers context.CancelFunc, done chan bool) {
 	// Create context that listens for the interrupt signal from the OS.
 	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
 	defer stop()
@@ -35,8 +39,8 @@ func gracefulShutdown(apiServer *http.Server, mqttSubscriber *mqttSub.Subscriber
 	log.Println("shutting down gracefully, press Ctrl+C again to force")
 	stop() // Allow Ctrl+C to force shutdown
 
-	// Stop background workers
-	stopReconciler()
+	// Stop background workers (reconciler, alerting)
+	stopWorkers()
 	if mqttSubscriber != nil {
 		mqttSubscriber.Stop()
 	}
@@ -116,6 +120,20 @@ func main() {
 		log.Fatalf("ChirpStack bootstrap failed: %v", err)
 	}
 
+	// Setup mail and alerting (evaluates rules on every uplink, delivers
+	// notifications). Without an SMTP relay nothing is sent: alerts and
+	// invitations then only show up in the app.
+
+	mailer := smtpMailer(env)
+	alertSenders := map[string]alerting.Sender{}
+	if mailer != nil {
+		alertSenders[alerting.ChannelEmail] = alerting.NewEmailSender(mailer, users.Clerk{})
+	}
+	alerts := alerting.New(pool, alerting.Config{
+		Senders:    alertSenders,
+		AppBaseURL: env.APP_BASE_URL,
+	})
+
 	// Setup MQTT Subscriber
 
 	var mqttSubscriber *mqttSub.Subscriber
@@ -124,7 +142,7 @@ func main() {
 			BrokerURL:     env.MQTT_BROKER_URL,
 			ClientID:      "advatens-server",
 			ApplicationID: chirpStackClient.ApplicationID(),
-		}, pool)
+		}, pool, alerts)
 		if err := mqttSubscriber.Start(); err != nil {
 			log.Printf("Warning: MQTT subscriber start failed: %v", err)
 		}
@@ -136,19 +154,31 @@ func main() {
 
 	rec := reconciler.New(db.New(pool), chirpStackClient, 30*time.Second)
 
-	reconcilerCtx, stopReconciler := context.WithCancel(ctx)
-	defer stopReconciler()
-	go rec.Run(reconcilerCtx)
-
-	serverImpl := server.NewServer(pool, rec)
-
 	if env.CLERK_SECRET_KEY == "" {
 		log.Fatal("CLERK_SECRET_KEY environment variable is required")
 	}
 
+	// Set before the workers start: alerting looks up email addresses
+	// through the Clerk API (users.Clerk).
 	clerk.SetKey(env.CLERK_SECRET_KEY)
 
-	strictHandler := server.NewStrictHandler(serverImpl, []server.StrictMiddlewareFunc{})
+	workerCtx, stopWorkers := context.WithCancel(ctx)
+	defer stopWorkers()
+	go rec.Run(workerCtx)
+	go alerts.Run(workerCtx)
+
+	serverCfg := server.Config{
+		Sync:       rec,
+		Alerts:     alerts,
+		Users:      users.Clerk{},
+		AppBaseURL: env.APP_BASE_URL,
+	}
+	if mailer != nil {
+		serverCfg.Mailer = mailer
+	}
+	serverImpl := server.NewServer(pool, serverCfg)
+
+	strictHandler := server.NewHandler(serverImpl)
 
 	r := gin.Default()
 
@@ -168,7 +198,7 @@ func main() {
 	done := make(chan bool, 1)
 
 	// Run graceful shutdown in a separate goroutine
-	go gracefulShutdown(httpServer, mqttSubscriber, stopReconciler, done)
+	go gracefulShutdown(httpServer, mqttSubscriber, stopWorkers, done)
 
 	// Start the server
 	log.Println("Starting server on :8888")
@@ -180,6 +210,34 @@ func main() {
 	// Wait for the graceful shutdown to complete
 	<-done
 	log.Println("Graceful shutdown complete.")
+}
+
+// smtpMailer builds the mailer for alert and invitation emails, or returns
+// nil when no SMTP relay is configured.
+func smtpMailer(env conf.EnvVars) *mail.SMTP {
+	if env.SMTP_HOST == "" || env.ALERT_EMAIL_FROM == "" {
+		log.Println("Warning: SMTP_HOST or ALERT_EMAIL_FROM not set, no emails will be sent")
+		return nil
+	}
+	port := 587
+	if env.SMTP_PORT != "" {
+		parsed, err := strconv.Atoi(env.SMTP_PORT)
+		if err != nil {
+			log.Fatalf("Invalid SMTP_PORT %q: %v", env.SMTP_PORT, err)
+		}
+		port = parsed
+	}
+	mailer, err := mail.NewSMTP(mail.SMTPConfig{
+		Host:     env.SMTP_HOST,
+		Port:     port,
+		Username: env.SMTP_USERNAME,
+		Password: env.SMTP_PASSWORD,
+		From:     env.ALERT_EMAIL_FROM,
+	})
+	if err != nil {
+		log.Fatalf("Invalid email configuration: %v", err)
+	}
+	return mailer
 }
 
 // corsOrigins parses the comma-separated CORS_ALLOWED_ORIGINS value, falling

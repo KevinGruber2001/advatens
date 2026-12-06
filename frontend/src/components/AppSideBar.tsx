@@ -1,3 +1,4 @@
+import { useState } from "react"
 import { Link, useLocation } from "react-router"
 import {
   Sidebar,
@@ -40,6 +41,7 @@ function StationBatteryIndicator({ stationId }: { stationId: string }) {
 function AppSideBar() {
   const { data, isLoading, isError } = useOrchards()
   const location = useLocation()
+  const [creatingOrchard, setCreatingOrchard] = useState(false)
 
   return (
     <Sidebar collapsible="icon">
@@ -121,7 +123,7 @@ function AppSideBar() {
       </SidebarContent>
 
       <SidebarFooter>
-        <Sheet>
+        <Sheet open={creatingOrchard} onOpenChange={setCreatingOrchard}>
           <SheetTrigger asChild>
             <Button variant="outline" className="w-full justify-start gap-2">
               <Plus className="size-4" />
@@ -129,7 +131,7 @@ function AppSideBar() {
             </Button>
           </SheetTrigger>
           <SheetContent>
-            <CreateOrchard />
+            <CreateOrchard onCreated={() => setCreatingOrchard(false)} />
           </SheetContent>
         </Sheet>
         <Sheet>

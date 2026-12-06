@@ -9,27 +9,68 @@ import (
 	"context"
 
 	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5/pgtype"
 )
 
 const createOrchard = `-- name: CreateOrchard :one
-INSERT INTO orchard (name, owner_id)
-VALUES ($1, $2)
-    RETURNING id, name, created_at, owner_id
+WITH new_orchard AS (
+    INSERT INTO orchard (name, parcel_municipality, parcel_number, plot_outline, plot_area)
+    VALUES ($1, $2, $3,
+            $4, $5)
+    RETURNING id, name, created_at, parcel_municipality, parcel_number, plot_outline, plot_area
+), new_owner AS (
+    INSERT INTO orchard_member (orchard_id, user_id, role)
+    SELECT id, $6::text, 'owner'::orchard_role FROM new_orchard
+), default_alerts AS (
+    -- Each member can change or delete their own copy of the defaults.
+    INSERT INTO alert_rule (orchard_id, user_id, name, kind, metric_type, comparison, threshold, offline_minutes)
+    SELECT o.id, $6::text, d.name, d.kind, d.metric_type, d.comparison, d.threshold, d.offline_minutes
+    FROM new_orchard o
+    CROSS JOIN default_alert_rule d
+)
+SELECT id, name, created_at, parcel_municipality, parcel_number, plot_outline, plot_area FROM new_orchard
 `
 
 type CreateOrchardParams struct {
-	Name    string `json:"name"`
-	OwnerID string `json:"owner_id"`
+	Name               string   `json:"name"`
+	ParcelMunicipality *int32   `json:"parcel_municipality"`
+	ParcelNumber       *string  `json:"parcel_number"`
+	PlotOutline        []byte   `json:"plot_outline"`
+	PlotArea           *float64 `json:"plot_area"`
+	UserID             string   `json:"user_id"`
 }
 
-func (q *Queries) CreateOrchard(ctx context.Context, arg CreateOrchardParams) (Orchard, error) {
-	row := q.db.QueryRow(ctx, createOrchard, arg.Name, arg.OwnerID)
-	var i Orchard
+type CreateOrchardRow struct {
+	ID                 uuid.UUID        `json:"id"`
+	Name               string           `json:"name"`
+	CreatedAt          pgtype.Timestamp `json:"created_at"`
+	ParcelMunicipality *int32           `json:"parcel_municipality"`
+	ParcelNumber       *string          `json:"parcel_number"`
+	PlotOutline        []byte           `json:"plot_outline"`
+	PlotArea           *float64         `json:"plot_area"`
+}
+
+// The orchard, its owner membership and the owner's default alerts are
+// written in one statement, so an orchard can never exist without an owner
+// or without alerts.
+func (q *Queries) CreateOrchard(ctx context.Context, arg CreateOrchardParams) (CreateOrchardRow, error) {
+	row := q.db.QueryRow(ctx, createOrchard,
+		arg.Name,
+		arg.ParcelMunicipality,
+		arg.ParcelNumber,
+		arg.PlotOutline,
+		arg.PlotArea,
+		arg.UserID,
+	)
+	var i CreateOrchardRow
 	err := row.Scan(
 		&i.ID,
 		&i.Name,
 		&i.CreatedAt,
-		&i.OwnerID,
+		&i.ParcelMunicipality,
+		&i.ParcelNumber,
+		&i.PlotOutline,
+		&i.PlotArea,
 	)
 	return i, err
 }
@@ -45,7 +86,7 @@ func (q *Queries) DeleteOrchard(ctx context.Context, id uuid.UUID) error {
 }
 
 const getOrchardById = `-- name: GetOrchardById :one
-SELECT id, name, created_at, owner_id FROM orchard
+SELECT id, name, created_at, parcel_municipality, parcel_number, plot_outline, plot_area FROM orchard
 WHERE id = $1
 `
 
@@ -56,31 +97,45 @@ func (q *Queries) GetOrchardById(ctx context.Context, id uuid.UUID) (Orchard, er
 		&i.ID,
 		&i.Name,
 		&i.CreatedAt,
-		&i.OwnerID,
+		&i.ParcelMunicipality,
+		&i.ParcelNumber,
+		&i.PlotOutline,
+		&i.PlotArea,
 	)
 	return i, err
 }
 
-const listOrchards = `-- name: ListOrchards :many
-SELECT id, name, created_at, owner_id FROM orchard
-         WHERE owner_id = $1
-ORDER BY created_at DESC
+const listOrchardsForUser = `-- name: ListOrchardsForUser :many
+SELECT o.id, o.name, o.created_at, o.parcel_municipality, o.parcel_number, o.plot_outline, o.plot_area, m.role
+FROM orchard o
+JOIN orchard_member m ON m.orchard_id = o.id
+WHERE m.user_id = $1
+ORDER BY o.created_at DESC
 `
 
-func (q *Queries) ListOrchards(ctx context.Context, ownerID string) ([]Orchard, error) {
-	rows, err := q.db.Query(ctx, listOrchards, ownerID)
+type ListOrchardsForUserRow struct {
+	Orchard Orchard     `json:"orchard"`
+	Role    OrchardRole `json:"role"`
+}
+
+func (q *Queries) ListOrchardsForUser(ctx context.Context, userID string) ([]ListOrchardsForUserRow, error) {
+	rows, err := q.db.Query(ctx, listOrchardsForUser, userID)
 	if err != nil {
 		return nil, err
 	}
 	defer rows.Close()
-	var items []Orchard
+	var items []ListOrchardsForUserRow
 	for rows.Next() {
-		var i Orchard
+		var i ListOrchardsForUserRow
 		if err := rows.Scan(
-			&i.ID,
-			&i.Name,
-			&i.CreatedAt,
-			&i.OwnerID,
+			&i.Orchard.ID,
+			&i.Orchard.Name,
+			&i.Orchard.CreatedAt,
+			&i.Orchard.ParcelMunicipality,
+			&i.Orchard.ParcelNumber,
+			&i.Orchard.PlotOutline,
+			&i.Orchard.PlotArea,
+			&i.Role,
 		); err != nil {
 			return nil, err
 		}
@@ -94,24 +149,44 @@ func (q *Queries) ListOrchards(ctx context.Context, ownerID string) ([]Orchard, 
 
 const updateOrchard = `-- name: UpdateOrchard :one
 UPDATE orchard
-SET name = coalesce($2, name)
+SET name = coalesce($2, name),
+    parcel_municipality = coalesce($3, parcel_municipality),
+    parcel_number = coalesce($4, parcel_number),
+    plot_outline = coalesce($5, plot_outline),
+    plot_area = CASE WHEN $5::jsonb IS NULL THEN plot_area ELSE $6 END
 WHERE id = $1
-    RETURNING id, name, created_at, owner_id
+    RETURNING id, name, created_at, parcel_municipality, parcel_number, plot_outline, plot_area
 `
 
 type UpdateOrchardParams struct {
-	ID   uuid.UUID `json:"id"`
-	Name *string   `json:"name"`
+	ID                 uuid.UUID `json:"id"`
+	Name               *string   `json:"name"`
+	ParcelMunicipality *int32    `json:"parcel_municipality"`
+	ParcelNumber       *string   `json:"parcel_number"`
+	PlotOutline        []byte    `json:"plot_outline"`
+	PlotArea           *float64  `json:"plot_area"`
 }
 
+// A parcel is only ever replaced as a whole, together with the plot found for it; the area
+// is not coalesced because the new plot may have none.
 func (q *Queries) UpdateOrchard(ctx context.Context, arg UpdateOrchardParams) (Orchard, error) {
-	row := q.db.QueryRow(ctx, updateOrchard, arg.ID, arg.Name)
+	row := q.db.QueryRow(ctx, updateOrchard,
+		arg.ID,
+		arg.Name,
+		arg.ParcelMunicipality,
+		arg.ParcelNumber,
+		arg.PlotOutline,
+		arg.PlotArea,
+	)
 	var i Orchard
 	err := row.Scan(
 		&i.ID,
 		&i.Name,
 		&i.CreatedAt,
-		&i.OwnerID,
+		&i.ParcelMunicipality,
+		&i.ParcelNumber,
+		&i.PlotOutline,
+		&i.PlotArea,
 	)
 	return i, err
 }

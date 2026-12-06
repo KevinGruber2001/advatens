@@ -13,8 +13,14 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 	"github.com/jackc/pgx/v5/pgxpool"
 
+	"server/internal/alerting"
 	db "server/internal/db/sqlc"
 )
+
+// Evaluator checks freshly ingested readings against alert rules.
+type Evaluator interface {
+	Evaluate(ctx context.Context, station db.Station, readings []alerting.Reading)
+}
 
 // metricSource locates a value in ChirpStack's decoded Cayenne LPP object,
 // which nests by sensor type then channel number, e.g.
@@ -86,12 +92,16 @@ type Subscriber struct {
 	client  mqtt.Client
 	queries *db.Queries
 	appID   string
+	alerts  Evaluator
 }
 
-func NewSubscriber(cfg Config, dbPool *pgxpool.Pool) *Subscriber {
+// NewSubscriber creates the uplink subscriber. alerts may be nil, in which
+// case readings are stored but not evaluated.
+func NewSubscriber(cfg Config, dbPool *pgxpool.Pool, alerts Evaluator) *Subscriber {
 	sub := &Subscriber{
 		queries: db.New(dbPool),
 		appID:   cfg.ApplicationID,
+		alerts:  alerts,
 	}
 
 	clientID := cfg.ClientID
@@ -182,4 +192,12 @@ func (s *Subscriber) handleMessage(_ mqtt.Client, msg mqtt.Message) {
 		}
 	})
 	slog.Debug("mqtt uplink ingested", "dev_eui", devEUI, "metrics", len(params))
+
+	if s.alerts != nil {
+		readings := make([]alerting.Reading, len(params))
+		for i, p := range params {
+			readings[i] = alerting.Reading{Metric: p.MetricType, Value: p.Value, Time: p.Time.Time}
+		}
+		s.alerts.Evaluate(ctx, station, readings)
+	}
 }

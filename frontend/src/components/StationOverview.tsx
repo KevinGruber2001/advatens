@@ -33,6 +33,7 @@ function StationHeaderActions({
   orchardId,
   station,
   nearby,
+  canSetLocation,
 }: {
   stationId: string
   stationName: string
@@ -40,6 +41,8 @@ function StationHeaderActions({
   // Undefined until the orchard list has loaded.
   station?: Station
   nearby: LatLng[]
+  // Same rule as the server: viewers may not move a station.
+  canSetLocation: boolean
 }) {
   const apiClient = useApiClient()
   const queryClient = useQueryClient()
@@ -56,23 +59,25 @@ function StationHeaderActions({
 
   return (
     <div className="ml-auto flex items-center gap-2">
-      <Sheet open={locationOpen} onOpenChange={setLocationOpen}>
-        <SheetTrigger asChild>
-          <Button variant="outline" size="sm" disabled={!station}>
-            <MapPin className="size-4" />
-            {station?.location ? "Location" : "Set location"}
-          </Button>
-        </SheetTrigger>
-        <SheetContent className="w-full sm:max-w-lg">
-          {station && (
-            <SetStationLocation
-              station={station}
-              nearby={nearby}
-              onDone={() => setLocationOpen(false)}
-            />
-          )}
-        </SheetContent>
-      </Sheet>
+      {canSetLocation && (
+        <Sheet open={locationOpen} onOpenChange={setLocationOpen}>
+          <SheetTrigger asChild>
+            <Button variant="outline" size="sm" disabled={!station}>
+              <MapPin className="size-4" />
+              {station?.location ? "Location" : "Set location"}
+            </Button>
+          </SheetTrigger>
+          <SheetContent className="w-full sm:max-w-lg">
+            {station && (
+              <SetStationLocation
+                station={station}
+                nearby={nearby}
+                onDone={() => setLocationOpen(false)}
+              />
+            )}
+          </SheetContent>
+        </Sheet>
+      )}
       <Sheet>
         <SheetTrigger asChild>
           <Button variant="outline" size="sm">
@@ -170,10 +175,9 @@ function StationOverview() {
 
   // Where the rest of the orchard stands, so the location picker can open
   // nearby for a station that isn't placed yet.
+  const orchard = orchards?.find((o) => o.id === station?.orchard_id)
   const nearby =
-    orchards
-      ?.find((o) => o.id === station?.orchard_id)
-      ?.stations?.flatMap((s) => (s.id !== stationId && s.location ? [s.location] : [])) ?? []
+    orchard?.stations?.flatMap((s) => (s.id !== stationId && s.location ? [s.location] : [])) ?? []
 
   return (
     <div className="space-y-6">
@@ -189,7 +193,7 @@ function StationOverview() {
           <p className="text-sm text-muted-foreground">
             Sensor metrics
             {station && (
-              <> · {station.location ? formatCoordinates(station.location) : "not on the map yet"}</>
+              <> · {station.location ? formatCoordinates(station.location) : "no location set"}</>
             )}
           </p>
         </div>
@@ -199,6 +203,7 @@ function StationOverview() {
           orchardId={station?.orchard_id}
           station={station}
           nearby={nearby}
+          canSetLocation={!!orchard && orchard.role !== "viewer"}
         />
       </div>
 

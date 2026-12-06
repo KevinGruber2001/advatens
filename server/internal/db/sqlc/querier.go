@@ -8,28 +8,100 @@ import (
 	"context"
 
 	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5/pgtype"
 )
 
 type Querier interface {
+	// Turns invites into memberships. The invite rows, the memberships and the
+	// new member's default alerts change in one statement, so someone can never
+	// end up a member without alerts or with a spent invite still listed.
+	// Returns the orchards joined.
+	AcceptInvites(ctx context.Context, arg AcceptInvitesParams) ([]uuid.UUID, error)
 	ClearStationLocation(ctx context.Context, id uuid.UUID) (int64, error)
-	CreateOrchard(ctx context.Context, arg CreateOrchardParams) (Orchard, error)
+	CreateAlertRule(ctx context.Context, arg CreateAlertRuleParams) (AlertRule, error)
+	// Invites one address to several orchards. Only orchards the inviter owns
+	// are taken. Orchards where the address already belongs to a member
+	// (member_user_ids: the accounts that have this address) are skipped, and an
+	// existing invite gets the new role. Returns the orchards invited to.
+	CreateInvites(ctx context.Context, arg CreateInvitesParams) ([]uuid.UUID, error)
+	// The orchard, its owner membership and the owner's default alerts are
+	// written in one statement, so an orchard can never exist without an owner
+	// or without alerts.
+	CreateOrchard(ctx context.Context, arg CreateOrchardParams) (CreateOrchardRow, error)
 	CreateStation(ctx context.Context, arg CreateStationParams) (Station, error)
+	DeclineInvites(ctx context.Context, arg DeclineInvitesParams) error
+	// Its incidents go with it (ON DELETE CASCADE).
+	DeleteAlertRule(ctx context.Context, id uuid.UUID) error
 	DeleteOrchard(ctx context.Context, id uuid.UUID) error
+	DeleteOrchardInvite(ctx context.Context, arg DeleteOrchardInviteParams) (int64, error)
+	// Removes a member, and with them their alert rules for the orchard. The
+	// owner cannot be removed; the orchard is deleted instead.
+	DeleteOrchardMember(ctx context.Context, arg DeleteOrchardMemberParams) (int64, error)
+	// An incident with everything needed to tell its owner about it.
+	GetAlertEventDetail(ctx context.Context, id uuid.UUID) (GetAlertEventDetailRow, error)
+	GetAlertRule(ctx context.Context, id uuid.UUID) (AlertRule, error)
+	// The caller's role on the orchard of an alert rule, if the rule is theirs.
+	// Someone else's rule returns no row, like a rule that does not exist.
+	GetAlertRuleRole(ctx context.Context, arg GetAlertRuleRoleParams) (OrchardRole, error)
 	GetMeasurementsHourly(ctx context.Context, arg GetMeasurementsHourlyParams) ([]GetMeasurementsHourlyRow, error)
 	GetOrchardById(ctx context.Context, id uuid.UUID) (Orchard, error)
+	GetOrchardRole(ctx context.Context, arg GetOrchardRoleParams) (OrchardRole, error)
 	GetStationByDeviceId(ctx context.Context, deviceID string) (Station, error)
 	GetStationById(ctx context.Context, id uuid.UUID) (Station, error)
+	// The caller's role on the orchard a station belongs to.
+	GetStationRole(ctx context.Context, arg GetStationRoleParams) (OrchardRole, error)
 	HardDeleteStation(ctx context.Context, id uuid.UUID) error
 	InsertMeasurements(ctx context.Context, arg []InsertMeasurementsParams) *InsertMeasurementsBatchResults
-	ListOrchards(ctx context.Context, ownerID string) ([]Orchard, error)
+	// A member's incidents in one orchard: open ones first, then newest first.
+	ListAlertEventsForUser(ctx context.Context, arg ListAlertEventsForUserParams) ([]ListAlertEventsForUserRow, error)
+	// ---------------------------------------------------------------------------
+	// Rules: one member's alerts for one orchard
+	// ---------------------------------------------------------------------------
+	ListAlertRulesForUser(ctx context.Context, arg ListAlertRulesForUserParams) ([]AlertRule, error)
+	// Every member's enabled threshold rules for an orchard: what a new reading
+	// from one of its stations is checked against.
+	ListEnabledThresholdRules(ctx context.Context, orchardID uuid.UUID) ([]AlertRule, error)
+	// The invites waiting for someone, found by their verified email addresses.
+	ListInvitesForEmails(ctx context.Context, arg ListInvitesForEmailsParams) ([]ListInvitesForEmailsRow, error)
+	// ---------------------------------------------------------------------------
+	// Incidents
+	// ---------------------------------------------------------------------------
+	ListOpenAlertEventsForStation(ctx context.Context, stationID uuid.UUID) ([]AlertEvent, error)
+	ListOrchardInvites(ctx context.Context, orchardID uuid.UUID) ([]OrchardInvite, error)
+	ListOrchardMembers(ctx context.Context, orchardID uuid.UUID) ([]ListOrchardMembersRow, error)
+	ListOrchardsForUser(ctx context.Context, userID string) ([]ListOrchardsForUserRow, error)
+	// The orchards among the given ones that the user owns.
+	ListOwnedOrchards(ctx context.Context, arg ListOwnedOrchardsParams) ([]ListOwnedOrchardsRow, error)
 	ListStationsByOrchard(ctx context.Context, orchardID uuid.UUID) ([]Station, error)
 	ListStationsByOrchards(ctx context.Context, orchardIds []uuid.UUID) ([]Station, error)
 	ListStationsForSync(ctx context.Context) ([]Station, error)
 	MarkStationDeletePending(ctx context.Context, id uuid.UUID) error
+	// DO NOTHING on the open-incident index makes a concurrent duplicate a no-op
+	// (pgx.ErrNoRows for the caller) instead of a second incident.
+	OpenAlertEvent(ctx context.Context, arg OpenAlertEventParams) (AlertEvent, error)
+	// Opens an incident for every enabled offline rule and station of its
+	// orchard that has been silent for longer than the rule allows. Stations
+	// that never reported are skipped: they are not deployed yet.
+	OpenOfflineAlertEvents(ctx context.Context, now pgtype.Timestamptz) ([]AlertEvent, error)
+	ResolveAlertEvent(ctx context.Context, arg ResolveAlertEventParams) (AlertEvent, error)
+	// Used when a rule is switched off: its open incidents end quietly.
+	ResolveAlertEventsForRule(ctx context.Context, ruleID uuid.UUID) error
+	// Closes offline incidents of stations that are reporting again.
+	ResolveOfflineAlertEvents(ctx context.Context, now pgtype.Timestamptz) ([]AlertEvent, error)
 	// Location is not ChirpStack state, so these leave sync_status untouched.
 	SetStationLocation(ctx context.Context, arg SetStationLocationParams) (Station, error)
 	SetStationSyncStatus(ctx context.Context, arg SetStationSyncStatusParams) error
+	// ---------------------------------------------------------------------------
+	// Stations
+	// ---------------------------------------------------------------------------
+	TouchStationLastSeen(ctx context.Context, arg TouchStationLastSeenParams) error
+	// Full replace of the editable fields; the kind of a rule never changes.
+	UpdateAlertRule(ctx context.Context, arg UpdateAlertRuleParams) (AlertRule, error)
+	// A parcel is only ever replaced as a whole, together with the plot found for it; the area
+	// is not coalesced because the new plot may have none.
 	UpdateOrchard(ctx context.Context, arg UpdateOrchardParams) (Orchard, error)
+	// The owner's role is fixed: an orchard has exactly one owner.
+	UpdateOrchardMemberRole(ctx context.Context, arg UpdateOrchardMemberRoleParams) (int64, error)
 	UpdateStation(ctx context.Context, arg UpdateStationParams) (Station, error)
 }
 
