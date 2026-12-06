@@ -50,16 +50,6 @@ export function imageUrl(layer: keyof typeof IMAGE_LAYERS, rect: Rect, width: nu
   return `${IMAGE_WMS}?${params}`
 }
 
-export function inside([x, y]: Point, ring: Point[]): boolean {
-  let hit = false
-  for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
-    const [xi, yi] = ring[i]
-    const [xj, yj] = ring[j]
-    if (yi > y !== yj > y && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) hit = !hit
-  }
-  return hit
-}
-
 /** How a farmer names a piece of land: cadastral municipality plus parcel number, e.g. Terlan 464/2. */
 export type ParcelRef = { municipality: number; number: string }
 
