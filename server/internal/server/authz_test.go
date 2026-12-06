@@ -114,7 +114,7 @@ const testUserHeader = "X-Test-User"
 // newTestRouter serves the real handlers behind the real access check; only
 // Clerk is replaced, by a header naming the caller.
 func newTestRouter(queries *fakeQueries) *gin.Engine {
-	return routerFor(Server{queries: queries, sync: noopNudger{}, alerts: fakeAlerts{}})
+	return routerFor(Server{queries: queries, sync: noopNudger{}, alerts: fakeAlerts{}, users: &fakeUsers{}})
 }
 
 func routerFor(s Server) *gin.Engine {
@@ -220,7 +220,7 @@ func TestListOrchardsIsScopedToCallerAndCarriesRole(t *testing.T) {
 	if err := json.Unmarshal(rec.Body.Bytes(), &got); err != nil {
 		t.Fatalf("decode: %v (body: %s)", err, rec.Body)
 	}
-	if len(got) != 1 || got[0].Role != Viewer {
+	if len(got) != 1 || got[0].Role != OrchardRoleViewer {
 		t.Errorf("viewer sees %+v, want the one orchard with role viewer", got)
 	}
 

@@ -172,3 +172,41 @@ export const mockAlertEvents: MockAlertEvent[] = [
     resolved_at: hoursAgo(27),
   },
 ]
+
+// --- People: who has access, and invitations ---
+
+type MockMember = { user_id: string; name?: string; email?: string; role: "viewer" | "manager" | "owner" }
+type MockOrchardInvite = { id: string; email: string; role: "viewer" | "manager"; created_at: string }
+type MockMyInvite = { orchard_id: string; orchard_name: string; role: "viewer" | "manager"; invited_by?: string }
+
+// The signed-in mock user, who owns the orchards above.
+export const mockMe: MockMember = { user_id: "user_mock", name: "Mock User", email: "you@example.com", role: "owner" }
+
+export const mockMembers: Record<string, MockMember[]> = {
+  [ORCHARD_IDS.alpine]: [
+    mockMe,
+    { user_id: "user_anna", name: "Anna Pichler", email: "anna@example.com", role: "manager" },
+  ],
+  [ORCHARD_IDS.valley]: [mockMe],
+}
+
+export const mockOrchardInvites: Record<string, MockOrchardInvite[]> = {
+  [ORCHARD_IDS.alpine]: [
+    {
+      id: "c0ffee00-0000-4000-a000-000000000001",
+      email: "ben@example.com",
+      role: "viewer",
+      created_at: new Date(Date.now() - 2 * 24 * 60 * 60 * 1000).toISOString(),
+    },
+  ],
+}
+
+// An invite waiting for the mock user, from someone else's orchard.
+export const mockMyInvites: MockMyInvite[] = [
+  {
+    orchard_id: "0b5e55ed-0000-4000-a000-000000000001",
+    orchard_name: "Hillside Orchard",
+    role: "viewer",
+    invited_by: "maria@example.com",
+  },
+]

@@ -13,6 +13,7 @@ require (
 	github.com/oapi-codegen/runtime v1.1.2
 	github.com/rubenv/sql-migrate v1.8.0
 	github.com/spf13/viper v1.21.0
+	github.com/wneessen/go-mail v0.7.2
 	golang.org/x/net v0.46.1-0.20251013234738-63d1a5100f82
 	google.golang.org/grpc v1.77.0
 )

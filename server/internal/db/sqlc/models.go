@@ -169,6 +169,15 @@ type AlertRule struct {
 	UpdatedAt      pgtype.Timestamptz `json:"updated_at"`
 }
 
+type DefaultAlertRule struct {
+	Name           string     `json:"name"`
+	Kind           string     `json:"kind"`
+	MetricType     MetricType `json:"metric_type"`
+	Comparison     string     `json:"comparison"`
+	Threshold      float64    `json:"threshold"`
+	OfflineMinutes *int32     `json:"offline_minutes"`
+}
+
 type Measurement struct {
 	Time       pgtype.Timestamptz `json:"time"`
 	StationID  uuid.UUID          `json:"station_id"`
@@ -194,6 +203,15 @@ type Orchard struct {
 	ParcelNumber       *string          `json:"parcel_number"`
 	PlotOutline        []byte           `json:"plot_outline"`
 	PlotArea           *float64         `json:"plot_area"`
+}
+
+type OrchardInvite struct {
+	ID        uuid.UUID          `json:"id"`
+	OrchardID uuid.UUID          `json:"orchard_id"`
+	Email     string             `json:"email"`
+	Role      OrchardRole        `json:"role"`
+	InvitedBy string             `json:"invited_by"`
+	CreatedAt pgtype.Timestamptz `json:"created_at"`
 }
 
 type OrchardMember struct {

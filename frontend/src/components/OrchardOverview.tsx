@@ -17,7 +17,7 @@ import {
   type ChartConfig,
 } from "./ui/chart"
 import { CartesianGrid, Line, LineChart, XAxis, YAxis } from "recharts"
-import { Pencil, Trash2, TreePine } from "lucide-react"
+import { LogOut, Pencil, Trash2, TreePine } from "lucide-react"
 import { Button } from "./ui/button"
 import { Sheet, SheetContent, SheetTrigger } from "./ui/sheet"
 import {
@@ -33,9 +33,59 @@ import {
 } from "./ui/alert-dialog"
 import RenameOrchard from "./RenameOrchard"
 import OrchardAlerts from "./OrchardAlerts"
+import OrchardPeople from "./OrchardPeople"
 import FieldTwin from "@/twin/FieldTwin"
 
-function OrchardHeaderActions({ orchardId, orchardName }: { orchardId: string; orchardName: string }) {
+/** Lets someone the orchard was shared with give up their access. */
+function LeaveOrchard({ orchardId, orchardName }: { orchardId: string; orchardName: string }) {
+  const apiClient = useApiClient()
+  const queryClient = useQueryClient()
+  const navigate = useNavigate()
+
+  const mutation = useMutation({
+    mutationFn: () => apiClient.leaveOrchard(undefined, { params: { orchardId } }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["orchard", "list"] })
+      navigate("/")
+    },
+  })
+
+  return (
+    <AlertDialog>
+      <AlertDialogTrigger asChild>
+        <Button variant="outline" size="sm">
+          <LogOut className="size-4" />
+          Leave
+        </Button>
+      </AlertDialogTrigger>
+      <AlertDialogContent>
+        <AlertDialogHeader>
+          <AlertDialogTitle>Leave "{orchardName}"?</AlertDialogTitle>
+          <AlertDialogDescription>
+            You lose access to this orchard and your alerts for it are deleted. Its owner can invite you again.
+          </AlertDialogDescription>
+        </AlertDialogHeader>
+        <AlertDialogFooter>
+          <AlertDialogCancel>Cancel</AlertDialogCancel>
+          <AlertDialogAction onClick={() => mutation.mutate()}>Leave</AlertDialogAction>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
+  )
+}
+
+function OrchardHeaderActions({
+  orchardId,
+  orchardName,
+  role,
+}: {
+  orchardId: string
+  orchardName: string
+  role: "viewer" | "manager" | "owner"
+}) {
+  // Same rules as the server: managers may rename, only the owner may delete.
+  const isOwner = role === "owner"
+  const canRename = role !== "viewer"
   const apiClient = useApiClient()
   const queryClient = useQueryClient()
   const navigate = useNavigate()
@@ -50,39 +100,44 @@ function OrchardHeaderActions({ orchardId, orchardName }: { orchardId: string; o
 
   return (
     <div className="ml-auto flex items-center gap-2">
-      <Sheet>
-        <SheetTrigger asChild>
-          <Button variant="outline" size="sm">
-            <Pencil className="size-4" />
-            Rename
-          </Button>
-        </SheetTrigger>
-        <SheetContent>
-          <RenameOrchard orchardId={orchardId} currentName={orchardName} />
-        </SheetContent>
-      </Sheet>
-      <AlertDialog>
-        <AlertDialogTrigger asChild>
-          <Button variant="outline" size="sm">
-            <Trash2 className="size-4" />
-            Delete
-          </Button>
-        </AlertDialogTrigger>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>Delete "{orchardName}"?</AlertDialogTitle>
-            <AlertDialogDescription>
-              This deletes the orchard and all of its stations. This can't be undone.
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>Cancel</AlertDialogCancel>
-            <AlertDialogAction onClick={() => mutation.mutate()}>
+      {!isOwner && <LeaveOrchard orchardId={orchardId} orchardName={orchardName} />}
+      {canRename && (
+        <Sheet>
+          <SheetTrigger asChild>
+            <Button variant="outline" size="sm">
+              <Pencil className="size-4" />
+              Rename
+            </Button>
+          </SheetTrigger>
+          <SheetContent>
+            <RenameOrchard orchardId={orchardId} currentName={orchardName} />
+          </SheetContent>
+        </Sheet>
+      )}
+      {isOwner && (
+        <AlertDialog>
+          <AlertDialogTrigger asChild>
+            <Button variant="outline" size="sm">
+              <Trash2 className="size-4" />
               Delete
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+            </Button>
+          </AlertDialogTrigger>
+          <AlertDialogContent>
+            <AlertDialogHeader>
+              <AlertDialogTitle>Delete "{orchardName}"?</AlertDialogTitle>
+              <AlertDialogDescription>
+                This deletes the orchard and all of its stations. This can't be undone.
+              </AlertDialogDescription>
+            </AlertDialogHeader>
+            <AlertDialogFooter>
+              <AlertDialogCancel>Cancel</AlertDialogCancel>
+              <AlertDialogAction onClick={() => mutation.mutate()}>
+                Delete
+              </AlertDialogAction>
+            </AlertDialogFooter>
+          </AlertDialogContent>
+        </AlertDialog>
+      )}
     </div>
   )
 }
@@ -252,7 +307,7 @@ function OrchardOverview() {
             {stations.length} station{stations.length !== 1 ? "s" : ""} — last 48 hours
           </p>
         </div>
-        <OrchardHeaderActions orchardId={orchard.id} orchardName={orchard.name} />
+        <OrchardHeaderActions orchardId={orchard.id} orchardName={orchard.name} role={orchard.role} />
       </div>
 
       <div className="space-y-4">
@@ -280,6 +335,8 @@ function OrchardOverview() {
       </div>
 
       <OrchardAlerts orchardId={orchard.id} />
+
+      {orchard.role === "owner" && <OrchardPeople orchardId={orchard.id} />}
     </div>
   )
 }
