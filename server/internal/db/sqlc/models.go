@@ -234,3 +234,8 @@ type Station struct {
 	Longitude         *float64           `json:"longitude"`
 	LocationAccuracyM *float64           `json:"location_accuracy_m"`
 }
+
+type UserLocale struct {
+	UserID string `json:"user_id"`
+	Locale string `json:"locale"`
+}

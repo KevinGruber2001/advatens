@@ -1,5 +1,7 @@
 import { useState, type FormEvent } from "react"
 import { useMutation, useQueryClient } from "@tanstack/react-query"
+import { t } from "@lingui/core/macro"
+import { Trans, useLingui } from "@lingui/react/macro"
 import { useApiClient } from "@/hooks/useApiClient"
 import { alertKeys } from "@/hooks/useAlerts"
 import { apiErrorMessage } from "@/lib/apiError"
@@ -46,21 +48,21 @@ function initialState(rule?: AlertRule): FormState {
 // Returns the request body, or a message saying what still needs fixing.
 function toInput(state: FormState, enabled: boolean): AlertRuleInput | string {
   const name = state.name.trim()
-  if (name.length < 2 || name.length > 64) return "Give the alert a name of 2 to 64 characters."
+  if (name.length < 2 || name.length > 64) return t`Give the alert a name of 2 to 64 characters.`
 
   const base = { name, enabled, channels: state.email ? (["email"] as const) : [] }
 
   if (state.kind === "offline") {
     const minutes = Number(state.offlineMinutes)
-    if (state.offlineMinutes.trim() === "" || !Number.isInteger(minutes)) return "Enter the minutes as a whole number."
+    if (state.offlineMinutes.trim() === "" || !Number.isInteger(minutes)) return t`Enter the minutes as a whole number.`
     if (minutes < MIN_OFFLINE_MINUTES || minutes > MAX_OFFLINE_MINUTES) {
-      return `Stations report every 15 minutes, so use at least ${MIN_OFFLINE_MINUTES} minutes (and at most 7 days).`
+      return t`Stations report every 15 minutes, so use at least ${MIN_OFFLINE_MINUTES} minutes (and at most 7 days).`
     }
     return { ...base, channels: [...base.channels], kind: "offline", offline_minutes: minutes }
   }
 
   const threshold = Number(state.threshold.replace(",", "."))
-  if (state.threshold.trim() === "" || !Number.isFinite(threshold)) return "Enter the value the alert should fire at."
+  if (state.threshold.trim() === "" || !Number.isFinite(threshold)) return t`Enter the value the alert should fire at.`
   return {
     ...base,
     channels: [...base.channels],
@@ -82,6 +84,7 @@ function AlertRuleForm({
 }) {
   const apiClient = useApiClient()
   const queryClient = useQueryClient()
+  const { i18n } = useLingui()
   const [state, setState] = useState<FormState>(() => initialState(rule))
   const [problem, setProblem] = useState<string>()
 
@@ -115,35 +118,43 @@ function AlertRuleForm({
   const metric = ALERT_METRICS[state.metric]
   const thresholdNumber = Number(state.threshold.replace(",", "."))
   const preview = toInput(state, true)
+  const unit = metric.unit
+  const condition = typeof preview === "string" ? "" : describeCondition(preview)
 
   return (
     <>
       <SheetHeader>
-        <SheetTitle>{rule ? "Edit alert" : "Add alert"}</SheetTitle>
-        <SheetDescription>Your own alert for this orchard. It watches every station in it.</SheetDescription>
+        <SheetTitle>{rule ? t`Edit alert` : t`Add alert`}</SheetTitle>
+        <SheetDescription>
+          <Trans>Your own alert for this orchard. It watches every station in it.</Trans>
+        </SheetDescription>
       </SheetHeader>
 
       <form className="flex flex-col gap-5 overflow-y-auto px-4 pb-6" onSubmit={onSubmit} noValidate>
         <div className="grid gap-2">
-          <Label htmlFor="alert-name">Name</Label>
+          <Label htmlFor="alert-name">
+            <Trans>Name</Trans>
+          </Label>
           <Input
             id="alert-name"
             value={state.name}
             onChange={(e) => set("name", e.target.value)}
-            placeholder="e.g. Act early on cold nights"
+            placeholder={t`e.g. Act early on cold nights`}
           />
         </div>
 
         {!rule && (
           <div className="grid gap-2">
-            <Label htmlFor="alert-kind">Alert me when</Label>
+            <Label htmlFor="alert-kind">
+              <Trans>Alert me when</Trans>
+            </Label>
             <NativeSelect
               id="alert-kind"
               value={state.kind}
               onChange={(e) => set("kind", e.target.value as FormState["kind"])}
             >
-              <option value="threshold">A reading crosses a value</option>
-              <option value="offline">A station stops reporting</option>
+              <option value="threshold">{t`A reading crosses a value`}</option>
+              <option value="offline">{t`A station stops reporting`}</option>
             </NativeSelect>
           </div>
         )}
@@ -151,7 +162,9 @@ function AlertRuleForm({
         {state.kind === "threshold" ? (
           <>
             <div className="grid gap-2">
-              <Label htmlFor="alert-metric">Reading</Label>
+              <Label htmlFor="alert-metric">
+                <Trans>Reading</Trans>
+              </Label>
               <NativeSelect
                 id="alert-metric"
                 value={state.metric}
@@ -159,7 +172,7 @@ function AlertRuleForm({
               >
                 {(Object.keys(ALERT_METRICS) as MetricType[]).map((key) => (
                   <option key={key} value={key}>
-                    {ALERT_METRICS[key].label}
+                    {i18n._(ALERT_METRICS[key].label)}
                   </option>
                 ))}
               </NativeSelect>
@@ -167,18 +180,20 @@ function AlertRuleForm({
 
             <div className="grid grid-cols-2 gap-3">
               <div className="grid gap-2">
-                <Label htmlFor="alert-comparison">Is</Label>
+                <Label htmlFor="alert-comparison">
+                  <Trans comment="Label of the below/above choice: the reading IS below a value">Is</Trans>
+                </Label>
                 <NativeSelect
                   id="alert-comparison"
                   value={state.comparison}
                   onChange={(e) => set("comparison", e.target.value as FormState["comparison"])}
                 >
-                  <option value="below">below</option>
-                  <option value="above">above</option>
+                  <option value="below">{t`below`}</option>
+                  <option value="above">{t`above`}</option>
                 </NativeSelect>
               </div>
               <div className="grid gap-2">
-                <Label htmlFor="alert-threshold">Value{metric.unit ? ` (${metric.unit})` : ""}</Label>
+                <Label htmlFor="alert-threshold">{unit ? t`Value (${unit})` : t`Value`}</Label>
                 <Input
                   id="alert-threshold"
                   type="number"
@@ -191,13 +206,15 @@ function AlertRuleForm({
             </div>
             {state.metric === "battery_level" && state.threshold.trim() !== "" && Number.isFinite(thresholdNumber) && (
               <p className="-mt-3 text-xs text-muted-foreground">
-                {thresholdNumber} V is {batteryHint(thresholdNumber)}.
+                {batteryHint(thresholdNumber)}
               </p>
             )}
           </>
         ) : (
           <div className="grid gap-2">
-            <Label htmlFor="alert-offline">No data for (minutes)</Label>
+            <Label htmlFor="alert-offline">
+              <Trans>No data for (minutes)</Trans>
+            </Label>
             <Input
               id="alert-offline"
               type="number"
@@ -208,23 +225,29 @@ function AlertRuleForm({
               value={state.offlineMinutes}
               onChange={(e) => set("offlineMinutes", e.target.value)}
             />
-            <p className="text-xs text-muted-foreground">Stations report every 15 minutes.</p>
+            <p className="text-xs text-muted-foreground">
+              <Trans>Stations report every 15 minutes.</Trans>
+            </p>
           </div>
         )}
 
         <div className="flex items-center gap-3">
           <Switch id="alert-email" checked={state.email} onCheckedChange={(checked) => set("email", checked)} />
           <div>
-            <Label htmlFor="alert-email">Send me an email</Label>
+            <Label htmlFor="alert-email">
+              <Trans>Send me an email</Trans>
+            </Label>
             <p className="text-xs text-muted-foreground">
-              {state.email ? "To the address of your account." : "Off: the alert only shows up here in the app."}
+              {state.email ? t`To the address of your account.` : t`Off: the alert only shows up here in the app.`}
             </p>
           </div>
         </div>
 
         {typeof preview !== "string" && (
           <p className="rounded-md border bg-muted/40 px-3 py-2 text-sm">
-            Alerts when: <span className="font-medium">{describeCondition(preview)}</span>
+            <Trans>
+              Alerts when: <span className="font-medium">{condition}</span>
+            </Trans>
           </p>
         )}
 
@@ -235,7 +258,7 @@ function AlertRuleForm({
         )}
 
         <Button type="submit" disabled={mutation.isPending}>
-          {mutation.isPending ? "Saving…" : rule ? "Save changes" : "Add alert"}
+          {mutation.isPending ? t`Saving…` : rule ? t`Save changes` : t`Add alert`}
         </Button>
       </form>
     </>

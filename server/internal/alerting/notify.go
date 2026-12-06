@@ -7,6 +7,8 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+
+	"server/internal/i18n"
 )
 
 const sendTimeout = 30 * time.Second
@@ -69,10 +71,21 @@ func (s *Service) SendTest(ctx context.Context, userID, channel string) error {
 	if !ok {
 		return ErrChannelUnavailable
 	}
+	locale, err := s.queries.FirstUserLocale(ctx, []string{userID})
+	if err != nil {
+		// The test still goes out, in English.
+		slog.Warn("alerting: reading the language of a user failed", "user_id", userID, "error", err)
+	}
 	sendCtx, cancel := context.WithTimeout(ctx, sendTimeout)
 	defer cancel()
-	return sender.Send(sendCtx, userID, Message{
-		Subject: "[AgriNode] Test notification",
-		Body:    "This is a test notification from AgriNode.\n\nIf you can read this, alerts sent to this channel will reach you.\n",
-	})
+	return sender.Send(sendCtx, userID, testMessage(locale))
+}
+
+func testMessage(locale string) Message {
+	p := i18n.Printer(locale)
+	return Message{
+		Subject: p.Sprintf("[AgriNode] Test notification"),
+		Body: p.Sprintf("This is a test notification from AgriNode.") + "\n\n" +
+			p.Sprintf("If you can read this, alerts sent to this channel will reach you.") + "\n",
+	}
 }

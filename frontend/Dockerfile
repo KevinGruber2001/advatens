@@ -1,5 +1,6 @@
 # Build stage
-FROM node:20-alpine AS builder
+# Lingui (translations) needs Node 22.19 or newer.
+FROM node:22-alpine AS builder
 
 WORKDIR /app
 

@@ -257,6 +257,30 @@ func TestThresholdLifecycle(t *testing.T) {
 	expect(t, "open incidents", f.openIncidents(), nil)
 }
 
+// Notifications are written in the language their reader uses the app in.
+func TestNotificationsFollowTheReadersLanguage(t *testing.T) {
+	f := newFixture(t)
+	if err := f.queries.SetUserLocale(f.ctx, db.SetUserLocaleParams{UserID: f.owner, Locale: "de"}); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _, _ = f.pool.Exec(f.ctx, `DELETE FROM user_locale WHERE user_id = $1`, f.owner) })
+
+	f.uplink(db.MetricTypeTemperature, -1, time.Now())
+	expect(t, "notifications at -1 °C", f.delivered(),
+		[]string{"[AgriNode] Frost an Station North", "[AgriNode] Low temperature an Station North"})
+
+	if err := f.svc.SendTest(f.ctx, f.owner, ChannelEmail); err != nil {
+		t.Fatal(err)
+	}
+	expect(t, "test notification", f.delivered(), []string{"[AgriNode] Testbenachrichtigung"})
+
+	// Someone who never opened the app in a language gets English.
+	if err := f.svc.SendTest(f.ctx, "user_test_"+uuid.NewString(), ChannelEmail); err != nil {
+		t.Fatal(err)
+	}
+	expect(t, "test notification without a language", f.delivered(), []string{"[AgriNode] Test notification"})
+}
+
 func TestEditedThresholdApplies(t *testing.T) {
 	f := newFixture(t)
 	now := time.Now()

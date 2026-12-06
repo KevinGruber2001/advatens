@@ -4,6 +4,10 @@ import { useForm } from "react-hook-form"
 import { useNavigate } from "react-router"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { useMutation, useQueryClient } from "@tanstack/react-query"
+import { t } from "@lingui/core/macro"
+import { Trans } from "@lingui/react/macro"
+import { useLocale } from "@/lib/i18n"
+import { says } from "@/lib/zod"
 import { apiErrorMessage } from "@/lib/apiError"
 import { useApiClient } from "../hooks/useApiClient"
 import {
@@ -24,13 +28,19 @@ import {
 } from "./ui/sheet"
 import { orchardName } from "@/lib/orchard"
 import { MUNICIPALITIES } from "@/twin/municipalities"
-import { PARCEL_NUMBER, findMunicipality, type ParcelRef } from "@/twin/southTyrol"
+import { PARCEL_NUMBER, findMunicipality, municipalityNames, type ParcelRef } from "@/twin/southTyrol"
 
 // The parcel is typed as a place name plus a number; the place becomes its code on submit.
 const formSchema = z.object({
   name: orchardName,
-  place: z.string().trim().min(1, "Pick a municipality from the list."),
-  number: z.string().trim().regex(PARCEL_NUMBER, "Parcel numbers look like 464 or 464/2."),
+  place: z
+    .string(says(() => t`Pick a municipality from the list.`))
+    .trim()
+    .min(1),
+  number: z
+    .string(says(() => t`Parcel numbers look like 464 or 464/2.`))
+    .trim()
+    .regex(PARCEL_NUMBER),
 })
 type FormData = z.infer<typeof formSchema>
 
@@ -39,6 +49,7 @@ function CreateOrchard({ onCreated }: { onCreated?: () => void }) {
   const queryClient = useQueryClient()
   const navigate = useNavigate()
   const listId = useId()
+  const locale = useLocale()
 
   const form = useForm<FormData>({
     resolver: zodResolver(formSchema),
@@ -62,7 +73,7 @@ function CreateOrchard({ onCreated }: { onCreated?: () => void }) {
   const onSubmit = ({ name, place, number }: FormData) => {
     const municipality = findMunicipality(place)
     if (!municipality) {
-      form.setError("place", { message: "Pick a municipality from the list." })
+      form.setError("place", { message: t`Pick a municipality from the list.` })
       return
     }
     mutation.mutate({ name, parcel: { municipality: municipality.code, number } })
@@ -71,7 +82,9 @@ function CreateOrchard({ onCreated }: { onCreated?: () => void }) {
   return (
     <>
       <SheetHeader>
-        <SheetTitle className="mb-4">Create a Orchard</SheetTitle>
+        <SheetTitle className="mb-4">
+          <Trans>Create an Orchard</Trans>
+        </SheetTitle>
         <SheetDescription asChild>
           <Form {...form}>
             <form className="space-y-8" onSubmit={form.handleSubmit(onSubmit)}>
@@ -80,11 +93,15 @@ function CreateOrchard({ onCreated }: { onCreated?: () => void }) {
                 name="name"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Name</FormLabel>
+                    <FormLabel>
+                      <Trans>Name</Trans>
+                    </FormLabel>
                     <FormControl>
                       <Input {...field} />
                     </FormControl>
-                    <FormDescription>The name of the orchard</FormDescription>
+                    <FormDescription>
+                      <Trans>The name of the orchard</Trans>
+                    </FormDescription>
                     <FormMessage />
                   </FormItem>
                 )}
@@ -96,9 +113,16 @@ function CreateOrchard({ onCreated }: { onCreated?: () => void }) {
                     name="place"
                     render={({ field }) => (
                       <FormItem className="flex-1">
-                        <FormLabel>Municipality</FormLabel>
+                        <FormLabel>
+                          <Trans>Municipality</Trans>
+                        </FormLabel>
                         <FormControl>
-                          <Input {...field} list={listId} placeholder="Terlan" autoComplete="off" />
+                          <Input
+                            {...field}
+                            list={listId}
+                            placeholder={t({ message: "Terlan", comment: "Example of a municipality name" })}
+                            autoComplete="off"
+                          />
                         </FormControl>
                         <FormMessage />
                       </FormItem>
@@ -109,7 +133,9 @@ function CreateOrchard({ onCreated }: { onCreated?: () => void }) {
                     name="number"
                     render={({ field }) => (
                       <FormItem className="w-28">
-                        <FormLabel>Parcel</FormLabel>
+                        <FormLabel>
+                          <Trans>Parcel</Trans>
+                        </FormLabel>
                         <FormControl>
                           <Input {...field} placeholder="464/2" autoComplete="off" />
                         </FormControl>
@@ -119,17 +145,18 @@ function CreateOrchard({ onCreated }: { onCreated?: () => void }) {
                   />
                 </div>
                 <datalist id={listId}>
-                  {MUNICIPALITIES.map((m) => (
-                    <option key={m.code} value={m.de} label={m.it} />
-                  ))}
+                  {MUNICIPALITIES.map((m) => {
+                    const { name, other } = municipalityNames(m, locale)
+                    return <option key={m.code} value={name} label={other} />
+                  })}
                 </datalist>
                 <p className="text-sm text-muted-foreground">
-                  One land-registry parcel of the orchard. Its outline and area are found from it.
+                  <Trans>One land-registry parcel of the orchard. Its outline and area are found from it.</Trans>
                 </p>
               </div>
               {mutation.isError && <p className="text-sm text-destructive">{apiErrorMessage(mutation.error)}</p>}
               <Button type="submit" disabled={mutation.isPending}>
-                {mutation.isPending ? "Finding the orchard…" : "Submit"}
+                {mutation.isPending ? t`Finding the orchard…` : t`Submit`}
               </Button>
             </form>
           </Form>

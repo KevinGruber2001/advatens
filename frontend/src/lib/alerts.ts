@@ -1,5 +1,7 @@
 import type z from "zod"
 import type { schemas } from "generated.api"
+import { i18n, type MessageDescriptor } from "@lingui/core"
+import { msg, plural, t } from "@lingui/core/macro"
 import { batteryVoltageToPercent } from "./battery"
 
 export type AlertRule = z.infer<typeof schemas.AlertRule>
@@ -13,36 +15,33 @@ export const MIN_OFFLINE_MINUTES = 30
 
 // Thresholds are stored in the unit the server stores the metric in, so the
 // battery is in volts here even though its chart shows percent.
-export const ALERT_METRICS: Record<MetricType, { label: string; unit: string; step: string }> = {
-  temperature: { label: "Temperature", unit: "°C", step: "0.5" },
-  soil_moisture: { label: "Soil moisture", unit: "%", step: "1" },
-  battery_level: { label: "Battery voltage", unit: "V", step: "0.05" },
-  humidity: { label: "Humidity", unit: "%", step: "1" },
-  ph: { label: "pH", unit: "", step: "0.1" },
+// Labels are translated where they are shown: i18n._(ALERT_METRICS[metric].label).
+export const ALERT_METRICS: Record<MetricType, { label: MessageDescriptor; unit: string; step: string }> = {
+  temperature: { label: msg`Temperature`, unit: "°C", step: "0.5" },
+  soil_moisture: { label: msg`Soil moisture`, unit: "%", step: "1" },
+  battery_level: { label: msg`Battery voltage`, unit: "V", step: "0.05" },
+  humidity: { label: msg`Humidity`, unit: "%", step: "1" },
+  ph: { label: msg`pH`, unit: "", step: "0.1" },
 }
 
-export const CHANNEL_LABELS: Record<NotificationChannel, string> = {
-  email: "Email",
+export const CHANNEL_LABELS: Record<NotificationChannel, MessageDescriptor> = {
+  email: msg`Email`,
 }
 
 export function formatMetricValue(metric: MetricType, value: number): string {
   const { unit } = ALERT_METRICS[metric]
   const digits = metric === "battery_level" ? 2 : 1
-  // parseFloat drops trailing zeros: 3.00 -> "3", 3.70 -> "3.7"
-  const text = String(parseFloat(value.toFixed(digits)))
+  // No minimum of decimals, so trailing zeros are dropped: 3.00 -> "3", 3.70 -> "3.7".
+  // `|| 0` turns a reading that rounds to -0 into plain zero.
+  const text = (Number(value.toFixed(digits)) || 0).toLocaleString(i18n.locale, { maximumFractionDigits: digits })
   return unit ? `${text} ${unit}` : text
 }
 
+/** "3.6 V is about 5 % charge." */
 export function batteryHint(volts: number): string {
-  return `about ${Math.round(batteryVoltageToPercent(volts))} % charge`
-}
-
-function formatMinutes(minutes: number): string {
-  if (minutes % 60 === 0) {
-    const hours = minutes / 60
-    return `${hours} hour${hours === 1 ? "" : "s"}`
-  }
-  return `${minutes} min`
+  const voltage = formatMetricValue("battery_level", volts)
+  const charge = Math.round(batteryVoltageToPercent(volts))
+  return t`${voltage} is about ${charge} % charge.`
 }
 
 type Condition = Pick<AlertRule, "kind" | "metric_type" | "comparison" | "threshold" | "offline_minutes">
@@ -50,12 +49,18 @@ type Condition = Pick<AlertRule, "kind" | "metric_type" | "comparison" | "thresh
 // One line that reads like the rule: "Temperature below 3 °C".
 export function describeCondition(rule: Condition): string {
   if (rule.kind === "offline") {
-    return rule.offline_minutes === undefined ? "" : `No data for ${formatMinutes(rule.offline_minutes)}`
+    const minutes = rule.offline_minutes
+    if (minutes === undefined) return ""
+    if (minutes % 60 !== 0) return t`No data for ${minutes} min`
+    const hours = minutes / 60
+    return plural(hours, { one: "No data for # hour", other: "No data for # hours" })
   }
   if (!rule.metric_type || !rule.comparison || rule.threshold === undefined) {
     return ""
   }
-  return `${ALERT_METRICS[rule.metric_type].label} ${rule.comparison} ${formatMetricValue(rule.metric_type, rule.threshold)}`
+  const label = i18n._(ALERT_METRICS[rule.metric_type].label)
+  const value = formatMetricValue(rule.metric_type, rule.threshold)
+  return rule.comparison === "below" ? t`${label} below ${value}` : t`${label} above ${value}`
 }
 
 // A rule as the body of an update: the API replaces a rule as a whole.

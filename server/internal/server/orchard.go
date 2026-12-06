@@ -54,14 +54,14 @@ func (s Server) locate(ctx context.Context, parcel *Parcel) (orchardLocation, er
 func locateFailure(err error, parcel *Parcel) Error {
 	switch {
 	case errors.Is(err, errInvalidParcel):
-		return errorResponse(http.StatusBadRequest, "Parcel numbers look like 464 or 464/2.")
+		return errorResponse(http.StatusBadRequest, ParcelNumberInvalid, "Parcel numbers look like 464 or 464/2.")
 	case errors.Is(err, geodata.ErrNoParcel):
-		return errorResponse(http.StatusBadRequest, fmt.Sprintf("No parcel %s in that municipality.", parcel.Number))
+		return errorResponse(http.StatusBadRequest, ParcelNotFound, fmt.Sprintf("No parcel %s in that municipality.", parcel.Number))
 	case errors.Is(err, geodata.ErrNoPlot):
-		return errorResponse(http.StatusBadRequest, "That parcel has no cultivated plot in the farm register.")
+		return errorResponse(http.StatusBadRequest, ParcelWithoutPlot, "That parcel has no cultivated plot in the farm register.")
 	}
 	log.Printf("Error looking up parcel %d %s: %v", parcel.Municipality, parcel.Number, err)
-	return errorResponse(http.StatusServiceUnavailable, "The provincial geodata service did not answer. Please try again.")
+	return errorResponse(http.StatusServiceUnavailable, GeodataUnavailable, "The provincial geodata service did not answer. Please try again.")
 }
 
 func (s Server) GetOrchards(ctx context.Context, request GetOrchardsRequestObject) (GetOrchardsResponseObject, error) {

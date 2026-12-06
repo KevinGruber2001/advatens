@@ -3,9 +3,10 @@
 // The orchard's outline itself comes from our own API, which looks it up when the parcel is set.
 //
 // The picture is drawn in Web Mercator metres (EPSG:3857).
+import { msg } from "@lingui/core/macro"
 import { MUNICIPALITIES, type Municipality } from "./municipalities"
 
-export const ATTRIBUTION = "© Autonome Provinz Bozen – Südtirol · Orthofoto 2023 · CC BY 4.0"
+export const ATTRIBUTION = msg`© Autonome Provinz Bozen – Südtirol · Orthofoto 2023 · CC BY 4.0`
 
 const IMAGE_WMS = "https://geoservices.buergernetz.bz.it/mapproxy/ows"
 
@@ -55,6 +56,14 @@ export type ParcelRef = { municipality: number; number: string }
 
 /** Land parcels are "123" or "123/4"; building parcels carry a leading dot. */
 export const PARCEL_NUMBER = /^\.?\d+(\/\d+)?$/
+
+/**
+ * A municipality's name in the app's language, and in the province's other
+ * one: Italian first in Italian, German first otherwise.
+ */
+export function municipalityNames(m: Municipality, locale: string): { name: string; other: string } {
+  return locale === "it" ? { name: m.it, other: m.de } : { name: m.de, other: m.it }
+}
 
 /** The municipality typed by its German or Italian name. */
 export function findMunicipality(name: string): Municipality | undefined {

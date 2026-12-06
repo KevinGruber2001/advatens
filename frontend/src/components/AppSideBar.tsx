@@ -17,9 +17,11 @@ import {
   SidebarSeparator,
 } from "./ui/sidebar"
 import { Leaf, Plus, Radio, TreePine } from "lucide-react"
+import { Trans, useLingui } from "@lingui/react/macro"
 import { useOrchards } from "@/hooks/useOrchards"
 import { useLatestBatteryPercent } from "@/hooks/useLatestBattery"
 import { getBatteryIcon, getBatteryTextColor } from "@/lib/battery"
+import { useFormat } from "@/lib/format"
 import { Sheet, SheetContent, SheetTrigger } from "./ui/sheet"
 import { Button } from "./ui/button"
 import CreateStation from "./CreateStation"
@@ -27,13 +29,16 @@ import CreateOrchard from "./CreateOrchard"
 
 function StationBatteryIndicator({ stationId }: { stationId: string }) {
   const { percent, isPending, isError } = useLatestBatteryPercent(stationId)
+  const { t } = useLingui()
+  const format = useFormat()
   if (isPending || isError || percent === undefined) return null
 
   const Icon = getBatteryIcon(percent)
+  const level = format.percent(percent)
   return (
     <Icon
       className={`size-3.5 shrink-0 ml-auto ${getBatteryTextColor(percent)}`}
-      aria-label={`Battery ${percent.toFixed(0)}%`}
+      aria-label={t`Battery ${level}`}
     />
   )
 }
@@ -56,7 +61,7 @@ function AppSideBar() {
                 <div className="grid flex-1 text-left text-sm leading-tight">
                   <span className="truncate font-semibold">AgriNode</span>
                   <span className="truncate text-xs text-muted-foreground">
-                    Orchard Monitoring
+                    <Trans>Orchard Monitoring</Trans>
                   </span>
                 </div>
               </Link>
@@ -69,7 +74,9 @@ function AppSideBar() {
 
       <SidebarContent>
         <SidebarGroup>
-          <SidebarGroupLabel>Orchards</SidebarGroupLabel>
+          <SidebarGroupLabel>
+            <Trans>Orchards</Trans>
+          </SidebarGroupLabel>
           <SidebarMenu>
             {isLoading && (
               <>
@@ -79,7 +86,7 @@ function AppSideBar() {
             )}
             {isError && (
               <div className="px-2 py-1.5 text-xs text-destructive">
-                Failed to load
+                <Trans>Failed to load</Trans>
               </div>
             )}
 
@@ -111,7 +118,7 @@ function AppSideBar() {
                     })}
                     {(!orchard.stations || orchard.stations.length === 0) && (
                       <li className="px-2 py-1 text-xs text-muted-foreground">
-                        No stations yet
+                        <Trans>No stations yet</Trans>
                       </li>
                     )}
                   </SidebarMenuSub>
@@ -127,7 +134,7 @@ function AppSideBar() {
           <SheetTrigger asChild>
             <Button variant="outline" className="w-full justify-start gap-2">
               <Plus className="size-4" />
-              Create Orchard
+              <Trans>Create Orchard</Trans>
             </Button>
           </SheetTrigger>
           <SheetContent>
@@ -138,7 +145,7 @@ function AppSideBar() {
           <SheetTrigger asChild>
             <Button variant="outline" className="w-full justify-start gap-2">
               <Plus className="size-4" />
-              Create Station
+              <Trans>Create Station</Trans>
             </Button>
           </SheetTrigger>
           <SheetContent>

@@ -231,25 +231,105 @@ func TestNormalizeEmail(t *testing.T) {
 }
 
 func TestInviteMessage(t *testing.T) {
-	one := inviteMessage("kevin@example.com", "anna@example.com", InvitableRoleViewer, 1, "https://app.example.com/")
+	one := inviteMessage("en", "kevin@example.com", "anna@example.com", InvitableRoleViewer, 1, "https://app.example.com/")
 	if one.Subject != "[AgriNode] You are invited to an orchard" {
 		t.Errorf("subject = %q", one.Subject)
 	}
-	for _, want := range []string{"kevin@example.com invited you to an orchard", "as viewer", "(anna@example.com):\nhttps://app.example.com\n"} {
+	for _, want := range []string{"kevin@example.com invited you to an orchard", "As viewer", "(anna@example.com):\nhttps://app.example.com\n"} {
 		if !strings.Contains(one.Body, want) {
 			t.Errorf("body misses %q:\n%s", want, one.Body)
 		}
 	}
 
-	// No inviter address and no app URL still make a sensible mail.
-	several := inviteMessage("", "anna@example.com", InvitableRoleManager, 3, "")
+	// No inviter address, no app URL and no known language still make a
+	// sensible mail.
+	several := inviteMessage("", "", "anna@example.com", InvitableRoleManager, 3, "")
 	if several.Subject != "[AgriNode] You are invited to 3 orchards" {
 		t.Errorf("subject = %q", several.Subject)
 	}
-	for _, want := range []string{"Someone invited you to 3 orchards", "as manager", "change the orchard", "(anna@example.com).\n"} {
+	for _, want := range []string{"Someone invited you to 3 orchards", "As manager", "change the orchard", "(anna@example.com).\n"} {
 		if !strings.Contains(several.Body, want) {
 			t.Errorf("body misses %q:\n%s", want, several.Body)
 		}
+	}
+}
+
+func TestInviteMessageIsTranslated(t *testing.T) {
+	german := inviteMessage("de", "kevin@example.com", "anna@example.com", InvitableRoleManager, 3, "https://app.example.com")
+	if german.Subject != "[AgriNode] Einladung zu 3 Obstanlagen" {
+		t.Errorf("subject = %q", german.Subject)
+	}
+	for _, want := range []string{
+		"kevin@example.com lädt zu 3 Obstanlagen auf AgriNode ein.",
+		"Rolle: Verwalter",
+		"Zum Annehmen mit dieser E-Mail-Adresse (anna@example.com) anmelden:\nhttps://app.example.com\n",
+		"Kommt diese E-Mail unerwartet, kann sie ignoriert werden.",
+	} {
+		if !strings.Contains(german.Body, want) {
+			t.Errorf("body misses %q:\n%s", want, german.Body)
+		}
+	}
+
+	italian := inviteMessage("it", "", "anna@example.com", InvitableRoleViewer, 1, "")
+	if italian.Subject != "[AgriNode] Invito a un frutteto" {
+		t.Errorf("subject = %q", italian.Subject)
+	}
+	for _, want := range []string{
+		"Qualcuno ti ha invitato a un frutteto su AgriNode.",
+		"Come osservatore puoi vedere le stazioni",
+		"Per accettare, accedi con questo indirizzo email (anna@example.com).\n",
+	} {
+		if !strings.Contains(italian.Body, want) {
+			t.Errorf("body misses %q:\n%s", want, italian.Body)
+		}
+	}
+}
+
+// The invitation is written in the language of the invited person when they
+// have an account that reported one, else in the inviter's, else in English.
+func TestInviteMailLanguage(t *testing.T) {
+	body := fmt.Sprintf(`{"email":"anna@example.com","role":"viewer","orchard_ids":[%q]}`, testOrchardID)
+	accounts := &fakeUsers{emails: map[string][]string{"owner": {"kevin@example.com"}, "anna": {"anna@example.com"}}}
+
+	for name, tt := range map[string]struct {
+		locales map[string]string
+		want    string
+	}{
+		"nobody told us":       {nil, "[AgriNode] You are invited to an orchard"},
+		"the inviter's":        {map[string]string{"owner": "de"}, "[AgriNode] Einladung zu einer Obstanlage"},
+		"the invited person's": {map[string]string{"owner": "de", "anna": "it"}, "[AgriNode] Invito a un frutteto"},
+	} {
+		queries := &fakeQueries{members: map[string]db.OrchardRole{"owner": db.OrchardRoleOwner}, locales: tt.locales}
+		mailer := &fakeMailer{}
+		rec := do(routerFor(Server{queries: queries, users: accounts, mailer: mailer}), "POST", "/invites", body, "owner")
+		if rec.Code != 200 || len(mailer.sent) != 1 {
+			t.Fatalf("%s: status = %d with %d mails (body: %s)", name, rec.Code, len(mailer.sent), rec.Body)
+		}
+		if got := mailer.sent[0].msg.Subject; got != tt.want {
+			t.Errorf("%s: subject = %q, want %q", name, got, tt.want)
+		}
+	}
+}
+
+func TestSetMyLocale(t *testing.T) {
+	queries := &fakeQueries{}
+	r := newTestRouter(queries)
+
+	if rec := do(r, "PUT", "/me/locale", `{"locale":"de"}`, "anna"); rec.Code != 204 {
+		t.Fatalf("status = %d, want 204 (body: %s)", rec.Code, rec.Body)
+	}
+	if queries.locales["anna"] != "de" {
+		t.Errorf("stored locales = %v, want anna in de", queries.locales)
+	}
+
+	if rec := do(r, "PUT", "/me/locale", `{"locale":"fr"}`, "anna"); rec.Code != 400 || !strings.Contains(rec.Body.String(), `"key":"invalid_request"`) {
+		t.Errorf("unknown language: status = %d body = %s, want 400 invalid_request", rec.Code, rec.Body)
+	}
+	if rec := do(r, "PUT", "/me/locale", `{"locale":"de"}`, ""); rec.Code != 401 {
+		t.Errorf("without a user: status = %d, want 401", rec.Code)
+	}
+	if queries.locales["anna"] != "de" || len(queries.locales) != 1 {
+		t.Errorf("stored locales = %v, want only anna in de", queries.locales)
 	}
 }
 

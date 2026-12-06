@@ -6,6 +6,10 @@ import { batteryVoltageToPercent } from "@/lib/battery"
 import { useOrchards } from "@/hooks/useOrchards"
 import { useApiClient } from "@/hooks/useApiClient"
 import { Radio, ChevronLeft, ChevronRight, MapPin, Pencil, Trash2 } from "lucide-react"
+import { i18n, type MessageDescriptor } from "@lingui/core"
+import { msg } from "@lingui/core/macro"
+import { Trans, useLingui } from "@lingui/react/macro"
+import { useFormat } from "@/lib/format"
 import { Button } from "./ui/button"
 import { Sheet, SheetContent, SheetTrigger } from "./ui/sheet"
 import {
@@ -48,6 +52,7 @@ function StationHeaderActions({
   const queryClient = useQueryClient()
   const navigate = useNavigate()
   const [locationOpen, setLocationOpen] = useState(false)
+  const { t } = useLingui()
 
   const mutation = useMutation({
     mutationFn: () => apiClient.deleteStation(undefined, { params: { stationId } }),
@@ -64,7 +69,7 @@ function StationHeaderActions({
           <SheetTrigger asChild>
             <Button variant="outline" size="sm" disabled={!station}>
               <MapPin className="size-4" />
-              {station?.location ? "Location" : "Set location"}
+              {station?.location ? t`Location` : t`Set location`}
             </Button>
           </SheetTrigger>
           <SheetContent className="w-full sm:max-w-lg">
@@ -82,7 +87,7 @@ function StationHeaderActions({
         <SheetTrigger asChild>
           <Button variant="outline" size="sm">
             <Pencil className="size-4" />
-            Rename
+            <Trans>Rename</Trans>
           </Button>
         </SheetTrigger>
         <SheetContent>
@@ -93,18 +98,24 @@ function StationHeaderActions({
         <AlertDialogTrigger asChild>
           <Button variant="outline" size="sm">
             <Trash2 className="size-4" />
-            Delete
+            <Trans>Delete</Trans>
           </Button>
         </AlertDialogTrigger>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Delete "{stationName}"?</AlertDialogTitle>
-            <AlertDialogDescription>This can't be undone.</AlertDialogDescription>
+            <AlertDialogTitle>
+              <Trans>Delete "{stationName}"?</Trans>
+            </AlertDialogTitle>
+            <AlertDialogDescription>
+              <Trans>This can't be undone.</Trans>
+            </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogCancel>
+              <Trans>Cancel</Trans>
+            </AlertDialogCancel>
             <AlertDialogAction onClick={() => mutation.mutate()}>
-              Delete
+              <Trans>Delete</Trans>
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
@@ -115,16 +126,18 @@ function StationHeaderActions({
 
 type RangeKey = "6h" | "24h" | "48h" | "7d"
 
-const RANGES: { key: RangeKey; label: string; hours: number }[] = [
-  { key: "6h", label: "6h", hours: 6 },
-  { key: "24h", label: "24h", hours: 24 },
-  { key: "48h", label: "48h", hours: 48 },
-  { key: "7d", label: "7d", hours: 168 },
+const RANGES: { key: RangeKey; label: MessageDescriptor; hours: number }[] = [
+  { key: "6h", label: msg`6h`, hours: 6 },
+  { key: "24h", label: msg`24h`, hours: 24 },
+  { key: "48h", label: msg`48h`, hours: 48 },
+  { key: "7d", label: msg`7d`, hours: 168 },
 ]
 
 function StationOverview() {
   const { stationId } = useParams<{ stationId: string }>()
   const { data: orchards } = useOrchards()
+  const { t } = useLingui()
+  const format = useFormat()
 
   const [rangeKey, setRangeKey] = useState<RangeKey>("48h")
   const [offset, setOffset] = useState(0) // offset in hours from "now" (0 = latest)
@@ -153,18 +166,13 @@ function StationOverview() {
     const end = new Date(Date.now() - offset * 60 * 60 * 1000)
     const start = new Date(end.getTime() - rangeHours * 60 * 60 * 1000)
 
-    const fmt = (d: Date) =>
-      d.toLocaleDateString([], { month: "short", day: "numeric" }) +
-      " " +
-      d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })
-
-    return `${fmt(start)} — ${fmt(end)}`
+    return `${format.dateTime(start)} — ${format.dateTime(end)}`
   }
 
   if (!stationId) {
     return (
       <div className="p-6 text-center text-muted-foreground">
-        Select a station to view metrics
+        <Trans>Select a station to view metrics</Trans>
       </div>
     )
   }
@@ -178,6 +186,8 @@ function StationOverview() {
   const orchard = orchards?.find((o) => o.id === station?.orchard_id)
   const nearby =
     orchard?.stations?.flatMap((s) => (s.id !== stationId && s.location ? [s.location] : [])) ?? []
+  const stationName = station?.name ?? t`Station`
+  const coordinates = station?.location ? formatCoordinates(station.location) : undefined
 
   return (
     <div className="space-y-6">
@@ -188,18 +198,19 @@ function StationOverview() {
         </div>
         <div className="min-w-0">
           <h1 className="text-xl font-semibold">
-            {station?.name ?? "Station"}
+            {stationName}
           </h1>
           <p className="text-sm text-muted-foreground">
-            Sensor metrics
-            {station && (
-              <> · {station.location ? formatCoordinates(station.location) : "no location set"}</>
-            )}
+            {!station
+              ? t`Sensor metrics`
+              : coordinates
+                ? t`Sensor metrics · ${coordinates}`
+                : t`Sensor metrics · no location set`}
           </p>
         </div>
         <StationHeaderActions
           stationId={stationId}
-          stationName={station?.name ?? "Station"}
+          stationName={stationName}
           orchardId={station?.orchard_id}
           station={station}
           nearby={nearby}
@@ -220,7 +231,7 @@ function StationOverview() {
                   : "text-muted-foreground hover:text-foreground"
               } ${r.key === "6h" ? "rounded-l-lg" : ""} ${r.key === "7d" ? "rounded-r-lg" : ""}`}
             >
-              {r.label}
+              {i18n._(r.label)}
             </button>
           ))}
         </div>
@@ -240,7 +251,7 @@ function StationOverview() {
           </Button>
           {offset > 0 && (
             <Button variant="ghost" size="sm" className="text-xs" onClick={() => setOffset(0)}>
-              Latest
+              <Trans>Latest</Trans>
             </Button>
           )}
         </div>

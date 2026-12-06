@@ -3,6 +3,9 @@ import { useMutation, useQueryClient } from "@tanstack/react-query"
 import type z from "zod"
 import type { schemas } from "generated.api"
 import { LocateFixed } from "lucide-react"
+import { t } from "@lingui/core/macro"
+import { Trans } from "@lingui/react/macro"
+import { useLocale } from "@/lib/i18n"
 import { useApiClient } from "@/hooks/useApiClient"
 import { apiErrorMessage } from "@/lib/apiError"
 import { formatCoordinates, type LatLng } from "@/lib/geo"
@@ -22,11 +25,11 @@ const POOR_ACCURACY_M = 15
 function geolocationErrorMessage(error: GeolocationPositionError): string {
   switch (error.code) {
     case error.PERMISSION_DENIED:
-      return "Location access was denied. Allow it in your browser settings, or place the pin on the map instead."
+      return t`Location access was denied. Allow it in your browser settings, or place the pin on the map instead.`
     case error.TIMEOUT:
-      return "Couldn't get a position fix in time. Try again with a clear view of the sky, or place the pin on the map."
+      return t`Couldn't get a position fix in time. Try again with a clear view of the sky, or place the pin on the map.`
     default:
-      return "Your position isn't available right now. Place the pin on the map instead."
+      return t`Your position isn't available right now. Place the pin on the map instead.`
   }
 }
 
@@ -42,6 +45,7 @@ function SetStationLocation({
 }) {
   const apiClient = useApiClient()
   const queryClient = useQueryClient()
+  useLocale()
 
   const [position, setPosition] = useState<StationLocation | null>(station.location ?? null)
   const [locating, setLocating] = useState(false)
@@ -66,7 +70,7 @@ function SetStationLocation({
   const useMyLocation = () => {
     setGeoError(null)
     if (!("geolocation" in navigator)) {
-      setGeoError("This browser can't share its position. Place the pin on the map instead.")
+      setGeoError(t`This browser can't share its position. Place the pin on the map instead.`)
       return
     }
     setLocating(true)
@@ -95,21 +99,27 @@ function SetStationLocation({
     position.latitude === saved.latitude &&
     position.longitude === saved.longitude
   const busy = saveMutation.isPending || removeMutation.isPending
+  const stationName = station.name
+  const accuracy = position?.accuracy_m === undefined ? undefined : Math.round(position.accuracy_m)
 
   return (
     <>
       <SheetHeader>
-        <SheetTitle>Station location</SheetTitle>
+        <SheetTitle>
+          <Trans>Station location</Trans>
+        </SheetTitle>
         <SheetDescription>
-          Stand next to “{station.name}” and use your phone's position, then drag the pin if it's
-          off. You can also click the map to place it by hand.
+          <Trans>
+            Stand next to “{stationName}” and use your phone's position, then drag the pin if it's off. You can also
+            click the map to place it by hand.
+          </Trans>
         </SheetDescription>
       </SheetHeader>
 
       <div className="flex min-h-0 flex-1 flex-col gap-4 px-4 pb-4">
         <Button variant="outline" onClick={useMyLocation} disabled={locating || busy}>
           <LocateFixed className="size-4" />
-          {locating ? "Getting position…" : "Use my location"}
+          {locating ? t`Getting position…` : t`Use my location`}
         </Button>
         {geoError && (
           <p role="alert" className="text-sm text-destructive">
@@ -133,15 +143,17 @@ function SetStationLocation({
             <>
               <p className="font-medium tabular-nums">{formatCoordinates(position)}</p>
               <p className="text-muted-foreground">
-                {position.accuracy_m === undefined
-                  ? "Pin placed by hand"
-                  : position.accuracy_m > POOR_ACCURACY_M
-                    ? `Accurate to about ${Math.round(position.accuracy_m)} m — check the pin against the imagery and drag it if needed`
-                    : `Accurate to about ${Math.round(position.accuracy_m)} m`}
+                {accuracy === undefined
+                  ? t`Pin placed by hand`
+                  : accuracy > POOR_ACCURACY_M
+                    ? t`Accurate to about ${accuracy} m — check the pin against the imagery and drag it if needed`
+                    : t`Accurate to about ${accuracy} m`}
               </p>
             </>
           ) : (
-            <p className="text-muted-foreground">No location set yet.</p>
+            <p className="text-muted-foreground">
+              <Trans>No location set yet.</Trans>
+            </p>
           )}
         </div>
 
@@ -156,11 +168,11 @@ function SetStationLocation({
             onClick={() => position && saveMutation.mutate(position)}
             disabled={!position || unchanged || busy}
           >
-            {saveMutation.isPending ? "Saving…" : "Save location"}
+            {saveMutation.isPending ? t`Saving…` : t`Save location`}
           </Button>
           {saved && (
             <Button variant="ghost" onClick={() => removeMutation.mutate()} disabled={busy}>
-              Remove location
+              <Trans>Remove location</Trans>
             </Button>
           )}
         </div>

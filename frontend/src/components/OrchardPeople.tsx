@@ -1,9 +1,11 @@
 import { useState } from "react"
 import { useMutation, useQueryClient } from "@tanstack/react-query"
 import { UserMinus, UserPlus, X } from "lucide-react"
+import { Select, Trans, useLingui } from "@lingui/react/macro"
 import { useApiClient } from "@/hooks/useApiClient"
 import { peopleKeys, useOrchardPeople } from "@/hooks/usePeople"
 import { apiErrorMessage } from "@/lib/apiError"
+import { useFormat } from "@/lib/format"
 import { ROLE_LABELS, type InvitableRole, type OrchardInvite, type OrchardMember } from "@/lib/people"
 import { Badge } from "./ui/badge"
 import { Button } from "./ui/button"
@@ -27,6 +29,7 @@ import InviteForm from "./InviteForm"
 function MemberRow({ orchardId, member }: { orchardId: string; member: OrchardMember }) {
   const apiClient = useApiClient()
   const queryClient = useQueryClient()
+  const { i18n, t } = useLingui()
   const refresh = () => queryClient.invalidateQueries({ queryKey: peopleKeys.orchard(orchardId) })
   const params = { orchardId, userId: member.user_id }
 
@@ -39,7 +42,7 @@ function MemberRow({ orchardId, member }: { orchardId: string; member: OrchardMe
     onSettled: refresh,
   })
 
-  const who = member.name ?? member.email ?? "Unknown user"
+  const who = member.name ?? member.email ?? t`Unknown user`
   const problem = changeRole.error ?? remove.error
 
   return (
@@ -55,36 +58,44 @@ function MemberRow({ orchardId, member }: { orchardId: string; member: OrchardMe
       </div>
 
       {member.role === "owner" ? (
-        <Badge variant="secondary">Owner</Badge>
+        <Badge variant="secondary">{i18n._(ROLE_LABELS.owner)}</Badge>
       ) : (
         <div className="ml-auto flex items-center gap-1">
           <NativeSelect
             className="w-28"
-            aria-label={`Role of ${who}`}
+            aria-label={t`Role of ${who}`}
             value={member.role}
             disabled={changeRole.isPending}
             onChange={(e) => changeRole.mutate(e.target.value as InvitableRole)}
           >
-            <option value="viewer">{ROLE_LABELS.viewer}</option>
-            <option value="manager">{ROLE_LABELS.manager}</option>
+            <option value="viewer">{i18n._(ROLE_LABELS.viewer)}</option>
+            <option value="manager">{i18n._(ROLE_LABELS.manager)}</option>
           </NativeSelect>
           <AlertDialog>
             <AlertDialogTrigger asChild>
-              <Button variant="ghost" size="icon-sm" aria-label={`Remove ${who}`} title="Remove">
+              <Button variant="ghost" size="icon-sm" aria-label={t`Remove ${who}`} title={t`Remove`}>
                 <UserMinus />
               </Button>
             </AlertDialogTrigger>
             <AlertDialogContent>
               <AlertDialogHeader>
-                <AlertDialogTitle>Remove {who}?</AlertDialogTitle>
+                <AlertDialogTitle>
+                  <Trans>Remove {who}?</Trans>
+                </AlertDialogTitle>
                 <AlertDialogDescription>
-                  They lose access to this orchard and their alerts for it are deleted. You can invite them again
-                  later.
+                  <Trans>
+                    They lose access to this orchard and their alerts for it are deleted. You can invite them again
+                    later.
+                  </Trans>
                 </AlertDialogDescription>
               </AlertDialogHeader>
               <AlertDialogFooter>
-                <AlertDialogCancel>Cancel</AlertDialogCancel>
-                <AlertDialogAction onClick={() => remove.mutate()}>Remove</AlertDialogAction>
+                <AlertDialogCancel>
+                  <Trans>Cancel</Trans>
+                </AlertDialogCancel>
+                <AlertDialogAction onClick={() => remove.mutate()}>
+                  <Trans>Remove</Trans>
+                </AlertDialogAction>
               </AlertDialogFooter>
             </AlertDialogContent>
           </AlertDialog>
@@ -97,6 +108,10 @@ function MemberRow({ orchardId, member }: { orchardId: string; member: OrchardMe
 function InviteRow({ orchardId, invite }: { orchardId: string; invite: OrchardInvite }) {
   const apiClient = useApiClient()
   const queryClient = useQueryClient()
+  const { t } = useLingui()
+  const format = useFormat()
+  const role = invite.role
+  const invitedOn = format.day(invite.created_at)
 
   const revoke = useMutation({
     mutationFn: () => apiClient.revokeOrchardInvite(undefined, { params: { orchardId, inviteId: invite.id } }),
@@ -108,11 +123,14 @@ function InviteRow({ orchardId, invite }: { orchardId: string; invite: OrchardIn
       <div className="min-w-0 flex-1 basis-48">
         <div className="flex flex-wrap items-center gap-1.5">
           <span className="truncate font-medium">{invite.email}</span>
-          <Badge variant="outline">Invited</Badge>
+          <Badge variant="outline">
+            <Trans>Invited</Trans>
+          </Badge>
         </div>
         <p className="text-sm text-muted-foreground">
-          Not accepted yet · as {ROLE_LABELS[invite.role].toLowerCase()} · invited{" "}
-          {new Date(invite.created_at).toLocaleDateString([], { month: "short", day: "numeric" })}
+          <Trans>
+            Not accepted yet · as <Select value={role} _manager="manager" other="viewer" /> · invited {invitedOn}
+          </Trans>
         </p>
       </div>
       <Button
@@ -121,10 +139,10 @@ function InviteRow({ orchardId, invite }: { orchardId: string; invite: OrchardIn
         className="ml-auto"
         disabled={revoke.isPending}
         onClick={() => revoke.mutate()}
-        title="Take this invite back"
+        title={t`Take this invite back`}
       >
         <X />
-        Revoke
+        <Trans>Revoke</Trans>
       </Button>
     </li>
   )
@@ -138,14 +156,20 @@ function OrchardPeople({ orchardId }: { orchardId: string }) {
   return (
     <Card>
       <CardHeader>
-        <CardTitle>People</CardTitle>
-        <CardDescription>Who has access to this orchard. Only you, the owner, can change this.</CardDescription>
+        <CardTitle>
+          <Trans>People</Trans>
+        </CardTitle>
+        <CardDescription>
+          <Trans>Who has access to this orchard. Only you, the owner, can change this.</Trans>
+        </CardDescription>
       </CardHeader>
       <CardContent>
         {isPending ? (
           <Skeleton className="h-10 w-full" />
         ) : isError ? (
-          <p className="text-sm text-destructive">The people with access could not be loaded.</p>
+          <p className="text-sm text-destructive">
+            <Trans>The people with access could not be loaded.</Trans>
+          </p>
         ) : (
           <ul className="divide-y">
             {people.members.map((member) => (
@@ -159,7 +183,7 @@ function OrchardPeople({ orchardId }: { orchardId: string }) {
 
         <Button size="sm" className="mt-4" onClick={() => setInviting(true)}>
           <UserPlus />
-          Invite someone
+          <Trans>Invite someone</Trans>
         </Button>
       </CardContent>
 

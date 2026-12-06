@@ -1,6 +1,7 @@
 import { UserButton } from "@clerk/clerk-react"
 import { MockUserButton } from "../mocks/MockClerkProvider"
 import { ModeToggle } from "./ModeToggle"
+import { LanguageSwitcher } from "./LanguageSwitcher"
 import { SidebarTrigger } from "./ui/sidebar"
 import { Separator } from "./ui/separator"
 
@@ -13,6 +14,7 @@ function AppNavBar() {
       <Separator orientation="vertical" className="mr-2 !h-4" />
       <div className="flex-1" />
       <div className="flex items-center gap-2">
+        <LanguageSwitcher />
         <ModeToggle />
         {IS_MOCK ? <MockUserButton /> : <UserButton />}
       </div>

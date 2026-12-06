@@ -2,8 +2,13 @@ import { useEffect, useId, useMemo, useRef, useState, type FormEvent } from "rea
 import { Link } from "react-router"
 import { useMutation, useQueries, useQueryClient } from "@tanstack/react-query"
 import { Droplets, LoaderCircle, MapPin, Thermometer } from "lucide-react"
+import { i18n, type MessageDescriptor } from "@lingui/core"
+import { msg, t } from "@lingui/core/macro"
+import { Trans } from "@lingui/react/macro"
 import { useApiClient } from "@/hooks/useApiClient"
 import { apiErrorMessage } from "@/lib/apiError"
+import { useFormat } from "@/lib/format"
+import { useLocale } from "@/lib/i18n"
 import { cn } from "@/lib/utils"
 import { MUNICIPALITIES } from "./municipalities"
 import {
@@ -11,6 +16,7 @@ import {
   PARCEL_NUMBER,
   findMunicipality,
   imageUrl,
+  municipalityNames,
   stretchAt,
   toMercator,
   type ParcelRef,
@@ -75,9 +81,9 @@ function locate(stations: Station[], rect: Rect, size: Size, insetLeft: number) 
   return { pins, missing }
 }
 
-const MISSING_LABEL: Record<Missing, string> = {
-  unplaced: "No location set",
-  outside: "Outside this plot",
+const MISSING_LABEL: Record<Missing, MessageDescriptor> = {
+  unplaced: msg`No location set`,
+  outside: msg`Outside this plot`,
 }
 
 /** Pixel size to request: the photo's full detail, at least the screen's, within the server's limit. */
@@ -149,7 +155,11 @@ function ParcelForm({
   onSubmit: (ref: ParcelRef) => void
 }) {
   const listId = useId()
-  const [place, setPlace] = useState(() => MUNICIPALITIES.find((m) => m.code === initial?.municipality)?.de ?? "")
+  const locale = useLocale()
+  const [place, setPlace] = useState(() => {
+    const municipality = MUNICIPALITIES.find((m) => m.code === initial?.municipality)
+    return municipality ? municipalityNames(municipality, locale).name : ""
+  })
   const [number, setNumber] = useState(initial?.number ?? "")
   const [problem, setProblem] = useState<string | null>(null)
 
@@ -157,8 +167,8 @@ function ParcelForm({
     event.preventDefault()
     const municipality = findMunicipality(place)
     const parcel = number.replace(/\s+/g, "")
-    if (!municipality) return setProblem("Pick a municipality from the list.")
-    if (!PARCEL_NUMBER.test(parcel)) return setProblem("Parcel numbers look like 464 or 464/2.")
+    if (!municipality) return setProblem(t`Pick a municipality from the list.`)
+    if (!PARCEL_NUMBER.test(parcel)) return setProblem(t`Parcel numbers look like 464 or 464/2.`)
     setProblem(null)
     onSubmit({ municipality: municipality.code, number: parcel })
   }
@@ -173,13 +183,14 @@ function ParcelForm({
           list={listId}
           value={place}
           onChange={(e) => setPlace(e.target.value)}
-          placeholder="Municipality"
-          aria-label="Cadastral municipality"
+          placeholder={t`Municipality`}
+          aria-label={t`Cadastral municipality`}
         />
         <datalist id={listId}>
-          {MUNICIPALITIES.map((m) => (
-            <option key={m.code} value={m.de} label={m.it} />
-          ))}
+          {MUNICIPALITIES.map((m) => {
+            const { name, other } = municipalityNames(m, locale)
+            return <option key={m.code} value={name} label={other} />
+          })}
         </datalist>
         <input
           className={cn(field, "w-24 shrink-0")}
@@ -187,7 +198,7 @@ function ParcelForm({
           onChange={(e) => setNumber(e.target.value)}
           placeholder="464/2"
           inputMode="numeric"
-          aria-label="Parcel number"
+          aria-label={t`Parcel number`}
         />
       </div>
       <button
@@ -196,7 +207,7 @@ function ParcelForm({
         className="flex h-9 w-full items-center justify-center gap-2 rounded-lg bg-white text-sm font-medium text-black transition-opacity disabled:opacity-60"
       >
         {busy && <LoaderCircle className="size-4 animate-spin" />}
-        Show orchard
+        <Trans>Show orchard</Trans>
       </button>
       {(problem ?? error) && <p className="text-xs text-[#ffb54a]">{problem ?? error}</p>}
     </form>
@@ -234,12 +245,13 @@ function Picture({
   const groundPerPixel = perPixel / stretchAt((rect.minY + rect.maxY) / 2)
   const bar = scaleBar(groundPerPixel)
   const glowId = useId()
+  const format = useFormat()
 
   return (
     <>
       <img
         src={photo}
-        alt="Aerial photo of the orchard"
+        alt={t`Aerial photo of the orchard`}
         onLoad={() => setShown(photo)}
         className={cn(
           "absolute inset-0 size-full object-cover transition-[opacity,transform] duration-1000 ease-out",
@@ -310,11 +322,11 @@ function Picture({
               <span className="flex items-center gap-2 rounded-full border border-white/15 bg-[#0a1017]/80 px-2.5 py-1 text-[11px] whitespace-nowrap text-white shadow-lg shadow-black/40 backdrop-blur-md">
                 <span className="font-medium">{station.name.replace(/ Sensor$/, "")}</span>
                 {reading.temperature !== undefined && (
-                  <span className="text-white/65 tabular-nums">{reading.temperature.toFixed(1)}°</span>
+                  <span className="text-white/65 tabular-nums">{format.number(reading.temperature, 1)}°</span>
                 )}
                 {reading.moisture !== undefined && (
                   <span className="tabular-nums" style={{ color }}>
-                    {reading.moisture.toFixed(0)}%
+                    {format.number(reading.moisture, 0)}%
                   </span>
                 )}
               </span>
@@ -338,7 +350,7 @@ function Picture({
           <span className="tabular-nums">{bar.metres} m</span>
           <span className="h-1 rounded-full border-x border-b border-white/60" style={{ width: bar.pixels }} />
         </div>
-        <span className="ml-auto text-right">{ATTRIBUTION}</span>
+        <span className="ml-auto text-right">{i18n._(ATTRIBUTION)}</span>
       </div>
     </>
   )
@@ -366,6 +378,8 @@ export default function FieldTwin({
   const queryClient = useQueryClient()
   const [editing, setEditing] = useState(false)
   const [box, size] = useSize()
+  const locale = useLocale()
+  const format = useFormat()
 
   const ring = useMemo(() => plot?.outline.map(toMercator), [plot])
   const readings = useLatestReadings(stations)
@@ -392,8 +406,9 @@ export default function FieldTwin({
     setEditing(!editing)
   }
 
-  const place = MUNICIPALITIES.find((m) => m.code === parcel?.municipality)?.de
-  const area = plot?.area ? `${(plot.area / 10000).toFixed(2)} ha` : "–"
+  const municipality = MUNICIPALITIES.find((m) => m.code === parcel?.municipality)
+  const place = municipality && municipalityNames(municipality, locale).name
+  const area = plot?.area ? `${format.number(plot.area / 10000, 2)} ha` : "–"
   const form = (
     <ParcelForm
       initial={parcel}
@@ -413,18 +428,22 @@ export default function FieldTwin({
             <div className={cn(glass, "w-full max-w-sm rounded-2xl p-5")}>
               <div className="flex items-center gap-2 text-sm font-semibold">
                 <MapPin className="size-4" style={{ color: ACCENT }} />
-                Show this orchard from above
+                <Trans>Show this orchard from above</Trans>
               </div>
               {canEdit ? (
                 <>
                   <p className="mt-1 mb-4 text-xs leading-relaxed text-white/55">
-                    Enter one land-registry parcel of the orchard. Its outline and area are found automatically.
+                    <Trans>
+                      Enter one land-registry parcel of the orchard. Its outline and area are found automatically.
+                    </Trans>
                   </p>
                   {form}
                 </>
               ) : (
                 <p className="mt-1 text-xs leading-relaxed text-white/55">
-                  No land-registry parcel has been set for this orchard yet. Its owner or a manager can set one.
+                  <Trans>
+                    No land-registry parcel has been set for this orchard yet. Its owner or a manager can set one.
+                  </Trans>
                 </p>
               )}
             </div>
@@ -435,17 +454,21 @@ export default function FieldTwin({
           <div className={cn(glass, "absolute top-4 left-4 w-[272px] rounded-2xl p-4")}>
             <div className="grid grid-cols-2 gap-2 text-xs">
               <div className="rounded-lg bg-white/5 px-3 py-2">
-                <div className="text-white/50">Area</div>
+                <div className="text-white/50">
+                  <Trans>Area</Trans>
+                </div>
                 <div className="text-sm font-medium tabular-nums">{area}</div>
               </div>
               <button
                 type="button"
                 onClick={toggleForm}
                 disabled={!canEdit}
-                title={canEdit ? "Change the parcel" : undefined}
+                title={canEdit ? t`Change the parcel` : undefined}
                 className="rounded-lg bg-white/5 px-3 py-2 text-left transition-colors enabled:hover:bg-white/10"
               >
-                <div className="text-white/50">Parcel</div>
+                <div className="text-white/50">
+                  <Trans>Parcel</Trans>
+                </div>
                 <div className="truncate text-sm font-medium tabular-nums">
                   {place ?? "…"} {parcel?.number}
                 </div>
@@ -466,16 +489,18 @@ export default function FieldTwin({
                     <span className="min-w-0 flex-1">
                       <span className="block truncate">{s.name}</span>
                       {missing[s.id] && (
-                        <span className="block truncate text-[10px] text-white/45">{MISSING_LABEL[missing[s.id]]}</span>
+                        <span className="block truncate text-[10px] text-white/45">
+                          {i18n._(MISSING_LABEL[missing[s.id]])}
+                        </span>
                       )}
                     </span>
                     <span className="flex items-center gap-1 text-white/65 tabular-nums">
                       <Thermometer className="size-3" />
-                      {r.temperature?.toFixed(1) ?? "–"}°
+                      {r.temperature === undefined ? "–" : format.number(r.temperature, 1)}°
                     </span>
                     <span className="flex w-11 items-center justify-end gap-1 tabular-nums">
                       <Droplets className="size-3 text-white/65" />
-                      {r.moisture?.toFixed(0) ?? "–"}%
+                      {r.moisture === undefined ? "–" : format.number(r.moisture, 0)}%
                     </span>
                   </Link>
                 )
@@ -483,13 +508,15 @@ export default function FieldTwin({
             </div>
 
             <div className={cn("mt-3 items-center gap-3 border-t border-white/10 pt-3 text-[10px] text-white/50", stations.length ? "flex" : "hidden")}>
-              <span>Soil moisture</span>
+              <span>
+                <Trans>Soil moisture</Trans>
+              </span>
               {[
-                ["#ffb54a", "dry"],
-                [ACCENT, "good"],
-                ["#5ac8ff", "wet"],
+                ["#ffb54a", t`dry`],
+                [ACCENT, t`good`],
+                ["#5ac8ff", t`wet`],
               ].map(([color, label]) => (
-                <span key={label} className="flex items-center gap-1">
+                <span key={color} className="flex items-center gap-1">
                   <span className="size-1.5 rounded-full" style={{ backgroundColor: color }} />
                   {label}
                 </span>
@@ -508,8 +535,8 @@ export default function FieldTwin({
               disabled={!canEdit}
               className="text-sm font-medium underline-offset-2 enabled:hover:underline"
             >
-              {place ?? "Parcel"} {parcel?.number}
-              {canEdit && <span className="font-normal text-white/60"> · change</span>}
+              {place ?? t`Parcel`} {parcel?.number}
+              {canEdit && <span className="font-normal text-white/60"> · {t`change`}</span>}
             </button>
             <div className="text-sm text-white/60 tabular-nums">{area}</div>
           </div>
@@ -521,7 +548,7 @@ export default function FieldTwin({
                 <li key={s.id}>
                   <Link to={`/station/${s.id}`} className="flex items-baseline justify-between gap-3 hover:underline">
                     <span className="min-w-0 truncate">{s.name}</span>
-                    <span className="shrink-0 text-white/50">{MISSING_LABEL[missing[s.id]]}</span>
+                    <span className="shrink-0 text-white/50">{i18n._(MISSING_LABEL[missing[s.id]])}</span>
                   </Link>
                 </li>
               ))}

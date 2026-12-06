@@ -12,6 +12,23 @@ RAK4631 firmware (`station/`), self-hosted via docker-compose with ChirpStack/Ti
 - Never hand-edit `server/internal/server/api.gen.go`, `server/internal/db/sqlc/*.go`,
   or `frontend/generated.api.ts` — they're generated, edits will be silently overwritten.
 
+## Translations (frontend)
+- UI text is written in English in the code with Lingui macros (`<Trans>`, `t`, `<Plural>` from
+  `@lingui/react/macro`) — no hardcoded user-facing strings, no sentences glued from fragments.
+- After adding or changing UI text: `cd frontend && npm run extract`, then fill in the new
+  `msgstr` entries in `src/locales/de.po` and `it.po`. `en.po` is generated; don't edit it.
+- Format dates and numbers with `useFormat()` (`src/lib/format.ts`), not `toLocaleString([])` or `toFixed`.
+- Text in module-level constants is a `msg` descriptor, rendered with `i18n._(descriptor)`. A component
+  whose text comes only from such helpers (not `<Trans>`, the `t` of `useLingui()` or `useFormat()`)
+  calls `useLocale()` (`src/lib/i18n.ts`) so it re-renders when the language changes.
+- API errors are translated by key, not by message: a new kind of error gets a value in `ErrorKey`
+  in `openapi.yml` (regenerate both sides), is passed to `errorResponse` in the Go handler, and gets
+  its text in `frontend/src/lib/apiError.ts`. The English `message` is for logs and API clients.
+- Emails are written by the server, in the language the app last reported for the reader
+  (`user_locale` table, `PUT /me/locale`). Their text is English in the code, as whole sentences
+  passed to `i18n.Printer(locale).Sprintf`; add the German and Italian for a new or changed
+  sentence in `server/internal/i18n/translations.go`, using the vocabulary of the frontend catalogs.
+
 ## Build & verify before opening a PR
 - Go: `cd server && go build ./... && go vet ./... && go test ./...`
 - Frontend: `cd frontend && npx tsc -b && npm run lint`

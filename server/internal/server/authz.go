@@ -122,6 +122,7 @@ var policies = map[string]policy{
 	"LeaveOrchard": {orchardResource, db.OrchardRoleViewer, func(r any) uuid.UUID {
 		return r.(LeaveOrchardRequestObject).OrchardId
 	}},
+	"SetMyLocale":      {kind: callerScoped},
 	"GetMyInvites":     {kind: callerScoped},
 	"AcceptMyInvites":  {kind: callerScoped},
 	"DeclineMyInvites": {kind: callerScoped},
@@ -137,18 +138,18 @@ func (s Server) authorize(next StrictHandlerFunc, operationID string) StrictHand
 	p, known := policies[operationID]
 
 	return func(c *gin.Context, request any) (any, error) {
-		deny := func(status int, message string) (any, error) {
-			c.AbortWithStatusJSON(status, errorResponse(status, message))
+		deny := func(status int, key ErrorKey, message string) (any, error) {
+			c.AbortWithStatusJSON(status, errorResponse(status, key, message))
 			return nil, nil
 		}
 
 		userID, ok := userIDFromContext(c)
 		if !ok {
-			return deny(http.StatusUnauthorized, "unauthorized")
+			return deny(http.StatusUnauthorized, Unauthorized, "unauthorized")
 		}
 		if !known {
 			log.Printf("authz: no access policy for operation %s, rejecting", operationID)
-			return deny(http.StatusForbidden, "forbidden")
+			return deny(http.StatusForbidden, Forbidden, "forbidden")
 		}
 		if p.kind == callerScoped {
 			return next(c, request)
@@ -177,13 +178,13 @@ func (s Server) authorize(next StrictHandlerFunc, operationID string) StrictHand
 		// IDs of other people's orchards, stations and alert rules can't
 		// be probed.
 		if errors.Is(err, pgx.ErrNoRows) {
-			return deny(http.StatusNotFound, "not found")
+			return deny(http.StatusNotFound, NotFound, "not found")
 		}
 		if err != nil {
 			return nil, err
 		}
 		if roleRank[role] < roleRank[p.minRole] {
-			return deny(http.StatusForbidden, "your role on this orchard does not permit this")
+			return deny(http.StatusForbidden, Forbidden, "your role on this orchard does not permit this")
 		}
 
 		c.Set(orchardRoleKey, role)

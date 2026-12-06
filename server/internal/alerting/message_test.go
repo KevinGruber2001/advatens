@@ -102,4 +102,106 @@ func TestRender(t *testing.T) {
 			t.Errorf("resolved offline body:\n%s", msg.Body)
 		}
 	})
+
+	t.Run("in the language of the rule's owner", func(t *testing.T) {
+		offlineFor := int32(90)
+		offline := db.GetAlertEventDetailRow{
+			RuleName:       "Station offline",
+			Kind:           KindOffline,
+			OfflineMinutes: &offlineFor,
+			OrchardName:    "Alpine Orchard",
+			StationName:    "North Slope",
+		}
+		reading := &Reading{Metric: db.MetricTypeTemperature, Value: -0.44, Time: at}
+
+		for locale, want := range map[string]struct {
+			subject string
+			body    []string
+			offline string
+		}{
+			"de": {
+				"[AgriNode] Frost an Station North Slope",
+				[]string{
+					"Der Alarm „Frost“ ist an der Station North Slope (Alpine Orchard) aktiv.",
+					"Temperatur: -0,4 °C, unter dem Grenzwert von 0 °C.",
+					"Gemessen am 2026-12-05 04:15 UTC.",
+					"Station: https://agrinode.it/station/" + stationID.String(),
+					"Diesen Alarm oder seine Zustellung ändern: https://agrinode.it/orchard/" + orchardID.String(),
+				},
+				"Von dieser Station sind seit 90 Minuten keine Daten angekommen.",
+			},
+			"it": {
+				"[AgriNode] Frost alla stazione North Slope",
+				[]string{
+					"L'avviso «Frost» è attivo alla stazione North Slope (Alpine Orchard).",
+					"Temperatura: -0,4 °C, sotto la soglia di 0 °C.",
+					"Misurato il 2026-12-05 04:15 UTC.",
+					"Stazione: https://agrinode.it/station/" + stationID.String(),
+				},
+				"Da 90 minuti non arrivano dati da questa stazione.",
+			},
+			// A language the mails are not written in falls back to English.
+			"fr": {
+				"[AgriNode] Frost at North Slope",
+				[]string{"Temperature is -0.4 °C, below the alert threshold of 0 °C."},
+				"No data has been received from this station for 90 minutes.",
+			},
+		} {
+			d := frost
+			d.Locale = locale
+			msg := render(d, reading, "https://agrinode.it")
+			if msg.Subject != want.subject {
+				t.Errorf("%s: subject = %q, want %q", locale, msg.Subject, want.subject)
+			}
+			for _, line := range want.body {
+				if !strings.Contains(msg.Body, line) {
+					t.Errorf("%s: body misses %q:\n%s", locale, line, msg.Body)
+				}
+			}
+
+			offline.Locale = locale
+			if msg := render(offline, nil, ""); !strings.Contains(msg.Body, want.offline) {
+				t.Errorf("%s: offline body misses %q:\n%s", locale, want.offline, msg.Body)
+			}
+		}
+	})
+
+	t.Run("resolved, in German", func(t *testing.T) {
+		above, limit := ComparisonAbove, 30.0
+		d := frost
+		d.Locale = "de"
+		d.RuleName = "Hitze"
+		d.Comparison = &above
+		d.Threshold = &limit
+		d.ResolvedAt = ts(at.Add(time.Hour))
+		msg := render(d, &Reading{Metric: db.MetricTypeTemperature, Value: 28.96, Time: at.Add(time.Hour)}, "")
+		if msg.Subject != "[AgriNode] Behoben: Hitze an Station North Slope" {
+			t.Errorf("subject = %q", msg.Subject)
+		}
+		for _, want := range []string{
+			"Der Alarm „Hitze“ an der Station North Slope (Alpine Orchard) ist behoben.",
+			"Temperatur: wieder 29,0 °C (Grenzwert: über 30 °C).",
+		} {
+			if !strings.Contains(msg.Body, want) {
+				t.Errorf("body misses %q:\n%s", want, msg.Body)
+			}
+		}
+	})
+}
+
+func TestTestMessage(t *testing.T) {
+	for locale, want := range map[string]string{
+		"":   "[AgriNode] Test notification",
+		"en": "[AgriNode] Test notification",
+		"de": "[AgriNode] Testbenachrichtigung",
+		"it": "[AgriNode] Notifica di prova",
+	} {
+		msg := testMessage(locale)
+		if msg.Subject != want {
+			t.Errorf("%q: subject = %q, want %q", locale, msg.Subject, want)
+		}
+		if !strings.HasSuffix(msg.Body, ".\n") || strings.Count(msg.Body, "\n\n") != 1 {
+			t.Errorf("%q: body is not two paragraphs:\n%s", locale, msg.Body)
+		}
+	}
 }

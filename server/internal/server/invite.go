@@ -2,7 +2,6 @@ package server
 
 import (
 	"context"
-	"fmt"
 	"log"
 	netmail "net/mail"
 	"strings"
@@ -11,6 +10,7 @@ import (
 	"github.com/google/uuid"
 
 	db "server/internal/db/sqlc"
+	"server/internal/i18n"
 	"server/internal/mail"
 )
 
@@ -56,20 +56,20 @@ func orchardIDs(ids []uuid.UUID) ([]uuid.UUID, bool) {
 func (s Server) CreateInvites(ctx context.Context, request CreateInvitesRequestObject) (CreateInvitesResponseObject, error) {
 	userID, ok := userIDFromContext(ctx)
 	if !ok {
-		return CreateInvites401JSONResponse(errorResponse(401, "unauthorized")), nil
+		return CreateInvites401JSONResponse(errorResponse(401, Unauthorized, "unauthorized")), nil
 	}
 
 	email, valid := normalizeEmail(request.Body.Email)
 	if !valid {
-		return CreateInvites400JSONResponse(errorResponse(400, "enter a valid email address")), nil
+		return CreateInvites400JSONResponse(errorResponse(400, InvalidEmail, "enter a valid email address")), nil
 	}
 	role, valid := invitableRole(request.Body.Role)
 	if !valid {
-		return CreateInvites400JSONResponse(errorResponse(400, "role must be viewer or manager")), nil
+		return CreateInvites400JSONResponse(errorResponse(400, InvalidRequest, "role must be viewer or manager")), nil
 	}
 	ids, valid := orchardIDs(request.Body.OrchardIds)
 	if !valid {
-		return CreateInvites400JSONResponse(errorResponse(400, "choose between 1 and 100 orchards")), nil
+		return CreateInvites400JSONResponse(errorResponse(400, InvalidRequest, "choose between 1 and 100 orchards")), nil
 	}
 
 	// This endpoint is not behind a per-orchard check (it names several), so
@@ -81,14 +81,14 @@ func (s Server) CreateInvites(ctx context.Context, request CreateInvitesRequestO
 		return nil, err
 	}
 	if len(owned) != len(ids) {
-		return CreateInvites404JSONResponse(errorResponse(404, "orchard not found")), nil
+		return CreateInvites404JSONResponse(errorResponse(404, NotFound, "orchard not found")), nil
 	}
 
 	// Someone who already has access is not invited again.
 	memberIDs, err := s.users.IDsByEmail(ctx, email)
 	if err != nil {
 		log.Printf("error looking up the invited address for user %s: %v", userID, err)
-		return CreateInvites502JSONResponse(errorResponse(502, "the invitation could not be checked, try again")), nil
+		return CreateInvites502JSONResponse(errorResponse(502, UserLookupFailed, "the invitation could not be checked, try again")), nil
 	}
 	if memberIDs == nil {
 		memberIDs = []string{}
@@ -121,7 +121,13 @@ func (s Server) CreateInvites(ctx context.Context, request CreateInvitesRequestO
 	}
 
 	if len(invited) > 0 {
-		result.EmailSent = s.sendInviteMail(ctx, userID, email, request.Body.Role, len(invited))
+		// The mail is written in the language of the invited person if they
+		// have an account that told us, else in the inviter's.
+		locale, err := s.queries.FirstUserLocale(ctx, append(memberIDs, userID))
+		if err != nil {
+			log.Printf("error reading the language for an invitation of user %s: %v", userID, err)
+		}
+		result.EmailSent = s.sendInviteMail(ctx, locale, userID, email, request.Body.Role, len(invited))
 	}
 	return CreateInvites200JSONResponse(result), nil
 }
@@ -129,7 +135,7 @@ func (s Server) CreateInvites(ctx context.Context, request CreateInvitesRequestO
 // sendInviteMail tells the invited address about the invite and reports
 // whether the mail went out. A failure is not an error for the caller: the
 // invite is saved and waits in the app either way.
-func (s Server) sendInviteMail(ctx context.Context, inviterID, to string, role InvitableRole, orchards int) bool {
+func (s Server) sendInviteMail(ctx context.Context, locale, inviterID, to string, role InvitableRole, orchards int) bool {
 	if s.mailer == nil {
 		return false
 	}
@@ -145,7 +151,7 @@ func (s Server) sendInviteMail(ctx context.Context, inviterID, to string, role I
 
 	ctx, cancel := context.WithTimeout(ctx, inviteMailTimeout)
 	defer cancel()
-	if err := s.mailer.Send(ctx, to, inviteMessage(inviter, to, role, orchards, s.appBaseURL)); err != nil {
+	if err := s.mailer.Send(ctx, to, inviteMessage(locale, inviter, to, role, orchards, s.appBaseURL)); err != nil {
 		// The detail (SMTP host, provider reply) stays in the server log.
 		log.Printf("error sending invitation mail for user %s: %v", inviterID, err)
 		return false
@@ -153,42 +159,53 @@ func (s Server) sendInviteMail(ctx context.Context, inviterID, to string, role I
 	return true
 }
 
-func inviteMessage(inviter, to string, role InvitableRole, orchards int, appBaseURL string) mail.Message {
-	what := "an orchard"
-	if orchards > 1 {
-		what = fmt.Sprintf("%d orchards", orchards)
+// inviteMessage writes the invitation mail in the given language.
+func inviteMessage(locale, inviter, to string, role InvitableRole, orchards int, appBaseURL string) mail.Message {
+	p := i18n.Printer(locale)
+
+	// One whole sentence per case, so each can be translated as one.
+	var subject, invited string
+	switch {
+	case orchards > 1 && inviter != "":
+		subject = p.Sprintf("[AgriNode] You are invited to %d orchards", orchards)
+		invited = p.Sprintf("%s invited you to %d orchards on AgriNode.", inviter, orchards)
+	case orchards > 1:
+		subject = p.Sprintf("[AgriNode] You are invited to %d orchards", orchards)
+		invited = p.Sprintf("Someone invited you to %d orchards on AgriNode.", orchards)
+	case inviter != "":
+		subject = p.Sprintf("[AgriNode] You are invited to an orchard")
+		invited = p.Sprintf("%s invited you to an orchard on AgriNode.", inviter)
+	default:
+		subject = p.Sprintf("[AgriNode] You are invited to an orchard")
+		invited = p.Sprintf("Someone invited you to an orchard on AgriNode.")
 	}
-	who := "Someone"
-	if inviter != "" {
-		who = inviter
-	}
-	can := "see the stations and their readings"
+	can := p.Sprintf("As viewer you can see the stations and their readings.")
 	if role == InvitableRoleManager {
-		can = "see the stations and their readings, and change the orchard and its stations"
+		can = p.Sprintf("As manager you can see the stations and their readings, and change the orchard and its stations.")
 	}
 
 	var body strings.Builder
-	fmt.Fprintf(&body, "%s invited you to %s on AgriNode as %s: you can %s.\n\n", who, what, role, can)
-	fmt.Fprintf(&body, "To accept, sign in with this email address (%s)", to)
+	body.WriteString(invited + " " + can + "\n\n")
 	if appBaseURL != "" {
-		fmt.Fprintf(&body, ":\n%s\n\n", strings.TrimRight(appBaseURL, "/"))
+		body.WriteString(p.Sprintf("To accept, sign in with this email address (%s):", to) + "\n")
+		body.WriteString(strings.TrimRight(appBaseURL, "/") + "\n\n")
 	} else {
-		body.WriteString(".\n\n")
+		body.WriteString(p.Sprintf("To accept, sign in with this email address (%s).", to) + "\n\n")
 	}
-	body.WriteString("If you did not expect this, you can ignore this email.\n")
+	body.WriteString(p.Sprintf("If you did not expect this, you can ignore this email.") + "\n")
 
-	return mail.Message{Subject: "[AgriNode] You are invited to " + what, Body: body.String()}
+	return mail.Message{Subject: subject, Body: body.String()}
 }
 
 func (s Server) GetMyInvites(ctx context.Context, _ GetMyInvitesRequestObject) (GetMyInvitesResponseObject, error) {
 	userID, ok := userIDFromContext(ctx)
 	if !ok {
-		return GetMyInvites401JSONResponse(errorResponse(401, "unauthorized")), nil
+		return GetMyInvites401JSONResponse(errorResponse(401, Unauthorized, "unauthorized")), nil
 	}
 	emails, err := s.users.VerifiedEmails(ctx, userID)
 	if err != nil {
 		log.Printf("error looking up addresses of user %s: %v", userID, err)
-		return GetMyInvites502JSONResponse(errorResponse(502, "your invitations could not be looked up, try again")), nil
+		return GetMyInvites502JSONResponse(errorResponse(502, UserLookupFailed, "your invitations could not be looked up, try again")), nil
 	}
 	if len(emails) == 0 {
 		return GetMyInvites200JSONResponse{}, nil
@@ -226,16 +243,16 @@ func (s Server) GetMyInvites(ctx context.Context, _ GetMyInvitesRequestObject) (
 func (s Server) AcceptMyInvites(ctx context.Context, request AcceptMyInvitesRequestObject) (AcceptMyInvitesResponseObject, error) {
 	userID, ok := userIDFromContext(ctx)
 	if !ok {
-		return AcceptMyInvites401JSONResponse(errorResponse(401, "unauthorized")), nil
+		return AcceptMyInvites401JSONResponse(errorResponse(401, Unauthorized, "unauthorized")), nil
 	}
 	ids, valid := orchardIDs(request.Body.OrchardIds)
 	if !valid {
-		return AcceptMyInvites400JSONResponse(errorResponse(400, "choose between 1 and 100 orchards")), nil
+		return AcceptMyInvites400JSONResponse(errorResponse(400, InvalidRequest, "choose between 1 and 100 orchards")), nil
 	}
 	emails, err := s.users.VerifiedEmails(ctx, userID)
 	if err != nil {
 		log.Printf("error looking up addresses of user %s: %v", userID, err)
-		return AcceptMyInvites502JSONResponse(errorResponse(502, "your invitations could not be looked up, try again")), nil
+		return AcceptMyInvites502JSONResponse(errorResponse(502, UserLookupFailed, "your invitations could not be looked up, try again")), nil
 	}
 	if len(emails) == 0 {
 		return AcceptMyInvites204Response{}, nil
@@ -253,16 +270,16 @@ func (s Server) AcceptMyInvites(ctx context.Context, request AcceptMyInvitesRequ
 func (s Server) DeclineMyInvites(ctx context.Context, request DeclineMyInvitesRequestObject) (DeclineMyInvitesResponseObject, error) {
 	userID, ok := userIDFromContext(ctx)
 	if !ok {
-		return DeclineMyInvites401JSONResponse(errorResponse(401, "unauthorized")), nil
+		return DeclineMyInvites401JSONResponse(errorResponse(401, Unauthorized, "unauthorized")), nil
 	}
 	ids, valid := orchardIDs(request.Body.OrchardIds)
 	if !valid {
-		return DeclineMyInvites400JSONResponse(errorResponse(400, "choose between 1 and 100 orchards")), nil
+		return DeclineMyInvites400JSONResponse(errorResponse(400, InvalidRequest, "choose between 1 and 100 orchards")), nil
 	}
 	emails, err := s.users.VerifiedEmails(ctx, userID)
 	if err != nil {
 		log.Printf("error looking up addresses of user %s: %v", userID, err)
-		return DeclineMyInvites502JSONResponse(errorResponse(502, "your invitations could not be looked up, try again")), nil
+		return DeclineMyInvites502JSONResponse(errorResponse(502, UserLookupFailed, "your invitations could not be looked up, try again")), nil
 	}
 	if len(emails) == 0 {
 		return DeclineMyInvites204Response{}, nil
