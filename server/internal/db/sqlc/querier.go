@@ -37,6 +37,8 @@ type Querier interface {
 	// Removes a member, and with them their alert rules for the orchard. The
 	// owner cannot be removed; the orchard is deleted instead.
 	DeleteOrchardMember(ctx context.Context, arg DeleteOrchardMemberParams) (int64, error)
+	// The language of the first of the given users that has one; '' if none has.
+	FirstUserLocale(ctx context.Context, userIds []string) (string, error)
 	// An incident with everything needed to tell its owner about it.
 	GetAlertEventDetail(ctx context.Context, id uuid.UUID) (GetAlertEventDetailRow, error)
 	GetAlertRule(ctx context.Context, id uuid.UUID) (AlertRule, error)
@@ -91,6 +93,7 @@ type Querier interface {
 	// Location is not ChirpStack state, so these leave sync_status untouched.
 	SetStationLocation(ctx context.Context, arg SetStationLocationParams) (Station, error)
 	SetStationSyncStatus(ctx context.Context, arg SetStationSyncStatusParams) error
+	SetUserLocale(ctx context.Context, arg SetUserLocaleParams) error
 	// ---------------------------------------------------------------------------
 	// Stations
 	// ---------------------------------------------------------------------------

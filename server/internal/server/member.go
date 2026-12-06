@@ -30,7 +30,7 @@ func (s Server) GetOrchardPeople(ctx context.Context, request GetOrchardPeopleRe
 	profiles, err := s.users.Profiles(ctx, ids)
 	if err != nil {
 		log.Printf("error looking up members of orchard %s: %v", request.OrchardId, err)
-		return GetOrchardPeople502JSONResponse(errorResponse(502, "the members could not be looked up, try again")), nil
+		return GetOrchardPeople502JSONResponse(errorResponse(502, UserLookupFailed, "the members could not be looked up, try again")), nil
 	}
 
 	out := OrchardPeople{
@@ -62,15 +62,15 @@ func (s Server) GetOrchardPeople(ctx context.Context, request GetOrchardPeopleRe
 func (s Server) UpdateOrchardMember(ctx context.Context, request UpdateOrchardMemberRequestObject) (UpdateOrchardMemberResponseObject, error) {
 	userID, ok := userIDFromContext(ctx)
 	if !ok {
-		return UpdateOrchardMember401JSONResponse(errorResponse(401, "unauthorized")), nil
+		return UpdateOrchardMember401JSONResponse(errorResponse(401, Unauthorized, "unauthorized")), nil
 	}
 	role, valid := invitableRole(request.Body.Role)
 	if !valid {
-		return UpdateOrchardMember400JSONResponse(errorResponse(400, "role must be viewer or manager")), nil
+		return UpdateOrchardMember400JSONResponse(errorResponse(400, InvalidRequest, "role must be viewer or manager")), nil
 	}
 	// Only the owner gets here, so a request about the caller is about the owner.
 	if request.UserId == userID {
-		return UpdateOrchardMember400JSONResponse(errorResponse(400, "the owner's role cannot be changed")), nil
+		return UpdateOrchardMember400JSONResponse(errorResponse(400, OwnerRoleFixed, "the owner's role cannot be changed")), nil
 	}
 
 	changed, err := s.queries.UpdateOrchardMemberRole(ctx, db.UpdateOrchardMemberRoleParams{
@@ -83,7 +83,7 @@ func (s Server) UpdateOrchardMember(ctx context.Context, request UpdateOrchardMe
 		return nil, err
 	}
 	if changed == 0 {
-		return UpdateOrchardMember404JSONResponse(errorResponse(404, "member not found")), nil
+		return UpdateOrchardMember404JSONResponse(errorResponse(404, NotFound, "member not found")), nil
 	}
 	return UpdateOrchardMember204Response{}, nil
 }
@@ -91,10 +91,10 @@ func (s Server) UpdateOrchardMember(ctx context.Context, request UpdateOrchardMe
 func (s Server) RemoveOrchardMember(ctx context.Context, request RemoveOrchardMemberRequestObject) (RemoveOrchardMemberResponseObject, error) {
 	userID, ok := userIDFromContext(ctx)
 	if !ok {
-		return RemoveOrchardMember401JSONResponse(errorResponse(401, "unauthorized")), nil
+		return RemoveOrchardMember401JSONResponse(errorResponse(401, Unauthorized, "unauthorized")), nil
 	}
 	if request.UserId == userID {
-		return RemoveOrchardMember400JSONResponse(errorResponse(400, "the owner cannot be removed; delete the orchard instead")), nil
+		return RemoveOrchardMember400JSONResponse(errorResponse(400, OwnerCannotBeRemoved, "the owner cannot be removed; delete the orchard instead")), nil
 	}
 
 	removed, err := s.queries.DeleteOrchardMember(ctx, db.DeleteOrchardMemberParams{
@@ -106,7 +106,7 @@ func (s Server) RemoveOrchardMember(ctx context.Context, request RemoveOrchardMe
 		return nil, err
 	}
 	if removed == 0 {
-		return RemoveOrchardMember404JSONResponse(errorResponse(404, "member not found")), nil
+		return RemoveOrchardMember404JSONResponse(errorResponse(404, NotFound, "member not found")), nil
 	}
 	return RemoveOrchardMember204Response{}, nil
 }
@@ -114,14 +114,14 @@ func (s Server) RemoveOrchardMember(ctx context.Context, request RemoveOrchardMe
 func (s Server) LeaveOrchard(ctx context.Context, request LeaveOrchardRequestObject) (LeaveOrchardResponseObject, error) {
 	userID, ok := userIDFromContext(ctx)
 	if !ok {
-		return LeaveOrchard401JSONResponse(errorResponse(401, "unauthorized")), nil
+		return LeaveOrchard401JSONResponse(errorResponse(401, Unauthorized, "unauthorized")), nil
 	}
 	role, err := orchardRoleFromContext(ctx)
 	if err != nil {
 		return nil, err
 	}
 	if role == db.OrchardRoleOwner {
-		return LeaveOrchard400JSONResponse(errorResponse(400, "the owner cannot leave; delete the orchard instead")), nil
+		return LeaveOrchard400JSONResponse(errorResponse(400, OwnerCannotLeave, "the owner cannot leave; delete the orchard instead")), nil
 	}
 
 	if _, err := s.queries.DeleteOrchardMember(ctx, db.DeleteOrchardMemberParams{
@@ -144,7 +144,7 @@ func (s Server) RevokeOrchardInvite(ctx context.Context, request RevokeOrchardIn
 		return nil, err
 	}
 	if revoked == 0 {
-		return RevokeOrchardInvite404JSONResponse(errorResponse(404, "invite not found")), nil
+		return RevokeOrchardInvite404JSONResponse(errorResponse(404, NotFound, "invite not found")), nil
 	}
 	return RevokeOrchardInvite204Response{}, nil
 }

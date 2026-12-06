@@ -18,6 +18,10 @@ import {
 } from "./ui/chart"
 import { CartesianGrid, Line, LineChart, XAxis, YAxis } from "recharts"
 import { LogOut, Pencil, Trash2, TreePine } from "lucide-react"
+import { i18n, type MessageDescriptor } from "@lingui/core"
+import { msg } from "@lingui/core/macro"
+import { Plural, Trans } from "@lingui/react/macro"
+import { useFormat } from "@/lib/format"
 import { Button } from "./ui/button"
 import { Sheet, SheetContent, SheetTrigger } from "./ui/sheet"
 import {
@@ -55,19 +59,27 @@ function LeaveOrchard({ orchardId, orchardName }: { orchardId: string; orchardNa
       <AlertDialogTrigger asChild>
         <Button variant="outline" size="sm">
           <LogOut className="size-4" />
-          Leave
+          <Trans>Leave</Trans>
         </Button>
       </AlertDialogTrigger>
       <AlertDialogContent>
         <AlertDialogHeader>
-          <AlertDialogTitle>Leave "{orchardName}"?</AlertDialogTitle>
+          <AlertDialogTitle>
+            <Trans>Leave "{orchardName}"?</Trans>
+          </AlertDialogTitle>
           <AlertDialogDescription>
-            You lose access to this orchard and your alerts for it are deleted. Its owner can invite you again.
+            <Trans>
+              You lose access to this orchard and your alerts for it are deleted. Its owner can invite you again.
+            </Trans>
           </AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
-          <AlertDialogCancel>Cancel</AlertDialogCancel>
-          <AlertDialogAction onClick={() => mutation.mutate()}>Leave</AlertDialogAction>
+          <AlertDialogCancel>
+            <Trans>Cancel</Trans>
+          </AlertDialogCancel>
+          <AlertDialogAction onClick={() => mutation.mutate()}>
+            <Trans>Leave</Trans>
+          </AlertDialogAction>
         </AlertDialogFooter>
       </AlertDialogContent>
     </AlertDialog>
@@ -106,7 +118,7 @@ function OrchardHeaderActions({
           <SheetTrigger asChild>
             <Button variant="outline" size="sm">
               <Pencil className="size-4" />
-              Rename
+              <Trans>Rename</Trans>
             </Button>
           </SheetTrigger>
           <SheetContent>
@@ -119,20 +131,24 @@ function OrchardHeaderActions({
           <AlertDialogTrigger asChild>
             <Button variant="outline" size="sm">
               <Trash2 className="size-4" />
-              Delete
+              <Trans>Delete</Trans>
             </Button>
           </AlertDialogTrigger>
           <AlertDialogContent>
             <AlertDialogHeader>
-              <AlertDialogTitle>Delete "{orchardName}"?</AlertDialogTitle>
+              <AlertDialogTitle>
+                <Trans>Delete "{orchardName}"?</Trans>
+              </AlertDialogTitle>
               <AlertDialogDescription>
-                This deletes the orchard and all of its stations. This can't be undone.
+                <Trans>This deletes the orchard and all of its stations. This can't be undone.</Trans>
               </AlertDialogDescription>
             </AlertDialogHeader>
             <AlertDialogFooter>
-              <AlertDialogCancel>Cancel</AlertDialogCancel>
+              <AlertDialogCancel>
+                <Trans>Cancel</Trans>
+              </AlertDialogCancel>
               <AlertDialogAction onClick={() => mutation.mutate()}>
-                Delete
+                <Trans>Delete</Trans>
               </AlertDialogAction>
             </AlertDialogFooter>
           </AlertDialogContent>
@@ -150,9 +166,13 @@ const STATION_COLORS = [
   "var(--chart-5)",
 ]
 
-const metricInfo: Record<string, { label: string; unit: string; description: string }> = {
-  temperature: { label: "Temperature", unit: "°C", description: "Ambient temperature across stations" },
-  soil_moisture: { label: "Soil Moisture", unit: "%", description: "Relative to each sensor's dry/wet calibration" },
+const metricInfo: Record<string, { label: MessageDescriptor; unit: string; description: MessageDescriptor }> = {
+  temperature: { label: msg`Temperature`, unit: "°C", description: msg`Ambient temperature across stations` },
+  soil_moisture: {
+    label: msg`Soil Moisture`,
+    unit: "%",
+    description: msg`Relative to each sensor's dry/wet calibration`,
+  },
 }
 
 type Station = { id: string; name: string; device_id: string }
@@ -165,6 +185,7 @@ function ComparisonChart({
   metricType: "temperature" | "soil_moisture"
 }) {
   const info = metricInfo[metricType]
+  const format = useFormat()
 
   // Fetch metrics for each station
   const apiClient = useApiClient()
@@ -194,25 +215,20 @@ function ComparisonChart({
     }
   })
 
-  const formatTime = (timestamp: string) => {
-    const d = new Date(timestamp)
-    return d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })
-  }
-
   return (
     <Card>
       <CardHeader className="pb-2">
-        <CardTitle>{info.label}</CardTitle>
-        <CardDescription>{info.description}</CardDescription>
+        <CardTitle>{i18n._(info.label)}</CardTitle>
+        <CardDescription>{i18n._(info.description)}</CardDescription>
       </CardHeader>
       <CardContent className="px-2 pb-4">
         {anyLoading ? (
           <div className="h-[200px] flex items-center justify-center text-sm text-muted-foreground">
-            Loading...
+            <Trans>Loading...</Trans>
           </div>
         ) : allError ? (
           <div className="h-[200px] flex items-center justify-center text-sm text-destructive">
-            Failed to load
+            <Trans>Failed to load</Trans>
           </div>
         ) : (
           <ChartContainer config={chartConfig} className="h-[200px] w-full">
@@ -223,7 +239,7 @@ function ComparisonChart({
                 tickLine={false}
                 axisLine={false}
                 tickMargin={8}
-                tickFormatter={formatTime}
+                tickFormatter={format.time}
                 minTickGap={50}
               />
               <YAxis hide domain={["auto", "auto"]} />
@@ -233,17 +249,12 @@ function ComparisonChart({
                     labelFormatter={(_label, payload) => {
                       const ts = payload?.[0]?.payload?.timestamp
                       if (!ts) return ""
-                      return new Date(ts).toLocaleString([], {
-                        month: "short",
-                        day: "numeric",
-                        hour: "2-digit",
-                        minute: "2-digit",
-                      })
+                      return format.dateTime(ts)
                     }}
                     formatter={(value, name) => {
                       const idx = Number(String(name).replace("station_", ""))
                       const stationName = stations[idx]?.name ?? name
-                      return [`${Number(value).toFixed(1)}${info.unit}`, stationName]
+                      return [`${format.number(Number(value), 1)}${info.unit}`, stationName]
                     }}
                   />
                 }
@@ -285,14 +296,23 @@ function OrchardOverview() {
   const orchard = orchards?.find((o) => o.id === orchardId)
 
   if (isLoading) {
-    return <div className="p-6 text-muted-foreground">Loading...</div>
+    return (
+      <div className="p-6 text-muted-foreground">
+        <Trans>Loading...</Trans>
+      </div>
+    )
   }
 
   if (!orchard) {
-    return <div className="p-6 text-muted-foreground">Orchard not found</div>
+    return (
+      <div className="p-6 text-muted-foreground">
+        <Trans>Orchard not found</Trans>
+      </div>
+    )
   }
 
   const stations = orchard.stations ?? []
+  const stationCount = stations.length
 
   return (
     <div className="space-y-6">
@@ -303,7 +323,7 @@ function OrchardOverview() {
         <div>
           <h1 className="text-xl font-semibold">{orchard.name}</h1>
           <p className="text-sm text-muted-foreground">
-            {stations.length} station{stations.length !== 1 ? "s" : ""} — last 48 hours
+            <Plural value={stationCount} one="# station — last 48 hours" other="# stations — last 48 hours" />
           </p>
         </div>
         <OrchardHeaderActions orchardId={orchard.id} orchardName={orchard.name} role={orchard.role} />
@@ -321,8 +341,7 @@ function OrchardOverview() {
         {stations.length === 0 ? (
           <Card>
             <CardContent className="py-8 text-center text-muted-foreground">
-              No stations in this orchard yet. Add one using the "Create Station"
-              button in the sidebar.
+              <Trans>No stations in this orchard yet. Add one using the "Create Station" button in the sidebar.</Trans>
             </CardContent>
           </Card>
         ) : (

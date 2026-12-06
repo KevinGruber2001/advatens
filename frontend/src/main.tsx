@@ -6,12 +6,19 @@ import { BrowserRouter, Route, Routes } from "react-router"
 import { ThemeProvider } from "./components/ThemeProvider.tsx"
 
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
+import { i18n } from "@lingui/core"
+import { I18nProvider } from "@lingui/react"
+import { deDE, itIT } from "@clerk/localizations"
+import { activateLocale, detectLocale, useLocale, type Locale } from "./lib/i18n.ts"
 import { SidebarProvider } from "./components/ui/sidebar.tsx"
 import HomePage from "./components/Homepage.tsx"
 import StationOverview from "./components/StationOverview.tsx"
 import OrchardOverview from "./components/OrchardOverview.tsx"
 
 const IS_MOCK = import.meta.env.VITE_MOCK === "true"
+
+// Clerk's own screens (sign-in, account menu). English is its default.
+const CLERK_LOCALIZATIONS: Partial<Record<Locale, typeof deDE>> = { de: deDE, it: itIT }
 
 async function getClerkProvider() {
   if (IS_MOCK) {
@@ -30,12 +37,16 @@ async function boot() {
     await worker.start({ onUnhandledRequest: "bypass" })
   }
 
-  const { Provider: AuthProvider, publishableKey } = await getClerkProvider()
+  const [{ Provider: AuthProvider, publishableKey }] = await Promise.all([
+    getClerkProvider(),
+    activateLocale(detectLocale()),
+  ])
 
   const queryClient = new QueryClient()
 
   function Root() {
-    const authProps = publishableKey ? { publishableKey } : {}
+    const locale = useLocale()
+    const authProps = publishableKey ? { publishableKey, localization: CLERK_LOCALIZATIONS[locale] } : {}
 
     return (
       <QueryClientProvider client={queryClient}>
@@ -60,7 +71,9 @@ async function boot() {
 
   createRoot(document.getElementById("root")!).render(
     <StrictMode>
-      <Root />
+      <I18nProvider i18n={i18n}>
+        <Root />
+      </I18nProvider>
     </StrictMode>
   )
 }

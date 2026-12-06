@@ -2,6 +2,7 @@ import { z } from "zod"
 import { useForm } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { useMutation, useQueryClient } from "@tanstack/react-query"
+import { Trans } from "@lingui/react/macro"
 import { useApiClient } from "../hooks/useApiClient"
 import {
   Form,
@@ -45,7 +46,9 @@ function RenameOrchard({ orchardId, currentName }: { orchardId: string; currentN
   return (
     <>
       <SheetHeader>
-        <SheetTitle className="mb-4">Rename Orchard</SheetTitle>
+        <SheetTitle className="mb-4">
+          <Trans>Rename Orchard</Trans>
+        </SheetTitle>
         <SheetDescription asChild>
           <Form {...form}>
             <form className="space-y-8" onSubmit={form.handleSubmit(onSubmit)}>
@@ -54,7 +57,9 @@ function RenameOrchard({ orchardId, currentName }: { orchardId: string; currentN
                 name="name"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Name</FormLabel>
+                    <FormLabel>
+                      <Trans>Name</Trans>
+                    </FormLabel>
                     <FormControl>
                       <Input {...field} />
                     </FormControl>
@@ -62,7 +67,9 @@ function RenameOrchard({ orchardId, currentName }: { orchardId: string; currentN
                   </FormItem>
                 )}
               />
-              <Button type="submit">Save</Button>
+              <Button type="submit">
+                <Trans>Save</Trans>
+              </Button>
             </form>
           </Form>
         </SheetDescription>

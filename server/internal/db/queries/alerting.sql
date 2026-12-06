@@ -114,11 +114,13 @@ RETURNING e.*;
 SELECT e.id, e.fired_at, e.resolved_at, e.trigger_value, e.threshold,
        r.user_id, r.channels, r.name AS rule_name, r.kind, r.metric_type, r.comparison, r.offline_minutes,
        s.id AS station_id, s.name AS station_name, s.last_seen_at,
-       o.id AS orchard_id, o.name AS orchard_name
+       o.id AS orchard_id, o.name AS orchard_name,
+       coalesce(l.locale, '')::text AS locale
 FROM alert_event e
 JOIN alert_rule r ON r.id = e.rule_id
 JOIN station s ON s.id = e.station_id
 JOIN orchard o ON o.id = r.orchard_id
+LEFT JOIN user_locale l ON l.user_id = r.user_id
 WHERE e.id = $1;
 
 -- name: ListAlertEventsForUser :many

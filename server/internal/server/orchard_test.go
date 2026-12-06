@@ -79,15 +79,20 @@ func TestLocateFailureStatus(t *testing.T) {
 	cases := []struct {
 		err  error
 		want int
+		key  ErrorKey
 	}{
-		{errInvalidParcel, http.StatusBadRequest},
-		{geodata.ErrNoParcel, http.StatusBadRequest},
-		{geodata.ErrNoPlot, http.StatusBadRequest},
-		{errors.New("connection refused"), http.StatusServiceUnavailable},
+		{errInvalidParcel, http.StatusBadRequest, ParcelNumberInvalid},
+		{geodata.ErrNoParcel, http.StatusBadRequest, ParcelNotFound},
+		{geodata.ErrNoPlot, http.StatusBadRequest, ParcelWithoutPlot},
+		{errors.New("connection refused"), http.StatusServiceUnavailable, GeodataUnavailable},
 	}
 	for _, c := range cases {
-		if got := *locateFailure(c.err, parcel).Code; got != c.want {
+		failure := locateFailure(c.err, parcel)
+		if got := *failure.Code; got != c.want {
 			t.Errorf("%v answered %d, want %d", c.err, got, c.want)
+		}
+		if got := *failure.Key; got != c.key {
+			t.Errorf("%v answered key %q, want %q", c.err, got, c.key)
 		}
 	}
 	if got := *locateFailure(geodata.ErrNoParcel, parcel).Message; got != "No parcel 99999 in that municipality." {

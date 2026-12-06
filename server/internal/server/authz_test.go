@@ -28,7 +28,26 @@ var (
 type fakeQueries struct {
 	db.Querier
 	members map[string]db.OrchardRole
+	// locales is the language each user reported, by user ID.
+	locales map[string]string
 	writes  []string
+}
+
+func (f *fakeQueries) SetUserLocale(_ context.Context, arg db.SetUserLocaleParams) error {
+	if f.locales == nil {
+		f.locales = map[string]string{}
+	}
+	f.locales[arg.UserID] = arg.Locale
+	return nil
+}
+
+func (f *fakeQueries) FirstUserLocale(_ context.Context, userIDs []string) (string, error) {
+	for _, id := range userIDs {
+		if locale, ok := f.locales[id]; ok {
+			return locale, nil
+		}
+	}
+	return "", nil
 }
 
 func (f *fakeQueries) GetOrchardRole(_ context.Context, arg db.GetOrchardRoleParams) (db.OrchardRole, error) {

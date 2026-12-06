@@ -13,8 +13,10 @@ import (
 	db "server/internal/db/sqlc"
 )
 
-func errorResponse(code int, message string) Error {
-	return Error{Code: &code, Message: &message}
+// errorResponse is the body of a failed request. The key names what went
+// wrong for clients to translate; the message says it in English.
+func errorResponse(code int, key ErrorKey, message string) Error {
+	return Error{Code: &code, Key: &key, Message: &message}
 }
 
 func (s Server) CreateStation(ctx context.Context, request CreateStationRequestObject) (CreateStationResponseObject, error) {
@@ -148,10 +150,10 @@ func validateStationLocation(loc StationLocation) error {
 
 func (s Server) SetStationLocation(ctx context.Context, request SetStationLocationRequestObject) (SetStationLocationResponseObject, error) {
 	if request.Body == nil {
-		return SetStationLocation400JSONResponse(errorResponse(http.StatusBadRequest, "request body is required")), nil
+		return SetStationLocation400JSONResponse(errorResponse(http.StatusBadRequest, InvalidRequest, "request body is required")), nil
 	}
 	if err := validateStationLocation(*request.Body); err != nil {
-		return SetStationLocation400JSONResponse(errorResponse(http.StatusBadRequest, err.Error())), nil
+		return SetStationLocation400JSONResponse(errorResponse(http.StatusBadRequest, InvalidRequest, err.Error())), nil
 	}
 
 	// No Nudge: location lives only in our database, ChirpStack never sees it.
@@ -162,7 +164,7 @@ func (s Server) SetStationLocation(ctx context.Context, request SetStationLocati
 		LocationAccuracyM: request.Body.AccuracyM,
 	})
 	if errors.Is(err, pgx.ErrNoRows) {
-		return SetStationLocation404JSONResponse(errorResponse(http.StatusNotFound, "station not found")), nil
+		return SetStationLocation404JSONResponse(errorResponse(http.StatusNotFound, NotFound, "station not found")), nil
 	}
 	if err != nil {
 		log.Printf("error setting location of station %s: %v", request.StationId, err)
@@ -179,7 +181,7 @@ func (s Server) ClearStationLocation(ctx context.Context, request ClearStationLo
 		return nil, err
 	}
 	if rows == 0 {
-		return ClearStationLocation404JSONResponse(errorResponse(http.StatusNotFound, "station not found")), nil
+		return ClearStationLocation404JSONResponse(errorResponse(http.StatusNotFound, NotFound, "station not found")), nil
 	}
 
 	return ClearStationLocation204Response{}, nil

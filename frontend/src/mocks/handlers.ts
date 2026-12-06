@@ -19,7 +19,10 @@ type MockParcel = { municipality: number; number: string }
 // Like the real server, which looks a parcel up in the provincial geodata: only known parcels lead to a plot.
 const findPlot = (parcel: MockParcel) => mockPlots[`${parcel.municipality}:${parcel.number}`]
 const noParcel = (parcel: MockParcel) =>
-  HttpResponse.json({ code: 400, message: `No parcel ${parcel.number} in that municipality.` }, { status: 400 })
+  HttpResponse.json(
+    { code: 400, key: "parcel_not_found", message: `No parcel ${parcel.number} in that municipality.` },
+    { status: 400 }
+  )
 
 const BASE = "http://localhost:8888"
 
@@ -27,7 +30,8 @@ type AlertRuleBody = Omit<(typeof mockAlertRules)[number], "id" | "orchard_id">
 
 const rulesOf = (orchardId: unknown) => mockAlertRules.filter((r) => r.orchard_id === orchardId)
 
-const notFound = (what: string) => HttpResponse.json({ code: 404, message: `${what} not found` }, { status: 404 })
+const notFound = (what: string) =>
+  HttpResponse.json({ code: 404, key: "not_found", message: `${what} not found` }, { status: 404 })
 
 // Orchards the mock user created during the session have just them as a member.
 const membersOf = (orchardId: string) => (mockMembers[orchardId] ??= [mockMe])
@@ -42,7 +46,7 @@ export const handlers = [
 
   http.get(`${BASE}/orchards/:orchardId`, ({ params }) => {
     const orchard = mockOrchards.find((o) => o.id === params.orchardId)
-    if (!orchard) return HttpResponse.json({ code: 404, message: "Orchard not found" }, { status: 404 })
+    if (!orchard) return notFound("Orchard")
     return HttpResponse.json(orchard)
   }),
 
@@ -65,7 +69,7 @@ export const handlers = [
 
   http.patch(`${BASE}/orchards/:orchardId`, async ({ params, request }) => {
     const orchard = mockOrchards.find((o) => o.id === params.orchardId)
-    if (!orchard) return HttpResponse.json({ code: 404, message: "Orchard not found" }, { status: 404 })
+    if (!orchard) return notFound("Orchard")
     const body = (await request.json()) as { name?: string; parcel?: MockParcel }
     const plot = body.parcel && findPlot(body.parcel)
     if (body.parcel && !plot) return noParcel(body.parcel)
@@ -79,7 +83,7 @@ export const handlers = [
 
   http.delete(`${BASE}/orchards/:orchardId`, ({ params }) => {
     const idx = mockOrchards.findIndex((o) => o.id === params.orchardId)
-    if (idx === -1) return HttpResponse.json({ code: 404, message: "Orchard not found" }, { status: 404 })
+    if (idx === -1) return notFound("Orchard")
     mockOrchards.splice(idx, 1)
     return new HttpResponse(null, { status: 204 })
   }),
@@ -115,13 +119,13 @@ export const handlers = [
 
   http.get(`${BASE}/stations/:stationId`, ({ params }) => {
     const station = allStations.find((s) => s.id === params.stationId)
-    if (!station) return HttpResponse.json({ code: 404, message: "Station not found" }, { status: 404 })
+    if (!station) return notFound("Station")
     return HttpResponse.json(station)
   }),
 
   http.patch(`${BASE}/stations/:stationId`, async ({ params, request }) => {
     const station = allStations.find((s) => s.id === params.stationId)
-    if (!station) return HttpResponse.json({ code: 404, message: "Station not found" }, { status: 404 })
+    if (!station) return notFound("Station")
     const body = (await request.json()) as { name?: string; device_id?: string }
     if (body.name) station.name = body.name
     if (body.device_id) station.device_id = body.device_id
@@ -130,10 +134,10 @@ export const handlers = [
 
   http.put(`${BASE}/stations/:stationId/location`, async ({ params, request }) => {
     const station = allStations.find((s) => s.id === params.stationId)
-    if (!station) return HttpResponse.json({ code: 404, message: "Station not found" }, { status: 404 })
+    if (!station) return notFound("Station")
     const body = (await request.json()) as NonNullable<MockStation["location"]>
     if (!(Math.abs(body.latitude) <= 90) || !(Math.abs(body.longitude) <= 180)) {
-      return HttpResponse.json({ code: 400, message: "coordinates out of range" }, { status: 400 })
+      return HttpResponse.json({ code: 400, key: "invalid_request", message: "coordinates out of range" }, { status: 400 })
     }
     // Replaced as a whole, like the real API: a hand-placed pin drops the
     // accuracy an earlier phone fix had.
@@ -143,14 +147,14 @@ export const handlers = [
 
   http.delete(`${BASE}/stations/:stationId/location`, ({ params }) => {
     const station = allStations.find((s) => s.id === params.stationId)
-    if (!station) return HttpResponse.json({ code: 404, message: "Station not found" }, { status: 404 })
+    if (!station) return notFound("Station")
     delete station.location
     return new HttpResponse(null, { status: 204 })
   }),
 
   http.delete(`${BASE}/stations/:stationId`, ({ params }) => {
     const idx = allStations.findIndex((s) => s.id === params.stationId)
-    if (idx === -1) return HttpResponse.json({ code: 404, message: "Station not found" }, { status: 404 })
+    if (idx === -1) return notFound("Station")
     allStations.splice(idx, 1)
     for (const orchard of mockOrchards) {
       const stationIdx = orchard.stations?.findIndex((s) => s.id === params.stationId) ?? -1
@@ -203,6 +207,10 @@ export const handlers = [
   }),
 
   http.post(`${BASE}/me/notifications/test`, () => {
+    return new HttpResponse(null, { status: 204 })
+  }),
+
+  http.put(`${BASE}/me/locale`, () => {
     return new HttpResponse(null, { status: 204 })
   }),
 
@@ -298,7 +306,7 @@ export const handlers = [
     const endTime = url.searchParams.get("end_time")
 
     if (!stationId || !metricType) {
-      return HttpResponse.json({ code: 400, message: "station_id and metric_type are required" }, { status: 400 })
+      return HttpResponse.json({ code: 400, key: "invalid_request", message: "station_id and metric_type are required" }, { status: 400 })
     }
 
     const key = `${stationId}:${metricType}`

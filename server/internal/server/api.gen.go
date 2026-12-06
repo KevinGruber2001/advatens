@@ -32,10 +32,37 @@ const (
 	Threshold AlertRuleKind = "threshold"
 )
 
+// Defines values for ErrorKey.
+const (
+	AlertKindImmutable     ErrorKey = "alert_kind_immutable"
+	ChannelUnavailable     ErrorKey = "channel_unavailable"
+	Forbidden              ErrorKey = "forbidden"
+	GeodataUnavailable     ErrorKey = "geodata_unavailable"
+	InvalidEmail           ErrorKey = "invalid_email"
+	InvalidRequest         ErrorKey = "invalid_request"
+	NotFound               ErrorKey = "not_found"
+	OwnerCannotBeRemoved   ErrorKey = "owner_cannot_be_removed"
+	OwnerCannotLeave       ErrorKey = "owner_cannot_leave"
+	OwnerRoleFixed         ErrorKey = "owner_role_fixed"
+	ParcelNotFound         ErrorKey = "parcel_not_found"
+	ParcelNumberInvalid    ErrorKey = "parcel_number_invalid"
+	ParcelWithoutPlot      ErrorKey = "parcel_without_plot"
+	TestNotificationFailed ErrorKey = "test_notification_failed"
+	Unauthorized           ErrorKey = "unauthorized"
+	UserLookupFailed       ErrorKey = "user_lookup_failed"
+)
+
 // Defines values for InvitableRole.
 const (
 	InvitableRoleManager InvitableRole = "manager"
 	InvitableRoleViewer  InvitableRole = "viewer"
+)
+
+// Defines values for Locale.
+const (
+	De Locale = "de"
+	En Locale = "en"
+	It Locale = "it"
 )
 
 // Defines values for MetricMetricType.
@@ -155,9 +182,15 @@ type Error struct {
 	// Code Error code
 	Code *int `json:"code,omitempty"`
 
-	// Message Error description
+	// Key What went wrong, as a stable identifier that clients translate. Responses without one (unexpected failures) get a generic message.
+	Key *ErrorKey `json:"key,omitempty"`
+
+	// Message Error description in English, for logs and API clients. Apps show their own translated text for `key` instead.
 	Message *string `json:"message,omitempty"`
 }
+
+// ErrorKey What went wrong, as a stable identifier that clients translate. Responses without one (unexpected failures) get a generic message.
+type ErrorKey string
 
 // InvitableRole The roles an invite or a role change can give. Ownership cannot be handed out.
 type InvitableRole string
@@ -190,6 +223,15 @@ type InviteResult struct {
 
 	// SkippedOrchardIds Orchards the person already has access to
 	SkippedOrchardIds []openapi_types.UUID `json:"skipped_orchard_ids"`
+}
+
+// Locale A language the app and its emails are written in.
+type Locale string
+
+// LocaleSetting defines model for LocaleSetting.
+type LocaleSetting struct {
+	// Locale A language the app and its emails are written in.
+	Locale Locale `json:"locale"`
 }
 
 // Metric defines model for Metric.
@@ -426,6 +468,9 @@ type AcceptMyInvitesJSONRequestBody = InviteAnswer
 // DeclineMyInvitesJSONRequestBody defines body for DeclineMyInvites for application/json ContentType.
 type DeclineMyInvitesJSONRequestBody = InviteAnswer
 
+// SetMyLocaleJSONRequestBody defines body for SetMyLocale for application/json ContentType.
+type SetMyLocaleJSONRequestBody = LocaleSetting
+
 // SendTestNotificationJSONRequestBody defines body for SendTestNotification for application/json ContentType.
 type SendTestNotificationJSONRequestBody = TestNotification
 
@@ -470,6 +515,9 @@ type ServerInterface interface {
 	// Decline invites
 	// (POST /me/invites/decline)
 	DeclineMyInvites(c *gin.Context)
+	// Tell the server which language the caller reads
+	// (PUT /me/locale)
+	SetMyLocale(c *gin.Context)
 	// Send the caller a test notification over one channel
 	// (POST /me/notifications/test)
 	SendTestNotification(c *gin.Context)
@@ -657,6 +705,21 @@ func (siw *ServerInterfaceWrapper) DeclineMyInvites(c *gin.Context) {
 	}
 
 	siw.Handler.DeclineMyInvites(c)
+}
+
+// SetMyLocale operation middleware
+func (siw *ServerInterfaceWrapper) SetMyLocale(c *gin.Context) {
+
+	c.Set(BearerAuthScopes, []string{})
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		middleware(c)
+		if c.IsAborted() {
+			return
+		}
+	}
+
+	siw.Handler.SetMyLocale(c)
 }
 
 // SendTestNotification operation middleware
@@ -1287,6 +1350,7 @@ func RegisterHandlersWithOptions(router gin.IRouter, si ServerInterface, options
 	router.GET(options.BaseURL+"/me/invites", wrapper.GetMyInvites)
 	router.POST(options.BaseURL+"/me/invites/accept", wrapper.AcceptMyInvites)
 	router.POST(options.BaseURL+"/me/invites/decline", wrapper.DeclineMyInvites)
+	router.PUT(options.BaseURL+"/me/locale", wrapper.SetMyLocale)
 	router.POST(options.BaseURL+"/me/notifications/test", wrapper.SendTestNotification)
 	router.GET(options.BaseURL+"/metrics", wrapper.GetMetrics)
 	router.GET(options.BaseURL+"/orchards", wrapper.GetOrchards)
@@ -1559,6 +1623,40 @@ type DeclineMyInvites502JSONResponse Error
 func (response DeclineMyInvites502JSONResponse) VisitDeclineMyInvitesResponse(w http.ResponseWriter) error {
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(502)
+
+	return json.NewEncoder(w).Encode(response)
+}
+
+type SetMyLocaleRequestObject struct {
+	Body *SetMyLocaleJSONRequestBody
+}
+
+type SetMyLocaleResponseObject interface {
+	VisitSetMyLocaleResponse(w http.ResponseWriter) error
+}
+
+type SetMyLocale204Response struct {
+}
+
+func (response SetMyLocale204Response) VisitSetMyLocaleResponse(w http.ResponseWriter) error {
+	w.WriteHeader(204)
+	return nil
+}
+
+type SetMyLocale400JSONResponse Error
+
+func (response SetMyLocale400JSONResponse) VisitSetMyLocaleResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+
+	return json.NewEncoder(w).Encode(response)
+}
+
+type SetMyLocale401JSONResponse Error
+
+func (response SetMyLocale401JSONResponse) VisitSetMyLocaleResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
 
 	return json.NewEncoder(w).Encode(response)
 }
@@ -2559,6 +2657,9 @@ type StrictServerInterface interface {
 	// Decline invites
 	// (POST /me/invites/decline)
 	DeclineMyInvites(ctx context.Context, request DeclineMyInvitesRequestObject) (DeclineMyInvitesResponseObject, error)
+	// Tell the server which language the caller reads
+	// (PUT /me/locale)
+	SetMyLocale(ctx context.Context, request SetMyLocaleRequestObject) (SetMyLocaleResponseObject, error)
 	// Send the caller a test notification over one channel
 	// (POST /me/notifications/test)
 	SendTestNotification(ctx context.Context, request SendTestNotificationRequestObject) (SendTestNotificationResponseObject, error)
@@ -2818,6 +2919,39 @@ func (sh *strictHandler) DeclineMyInvites(ctx *gin.Context) {
 		ctx.Status(http.StatusInternalServerError)
 	} else if validResponse, ok := response.(DeclineMyInvitesResponseObject); ok {
 		if err := validResponse.VisitDeclineMyInvitesResponse(ctx.Writer); err != nil {
+			ctx.Error(err)
+		}
+	} else if response != nil {
+		ctx.Error(fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// SetMyLocale operation middleware
+func (sh *strictHandler) SetMyLocale(ctx *gin.Context) {
+	var request SetMyLocaleRequestObject
+
+	var body SetMyLocaleJSONRequestBody
+	if err := ctx.ShouldBindJSON(&body); err != nil {
+		ctx.Status(http.StatusBadRequest)
+		ctx.Error(err)
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx *gin.Context, request interface{}) (interface{}, error) {
+		return sh.ssi.SetMyLocale(ctx, request.(SetMyLocaleRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "SetMyLocale")
+	}
+
+	response, err := handler(ctx, request)
+
+	if err != nil {
+		ctx.Error(err)
+		ctx.Status(http.StatusInternalServerError)
+	} else if validResponse, ok := response.(SetMyLocaleResponseObject); ok {
+		if err := validResponse.VisitSetMyLocaleResponse(ctx.Writer); err != nil {
 			ctx.Error(err)
 		}
 	} else if response != nil {

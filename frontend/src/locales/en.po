@@ -1,0 +1,987 @@
+msgid ""
+msgstr ""
+"POT-Creation-Date: 2026-12-06 20:01+0100\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=utf-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"X-Generator: @lingui/cli\n"
+"Language: en\n"
+
+#: src/components/CreateStation.tsx
+msgid "\"{stationName}\" created"
+msgstr "\"{stationName}\" created"
+
+#: src/components/InviteForm.tsx
+msgid "{address} already has access to {skippedNames}."
+msgstr "{address} already has access to {skippedNames}."
+
+#: src/components/InviteForm.tsx
+msgid "{address} is invited to {invitedNames}."
+msgstr "{address} is invited to {invitedNames}."
+
+#: src/components/InviteBanner.tsx
+msgid "{count, plural, one {You are invited to an orchard} other {You are invited to # orchards}}"
+msgstr "{count, plural, one {You are invited to an orchard} other {You are invited to # orchards}}"
+
+#: src/lib/people.ts
+msgid "{first} and {more} more"
+msgstr "{first} and {more} more"
+
+#: src/lib/alerts.ts
+msgid "{hours, plural, one {No data for # hour} other {No data for # hours}}"
+msgstr "{hours, plural, one {No data for # hour} other {No data for # hours}}"
+
+#: src/lib/alerts.ts
+msgid "{label} above {value}"
+msgstr "{label} above {value}"
+
+#: src/lib/alerts.ts
+msgid "{label} below {value}"
+msgstr "{label} below {value}"
+
+#: src/components/OrchardOverview.tsx
+msgid "{stationCount, plural, one {# station — last 48 hours} other {# stations — last 48 hours}}"
+msgstr "{stationCount, plural, one {# station — last 48 hours} other {# stations — last 48 hours}}"
+
+#: src/components/OrchardAlerts.tsx
+msgid "{value} (alert above {limit})"
+msgstr "{value} (alert above {limit})"
+
+#: src/components/OrchardAlerts.tsx
+msgid "{value} (alert below {limit})"
+msgstr "{value} (alert below {limit})"
+
+#: src/lib/alerts.ts
+msgid "{voltage} is about {charge} % charge."
+msgstr "{voltage} is about {charge} % charge."
+
+#: src/twin/southTyrol.ts
+msgid "© Autonome Provinz Bozen – Südtirol · Orthofoto 2023 · CC BY 4.0"
+msgstr "© Autonome Provinz Bozen – Südtirol · Orthofoto 2023 · CC BY 4.0"
+
+#: src/components/Homepage.tsx
+msgid "<0>{orchardCount}</0> {orchardCount, plural, one {Orchard} other {Orchards}}"
+msgstr "<0>{orchardCount}</0> {orchardCount, plural, one {Orchard} other {Orchards}}"
+
+#: src/components/InviteBanner.tsx
+msgid "<0>{orchardName}</0> as {role, select, manager {manager} other {viewer}}"
+msgstr "<0>{orchardName}</0> as {role, select, manager {manager} other {viewer}}"
+
+#: src/components/InviteBanner.tsx
+msgid "<0>{orchardName}</0> as {role, select, manager {manager} other {viewer}}, from {inviter}"
+msgstr "<0>{orchardName}</0> as {role, select, manager {manager} other {viewer}}, from {inviter}"
+
+#: src/components/OrchardAlerts.tsx
+msgid "<0>{ruleName}</0> at <1>{stationName}</1>"
+msgstr "<0>{ruleName}</0> at <1>{stationName}</1>"
+
+#: src/components/Homepage.tsx
+msgid "<0>{stationCount}</0> {stationCount, plural, one {Station} other {Stations}}"
+msgstr "<0>{stationCount}</0> {stationCount, plural, one {Station} other {Stations}}"
+
+#: src/components/StationOverview.tsx
+msgid "24h"
+msgstr "24h"
+
+#: src/components/StationOverview.tsx
+msgid "48h"
+msgstr "48h"
+
+#: src/components/StationOverview.tsx
+msgid "6h"
+msgstr "6h"
+
+#: src/components/StationOverview.tsx
+msgid "7d"
+msgstr "7d"
+
+#: src/components/AlertRuleForm.tsx
+msgid "A reading crosses a value"
+msgstr "A reading crosses a value"
+
+#: src/components/AlertRuleForm.tsx
+msgid "A station stops reporting"
+msgstr "A station stops reporting"
+
+#: src/components/AlertRuleForm.tsx
+msgid "above"
+msgstr "above"
+
+#: src/components/InviteBanner.tsx
+msgid "Accept"
+msgstr "Accept"
+
+#: src/components/InviteBanner.tsx
+msgid "Accept all"
+msgstr "Accept all"
+
+#: src/components/SetStationLocation.tsx
+msgid "Accurate to about {accuracy} m"
+msgstr "Accurate to about {accuracy} m"
+
+#: src/components/SetStationLocation.tsx
+msgid "Accurate to about {accuracy} m — check the pin against the imagery and drag it if needed"
+msgstr "Accurate to about {accuracy} m — check the pin against the imagery and drag it if needed"
+
+#: src/components/AlertRuleForm.tsx
+#: src/components/OrchardAlerts.tsx
+msgid "Add alert"
+msgstr "Add alert"
+
+#: src/twin/FieldTwin.tsx
+msgid "Aerial photo of the orchard"
+msgstr "Aerial photo of the orchard"
+
+#: src/components/AlertRuleForm.tsx
+msgid "Alert me when"
+msgstr "Alert me when"
+
+#: src/components/OrchardAlerts.tsx
+msgid "Alerts"
+msgstr "Alerts"
+
+#: src/components/OrchardAlerts.tsx
+msgid "Alerts could not be loaded."
+msgstr "Alerts could not be loaded."
+
+#: src/components/AlertRuleForm.tsx
+msgid "Alerts when: <0>{condition}</0>"
+msgstr "Alerts when: <0>{condition}</0>"
+
+#: src/components/OrchardOverview.tsx
+msgid "Ambient temperature across stations"
+msgstr "Ambient temperature across stations"
+
+#: src/components/AppAreaChart.tsx
+msgid "Ambient temperature readings"
+msgstr "Ambient temperature readings"
+
+#: src/components/InviteForm.tsx
+msgid "an orchard"
+msgstr "an orchard"
+
+#: src/twin/FieldTwin.tsx
+msgid "Area"
+msgstr "Area"
+
+#: src/components/AppAreaChart.tsx
+msgid "Battery"
+msgstr "Battery"
+
+#: src/components/AppSideBar.tsx
+msgid "Battery {level}"
+msgstr "Battery {level}"
+
+#: src/lib/alerts.ts
+msgid "Battery voltage"
+msgstr "Battery voltage"
+
+#: src/components/AlertRuleForm.tsx
+msgid "below"
+msgstr "below"
+
+#: src/twin/FieldTwin.tsx
+msgid "Cadastral municipality"
+msgstr "Cadastral municipality"
+
+#: src/lib/people.ts
+msgid "Can see the stations and their readings, and change the orchard and its stations."
+msgstr "Can see the stations and their readings, and change the orchard and its stations."
+
+#: src/lib/people.ts
+msgid "Can see the stations and their readings."
+msgstr "Can see the stations and their readings."
+
+#: src/components/OrchardAlerts.tsx
+#: src/components/OrchardOverview.tsx
+#: src/components/OrchardPeople.tsx
+#: src/components/StationOverview.tsx
+msgid "Cancel"
+msgstr "Cancel"
+
+#: src/twin/FieldTwin.tsx
+msgid "change"
+msgstr "change"
+
+#: src/components/LanguageSwitcher.tsx
+msgid "Change language"
+msgstr "Change language"
+
+#: src/twin/FieldTwin.tsx
+msgid "Change the parcel"
+msgstr "Change the parcel"
+
+#: src/components/InviteForm.tsx
+msgid "Choose at least one orchard."
+msgstr "Choose at least one orchard."
+
+#: src/components/InviteForm.tsx
+msgid "Clear all"
+msgstr "Clear all"
+
+#: src/components/ui/sheet.tsx
+msgid "Close"
+msgstr "Close"
+
+#: src/components/SetStationLocation.tsx
+msgid "Couldn't get a position fix in time. Try again with a clear view of the sky, or place the pin on the map."
+msgstr "Couldn't get a position fix in time. Try again with a clear view of the sky, or place the pin on the map."
+
+#: src/components/CreateStation.tsx
+msgid "Create a Station"
+msgstr "Create a Station"
+
+#: src/components/CreateOrchard.tsx
+msgid "Create an Orchard"
+msgstr "Create an Orchard"
+
+#: src/components/AppSideBar.tsx
+msgid "Create Orchard"
+msgstr "Create Orchard"
+
+#: src/components/AppSideBar.tsx
+msgid "Create Station"
+msgstr "Create Station"
+
+#: src/components/ModeToggle.tsx
+msgid "Dark"
+msgstr "Dark"
+
+#: src/components/InviteBanner.tsx
+msgid "Decline"
+msgstr "Decline"
+
+#: src/components/InviteBanner.tsx
+msgid "Decline all"
+msgstr "Decline all"
+
+#: src/components/OrchardAlerts.tsx
+#: src/components/OrchardOverview.tsx
+#: src/components/StationOverview.tsx
+msgid "Delete"
+msgstr "Delete"
+
+#: src/components/OrchardAlerts.tsx
+msgid "Delete \"{name}\"?"
+msgstr "Delete \"{name}\"?"
+
+#: src/components/OrchardOverview.tsx
+msgid "Delete \"{orchardName}\"?"
+msgstr "Delete \"{orchardName}\"?"
+
+#: src/components/StationOverview.tsx
+msgid "Delete \"{stationName}\"?"
+msgstr "Delete \"{stationName}\"?"
+
+#: src/components/OrchardAlerts.tsx
+msgid "Delete {name}"
+msgstr "Delete {name}"
+
+#: src/components/AppAreaChart.tsx
+msgid "Device battery charge"
+msgstr "Device battery charge"
+
+#: src/components/ui/sidebar.tsx
+msgid "Displays the mobile sidebar."
+msgstr "Displays the mobile sidebar."
+
+#: src/components/InviteForm.tsx
+msgid "Done"
+msgstr "Done"
+
+#: src/twin/FieldTwin.tsx
+msgid "dry"
+msgstr "dry"
+
+#: src/components/AlertRuleForm.tsx
+msgid "e.g. Act early on cold nights"
+msgstr "e.g. Act early on cold nights"
+
+#: src/components/OrchardAlerts.tsx
+msgid "Edit"
+msgstr "Edit"
+
+#: src/components/OrchardAlerts.tsx
+msgid "Edit {name}"
+msgstr "Edit {name}"
+
+#: src/components/AlertRuleForm.tsx
+msgid "Edit alert"
+msgstr "Edit alert"
+
+#: src/lib/alerts.ts
+msgid "Email"
+msgstr "Email"
+
+#: src/components/InviteForm.tsx
+msgid "Email address"
+msgstr "Email address"
+
+#: src/components/OrchardAlerts.tsx
+msgid "Email off"
+msgstr "Email off"
+
+#: src/components/OrchardAlerts.tsx
+msgid "Email on"
+msgstr "Email on"
+
+#: src/components/CreateStation.tsx
+#: src/components/RenameStation.tsx
+msgid "Enter a name."
+msgstr "Enter a name."
+
+#: src/lib/apiError.ts
+msgid "Enter a valid email address."
+msgstr "Enter a valid email address."
+
+#: src/twin/FieldTwin.tsx
+msgid "Enter one land-registry parcel of the orchard. Its outline and area are found automatically."
+msgstr "Enter one land-registry parcel of the orchard. Its outline and area are found automatically."
+
+#: src/components/InviteForm.tsx
+msgid "Enter the email address of the person you want to invite."
+msgstr "Enter the email address of the person you want to invite."
+
+#: src/components/AlertRuleForm.tsx
+msgid "Enter the minutes as a whole number."
+msgstr "Enter the minutes as a whole number."
+
+#: src/components/AlertRuleForm.tsx
+msgid "Enter the value the alert should fire at."
+msgstr "Enter the value the alert should fire at."
+
+#: src/components/AppAreaChart.tsx
+#: src/components/AppSideBar.tsx
+#: src/components/OrchardOverview.tsx
+msgid "Failed to load"
+msgstr "Failed to load"
+
+#: src/components/CreateOrchard.tsx
+msgid "Finding the orchard…"
+msgstr "Finding the orchard…"
+
+#: src/components/OrchardAlerts.tsx
+msgid "Firing"
+msgstr "Firing"
+
+#: src/components/SetStationLocation.tsx
+msgid "Getting position…"
+msgstr "Getting position…"
+
+#: src/components/AlertRuleForm.tsx
+msgid "Give the alert a name of 2 to 64 characters."
+msgstr "Give the alert a name of 2 to 64 characters."
+
+#: src/twin/FieldTwin.tsx
+msgid "good"
+msgstr "good"
+
+#: src/lib/alerts.ts
+msgid "Humidity"
+msgstr "Humidity"
+
+#: src/components/InviteBanner.tsx
+msgid "Invitations"
+msgstr "Invitations"
+
+#: src/components/InviteForm.tsx
+msgid "Invite saved"
+msgstr "Invite saved"
+
+#: src/components/InviteForm.tsx
+#: src/components/OrchardPeople.tsx
+msgid "Invite someone"
+msgstr "Invite someone"
+
+#: src/components/OrchardPeople.tsx
+msgid "Invited"
+msgstr "Invited"
+
+#: src/components/InviteForm.tsx
+msgid "Inviting…"
+msgstr "Inviting…"
+
+#. Label of the below/above choice: the reading IS below a value
+#: src/components/AlertRuleForm.tsx
+msgid "Is"
+msgstr "Is"
+
+#: src/components/StationOverview.tsx
+msgid "Latest"
+msgstr "Latest"
+
+#: src/components/OrchardOverview.tsx
+msgid "Leave"
+msgstr "Leave"
+
+#: src/components/OrchardOverview.tsx
+msgid "Leave \"{orchardName}\"?"
+msgstr "Leave \"{orchardName}\"?"
+
+#: src/components/ModeToggle.tsx
+msgid "Light"
+msgstr "Light"
+
+#: src/components/Homepage.tsx
+msgid "Loading orchards..."
+msgstr "Loading orchards..."
+
+#: src/components/AppAreaChart.tsx
+#: src/components/OrchardOverview.tsx
+msgid "Loading..."
+msgstr "Loading..."
+
+#: src/components/StationOverview.tsx
+msgid "Location"
+msgstr "Location"
+
+#: src/components/SetStationLocation.tsx
+msgid "Location access was denied. Allow it in your browser settings, or place the pin on the map instead."
+msgstr "Location access was denied. Allow it in your browser settings, or place the pin on the map instead."
+
+#: src/lib/people.ts
+msgid "Manager"
+msgstr "Manager"
+
+#: src/components/CreateOrchard.tsx
+#: src/twin/FieldTwin.tsx
+msgid "Municipality"
+msgstr "Municipality"
+
+#: src/components/AlertRuleForm.tsx
+#: src/components/CreateOrchard.tsx
+#: src/components/CreateStation.tsx
+#: src/components/RenameOrchard.tsx
+#: src/components/RenameStation.tsx
+msgid "Name"
+msgstr "Name"
+
+#: src/components/OrchardAlerts.tsx
+msgid "No alerts have fired yet."
+msgstr "No alerts have fired yet."
+
+#: src/components/AlertRuleForm.tsx
+msgid "No data for (minutes)"
+msgstr "No data for (minutes)"
+
+#: src/lib/alerts.ts
+msgid "No data for {minutes} min"
+msgstr "No data for {minutes} min"
+
+#: src/components/AppAreaChart.tsx
+msgid "No data in this range"
+msgstr "No data in this range"
+
+#: src/components/InviteForm.tsx
+msgid "No email could be sent. Ask them to sign in with {address}: the invite is waiting for them there."
+msgstr "No email could be sent. Ask them to sign in with {address}: the invite is waiting for them there."
+
+#: src/twin/FieldTwin.tsx
+msgid "No land-registry parcel has been set for this orchard yet. Its owner or a manager can set one."
+msgstr "No land-registry parcel has been set for this orchard yet. Its owner or a manager can set one."
+
+#: src/twin/FieldTwin.tsx
+msgid "No location set"
+msgstr "No location set"
+
+#: src/components/SetStationLocation.tsx
+msgid "No location set yet."
+msgstr "No location set yet."
+
+#: src/components/OrchardOverview.tsx
+msgid "No stations in this orchard yet. Add one using the \"Create Station\" button in the sidebar."
+msgstr "No stations in this orchard yet. Add one using the \"Create Station\" button in the sidebar."
+
+#: src/components/AppSideBar.tsx
+msgid "No stations yet"
+msgstr "No stations yet"
+
+#: src/components/OrchardPeople.tsx
+msgid "Not accepted yet · as {role, select, manager {manager} other {viewer}} · invited {invitedOn}"
+msgstr "Not accepted yet · as {role, select, manager {manager} other {viewer}} · invited {invitedOn}"
+
+#: src/components/InviteForm.tsx
+msgid "Nothing to invite"
+msgstr "Nothing to invite"
+
+#: src/components/AlertRuleForm.tsx
+msgid "Off: the alert only shows up here in the app."
+msgstr "Off: the alert only shows up here in the app."
+
+#: src/components/CreateOrchard.tsx
+msgid "One land-registry parcel of the orchard. Its outline and area are found from it."
+msgstr "One land-registry parcel of the orchard. Its outline and area are found from it."
+
+#: src/components/CreateStation.tsx
+msgid "Orchard"
+msgstr "Orchard"
+
+#: src/components/AppSideBar.tsx
+msgid "Orchard Monitoring"
+msgstr "Orchard Monitoring"
+
+#: src/components/OrchardOverview.tsx
+msgid "Orchard not found"
+msgstr "Orchard not found"
+
+#: src/components/AppSideBar.tsx
+#: src/components/InviteForm.tsx
+msgid "Orchards"
+msgstr "Orchards"
+
+#: src/components/InviteForm.tsx
+msgid "Orchards you add later are not shared automatically."
+msgstr "Orchards you add later are not shared automatically."
+
+#: src/twin/FieldTwin.tsx
+msgid "Outside this plot"
+msgstr "Outside this plot"
+
+#: src/lib/people.ts
+msgid "Owner"
+msgstr "Owner"
+
+#: src/components/CreateOrchard.tsx
+#: src/twin/FieldTwin.tsx
+msgid "Parcel"
+msgstr "Parcel"
+
+#: src/twin/FieldTwin.tsx
+msgid "Parcel number"
+msgstr "Parcel number"
+
+#: src/components/CreateOrchard.tsx
+#: src/lib/apiError.ts
+#: src/twin/FieldTwin.tsx
+msgid "Parcel numbers look like 464 or 464/2."
+msgstr "Parcel numbers look like 464 or 464/2."
+
+#: src/components/OrchardPeople.tsx
+msgid "People"
+msgstr "People"
+
+#: src/lib/alerts.ts
+msgid "pH"
+msgstr "pH"
+
+#: src/components/CreateOrchard.tsx
+#: src/twin/FieldTwin.tsx
+msgid "Pick a municipality from the list."
+msgstr "Pick a municipality from the list."
+
+#: src/components/SetStationLocation.tsx
+msgid "Pin placed by hand"
+msgstr "Pin placed by hand"
+
+#: src/components/CreateStation.tsx
+msgid "Provision the physical device with these values now — the AppKey is shown only this once and can't be retrieved again later."
+msgstr "Provision the physical device with these values now — the AppKey is shown only this once and can't be retrieved again later."
+
+#: src/components/AlertRuleForm.tsx
+msgid "Reading"
+msgstr "Reading"
+
+#: src/components/OrchardAlerts.tsx
+msgid "Recent alerts"
+msgstr "Recent alerts"
+
+#: src/components/OrchardAlerts.tsx
+msgid "Recent alerts could not be loaded."
+msgstr "Recent alerts could not be loaded."
+
+#: src/components/OrchardOverview.tsx
+msgid "Relative to each sensor's dry/wet calibration"
+msgstr "Relative to each sensor's dry/wet calibration"
+
+#: src/components/AppAreaChart.tsx
+msgid "Relative to this sensor's dry/wet calibration"
+msgstr "Relative to this sensor's dry/wet calibration"
+
+#: src/components/OrchardPeople.tsx
+msgid "Remove"
+msgstr "Remove"
+
+#: src/components/OrchardPeople.tsx
+msgid "Remove {who}"
+msgstr "Remove {who}"
+
+#: src/components/OrchardPeople.tsx
+msgid "Remove {who}?"
+msgstr "Remove {who}?"
+
+#: src/components/SetStationLocation.tsx
+msgid "Remove location"
+msgstr "Remove location"
+
+#: src/components/OrchardOverview.tsx
+#: src/components/StationOverview.tsx
+msgid "Rename"
+msgstr "Rename"
+
+#: src/components/RenameOrchard.tsx
+msgid "Rename Orchard"
+msgstr "Rename Orchard"
+
+#: src/components/RenameStation.tsx
+msgid "Rename Station"
+msgstr "Rename Station"
+
+#: src/components/OrchardAlerts.tsx
+msgid "Resolved"
+msgstr "Resolved"
+
+#: src/components/OrchardPeople.tsx
+msgid "Revoke"
+msgstr "Revoke"
+
+#: src/components/InviteForm.tsx
+msgid "Role"
+msgstr "Role"
+
+#: src/components/OrchardPeople.tsx
+msgid "Role of {who}"
+msgstr "Role of {who}"
+
+#: src/components/RenameOrchard.tsx
+#: src/components/RenameStation.tsx
+msgid "Save"
+msgstr "Save"
+
+#: src/components/AlertRuleForm.tsx
+msgid "Save changes"
+msgstr "Save changes"
+
+#: src/components/SetStationLocation.tsx
+msgid "Save location"
+msgstr "Save location"
+
+#: src/components/AlertRuleForm.tsx
+#: src/components/SetStationLocation.tsx
+msgid "Saving…"
+msgstr "Saving…"
+
+#: src/components/Homepage.tsx
+msgid "Select a station from the sidebar to view metrics"
+msgstr "Select a station from the sidebar to view metrics"
+
+#: src/components/StationOverview.tsx
+msgid "Select a station to view metrics"
+msgstr "Select a station to view metrics"
+
+#: src/components/InviteForm.tsx
+msgid "Select all"
+msgstr "Select all"
+
+#: src/components/CreateStation.tsx
+msgid "Select an orchard"
+msgstr "Select an orchard"
+
+#: src/components/CreateStation.tsx
+msgid "Select an orchard."
+msgstr "Select an orchard."
+
+#: src/components/InviteForm.tsx
+msgid "Send invite"
+msgstr "Send invite"
+
+#: src/components/AlertRuleForm.tsx
+msgid "Send me an email"
+msgstr "Send me an email"
+
+#: src/components/OrchardAlerts.tsx
+msgid "Send test email"
+msgstr "Send test email"
+
+#: src/components/OrchardAlerts.tsx
+msgid "Sending…"
+msgstr "Sending…"
+
+#: src/components/OrchardAlerts.tsx
+msgid "Sends you a test mail, to check that alert emails reach you."
+msgstr "Sends you a test mail, to check that alert emails reach you."
+
+#: src/components/StationOverview.tsx
+msgid "Sensor metrics"
+msgstr "Sensor metrics"
+
+#: src/components/StationOverview.tsx
+msgid "Sensor metrics · {coordinates}"
+msgstr "Sensor metrics · {coordinates}"
+
+#: src/components/StationOverview.tsx
+msgid "Sensor metrics · no location set"
+msgstr "Sensor metrics · no location set"
+
+#: src/components/StationOverview.tsx
+msgid "Set location"
+msgstr "Set location"
+
+#: src/twin/FieldTwin.tsx
+msgid "Show orchard"
+msgstr "Show orchard"
+
+#: src/twin/FieldTwin.tsx
+msgid "Show this orchard from above"
+msgstr "Show this orchard from above"
+
+#: src/components/ui/sidebar.tsx
+msgid "Sidebar"
+msgstr "Sidebar"
+
+#: src/lib/alerts.ts
+#: src/twin/FieldTwin.tsx
+msgid "Soil moisture"
+msgstr "Soil moisture"
+
+#: src/components/AppAreaChart.tsx
+#: src/components/OrchardOverview.tsx
+msgid "Soil Moisture"
+msgstr "Soil Moisture"
+
+#: src/lib/apiError.ts
+msgid "Something went wrong. Please try again."
+msgstr "Something went wrong. Please try again."
+
+#: src/components/SetStationLocation.tsx
+msgid "Stand next to “{stationName}” and use your phone's position, then drag the pin if it's off. You can also click the map to place it by hand."
+msgstr "Stand next to “{stationName}” and use your phone's position, then drag the pin if it's off. You can also click the map to place it by hand."
+
+#: src/components/StationOverview.tsx
+msgid "Station"
+msgstr "Station"
+
+#: src/components/SetStationLocation.tsx
+msgid "Station location"
+msgstr "Station location"
+
+#: src/components/AlertRuleForm.tsx
+msgid "Stations report every 15 minutes, so use at least {MIN_OFFLINE_MINUTES} minutes (and at most 7 days)."
+msgstr "Stations report every 15 minutes, so use at least {MIN_OFFLINE_MINUTES} minutes (and at most 7 days)."
+
+#: src/components/AlertRuleForm.tsx
+msgid "Stations report every 15 minutes."
+msgstr "Stations report every 15 minutes."
+
+#: src/components/OrchardAlerts.tsx
+msgid "Stopped reporting"
+msgstr "Stopped reporting"
+
+#: src/components/CreateOrchard.tsx
+#: src/components/CreateStation.tsx
+msgid "Submit"
+msgstr "Submit"
+
+#: src/components/OrchardAlerts.tsx
+msgid "Switch off {name}"
+msgstr "Switch off {name}"
+
+#: src/components/OrchardAlerts.tsx
+msgid "Switch on {name}"
+msgstr "Switch on {name}"
+
+#: src/components/ModeToggle.tsx
+msgid "System"
+msgstr "System"
+
+#: src/components/OrchardPeople.tsx
+msgid "Take this invite back"
+msgstr "Take this invite back"
+
+#: src/components/AppAreaChart.tsx
+#: src/components/OrchardOverview.tsx
+#: src/lib/alerts.ts
+msgid "Temperature"
+msgstr "Temperature"
+
+#. Example of a municipality name
+#: src/components/CreateOrchard.tsx
+msgid "Terlan"
+msgstr "Terlan"
+
+#: src/components/OrchardAlerts.tsx
+msgid "Test sent to the address of your account. It can take a minute to arrive."
+msgstr "Test sent to the address of your account. It can take a minute to arrive."
+
+#: src/lib/apiError.ts
+msgid "That parcel has no cultivated plot in the farm register."
+msgstr "That parcel has no cultivated plot in the farm register."
+
+#: src/lib/apiError.ts
+msgid "The accounts could not be looked up. Please try again."
+msgstr "The accounts could not be looked up. Please try again."
+
+#: src/components/CreateOrchard.tsx
+msgid "The name of the orchard"
+msgstr "The name of the orchard"
+
+#: src/lib/apiError.ts
+msgid "The owner cannot be removed. Delete the orchard instead."
+msgstr "The owner cannot be removed. Delete the orchard instead."
+
+#: src/lib/apiError.ts
+msgid "The owner cannot leave. Delete the orchard instead."
+msgstr "The owner cannot leave. Delete the orchard instead."
+
+#: src/lib/apiError.ts
+msgid "The owner's role cannot be changed."
+msgstr "The owner's role cannot be changed."
+
+#: src/components/OrchardPeople.tsx
+msgid "The people with access could not be loaded."
+msgstr "The people with access could not be loaded."
+
+#: src/lib/apiError.ts
+msgid "The provincial geodata service did not answer. Please try again."
+msgstr "The provincial geodata service did not answer. Please try again."
+
+#: src/lib/apiError.ts
+msgid "The server could not be reached. Check your connection and try again."
+msgstr "The server could not be reached. Check your connection and try again."
+
+#: src/lib/apiError.ts
+msgid "The server did not accept this input. Check it and try again."
+msgstr "The server did not accept this input. Check it and try again."
+
+#: src/lib/apiError.ts
+msgid "The test notification could not be delivered."
+msgstr "The test notification could not be delivered."
+
+#: src/lib/apiError.ts
+msgid "There is no parcel with that number in that municipality."
+msgstr "There is no parcel with that number in that municipality."
+
+#: src/components/InviteForm.tsx
+msgid "They already had access to {skippedNames}."
+msgstr "They already had access to {skippedNames}."
+
+#: src/components/InviteForm.tsx
+msgid "They get an email and join by signing in with that address. You can take the invite back until they accept."
+msgstr "They get an email and join by signing in with that address. You can take the invite back until they accept."
+
+#: src/components/OrchardPeople.tsx
+msgid "They lose access to this orchard and their alerts for it are deleted. You can invite them again later."
+msgstr "They lose access to this orchard and their alerts for it are deleted. You can invite them again later."
+
+#: src/components/OrchardAlerts.tsx
+msgid "This alert is emailed to you. Click to turn that off."
+msgstr "This alert is emailed to you. Click to turn that off."
+
+#: src/components/OrchardAlerts.tsx
+msgid "This alert only shows up here. Click to also get an email."
+msgstr "This alert only shows up here. Click to also get an email."
+
+#: src/components/SetStationLocation.tsx
+msgid "This browser can't share its position. Place the pin on the map instead."
+msgstr "This browser can't share its position. Place the pin on the map instead."
+
+#: src/components/StationOverview.tsx
+msgid "This can't be undone."
+msgstr "This can't be undone."
+
+#: src/lib/apiError.ts
+msgid "This channel is not set up on the server yet."
+msgstr "This channel is not set up on the server yet."
+
+#: src/components/OrchardOverview.tsx
+msgid "This deletes the orchard and all of its stations. This can't be undone."
+msgstr "This deletes the orchard and all of its stations. This can't be undone."
+
+#: src/components/CreateStation.tsx
+msgid "This is your personal name for the device"
+msgstr "This is your personal name for the device"
+
+#: src/lib/apiError.ts
+msgid "This no longer exists, or you no longer have access to it."
+msgstr "This no longer exists, or you no longer have access to it."
+
+#: src/components/OrchardAlerts.tsx
+msgid "This removes your alert and its history. This can't be undone."
+msgstr "This removes your alert and its history. This can't be undone."
+
+#: src/components/AlertRuleForm.tsx
+msgid "To the address of your account."
+msgstr "To the address of your account."
+
+#: src/components/ui/sidebar.tsx
+msgid "Toggle Sidebar"
+msgstr "Toggle Sidebar"
+
+#: src/components/ModeToggle.tsx
+msgid "Toggle theme"
+msgstr "Toggle theme"
+
+#: src/components/OrchardPeople.tsx
+msgid "Unknown user"
+msgstr "Unknown user"
+
+#: src/lib/orchard.ts
+msgid "Use a name of 2 to 32 characters."
+msgstr "Use a name of 2 to 32 characters."
+
+#: src/components/SetStationLocation.tsx
+msgid "Use my location"
+msgstr "Use my location"
+
+#: src/components/AlertRuleForm.tsx
+msgid "Value"
+msgstr "Value"
+
+#: src/components/AlertRuleForm.tsx
+msgid "Value ({unit})"
+msgstr "Value ({unit})"
+
+#: src/lib/people.ts
+msgid "Viewer"
+msgstr "Viewer"
+
+#: src/components/InviteForm.tsx
+msgid "We sent them an email. They get access once they sign in with that address and accept."
+msgstr "We sent them an email. They get access once they sign in with that address and accept."
+
+#: src/components/Homepage.tsx
+msgid "Welcome to AgriNode"
+msgstr "Welcome to AgriNode"
+
+#: src/twin/FieldTwin.tsx
+msgid "wet"
+msgstr "wet"
+
+#: src/lib/apiError.ts
+msgid "What an alert watches cannot be changed. Delete it and add a new one."
+msgstr "What an alert watches cannot be changed. Delete it and add a new one."
+
+#: src/components/OrchardAlerts.tsx
+msgid "What your alerts fired in this orchard, newest first."
+msgstr "What your alerts fired in this orchard, newest first."
+
+#: src/components/OrchardPeople.tsx
+msgid "Who has access to this orchard. Only you, the owner, can change this."
+msgstr "Who has access to this orchard. Only you, the owner, can change this."
+
+#: src/lib/apiError.ts
+msgid "You are signed out. Sign in again."
+msgstr "You are signed out. Sign in again."
+
+#: src/components/OrchardAlerts.tsx
+msgid "You have no alerts for this orchard yet."
+msgstr "You have no alerts for this orchard yet."
+
+#: src/components/OrchardOverview.tsx
+msgid "You lose access to this orchard and your alerts for it are deleted. Its owner can invite you again."
+msgstr "You lose access to this orchard and your alerts for it are deleted. Its owner can invite you again."
+
+#: src/components/AlertRuleForm.tsx
+msgid "Your own alert for this orchard. It watches every station in it."
+msgstr "Your own alert for this orchard. It watches every station in it."
+
+#: src/components/OrchardAlerts.tsx
+msgid "Your own alerts for this orchard. Other members have theirs, so what you change here only affects you."
+msgstr "Your own alerts for this orchard. Other members have theirs, so what you change here only affects you."
+
+#: src/components/SetStationLocation.tsx
+msgid "Your position isn't available right now. Place the pin on the map instead."
+msgstr "Your position isn't available right now. Place the pin on the map instead."
+
+#: src/lib/apiError.ts
+msgid "Your role on this orchard does not allow this."
+msgstr "Your role on this orchard does not allow this."

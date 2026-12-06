@@ -136,7 +136,7 @@ func validateRule(in AlertRuleInput) (ruleFields, string) {
 func (s Server) GetAlertRules(ctx context.Context, request GetAlertRulesRequestObject) (GetAlertRulesResponseObject, error) {
 	userID, ok := userIDFromContext(ctx)
 	if !ok {
-		return GetAlertRules401JSONResponse(errorResponse(401, "unauthorized")), nil
+		return GetAlertRules401JSONResponse(errorResponse(401, Unauthorized, "unauthorized")), nil
 	}
 
 	rules, err := s.queries.ListAlertRulesForUser(ctx, db.ListAlertRulesForUserParams{
@@ -158,12 +158,12 @@ func (s Server) GetAlertRules(ctx context.Context, request GetAlertRulesRequestO
 func (s Server) CreateAlertRule(ctx context.Context, request CreateAlertRuleRequestObject) (CreateAlertRuleResponseObject, error) {
 	userID, ok := userIDFromContext(ctx)
 	if !ok {
-		return CreateAlertRule401JSONResponse(errorResponse(401, "unauthorized")), nil
+		return CreateAlertRule401JSONResponse(errorResponse(401, Unauthorized, "unauthorized")), nil
 	}
 
 	fields, problem := validateRule(*request.Body)
 	if problem != "" {
-		return CreateAlertRule400JSONResponse(errorResponse(400, problem)), nil
+		return CreateAlertRule400JSONResponse(errorResponse(400, InvalidRequest, problem)), nil
 	}
 
 	rule, err := s.queries.CreateAlertRule(ctx, db.CreateAlertRuleParams{
@@ -188,7 +188,7 @@ func (s Server) CreateAlertRule(ctx context.Context, request CreateAlertRuleRequ
 func (s Server) UpdateAlertRule(ctx context.Context, request UpdateAlertRuleRequestObject) (UpdateAlertRuleResponseObject, error) {
 	existing, err := s.queries.GetAlertRule(ctx, request.RuleId)
 	if errors.Is(err, pgx.ErrNoRows) {
-		return UpdateAlertRule404JSONResponse(errorResponse(404, "alert rule not found")), nil
+		return UpdateAlertRule404JSONResponse(errorResponse(404, NotFound, "alert rule not found")), nil
 	}
 	if err != nil {
 		return nil, err
@@ -196,10 +196,10 @@ func (s Server) UpdateAlertRule(ctx context.Context, request UpdateAlertRuleRequ
 
 	fields, problem := validateRule(*request.Body)
 	if problem != "" {
-		return UpdateAlertRule400JSONResponse(errorResponse(400, problem)), nil
+		return UpdateAlertRule400JSONResponse(errorResponse(400, InvalidRequest, problem)), nil
 	}
 	if fields.kind != existing.Kind {
-		return UpdateAlertRule400JSONResponse(errorResponse(400, "the kind of a rule cannot be changed")), nil
+		return UpdateAlertRule400JSONResponse(errorResponse(400, AlertKindImmutable, "the kind of a rule cannot be changed")), nil
 	}
 
 	rule, err := s.queries.UpdateAlertRule(ctx, db.UpdateAlertRuleParams{
@@ -238,7 +238,7 @@ func (s Server) DeleteAlertRule(ctx context.Context, request DeleteAlertRuleRequ
 func (s Server) GetAlertEvents(ctx context.Context, request GetAlertEventsRequestObject) (GetAlertEventsResponseObject, error) {
 	userID, ok := userIDFromContext(ctx)
 	if !ok {
-		return GetAlertEvents401JSONResponse(errorResponse(401, "unauthorized")), nil
+		return GetAlertEvents401JSONResponse(errorResponse(401, Unauthorized, "unauthorized")), nil
 	}
 
 	rows, err := s.queries.ListAlertEventsForUser(ctx, db.ListAlertEventsForUserParams{
@@ -284,17 +284,17 @@ func (s Server) GetAlertEvents(ctx context.Context, request GetAlertEventsReques
 func (s Server) SendTestNotification(ctx context.Context, request SendTestNotificationRequestObject) (SendTestNotificationResponseObject, error) {
 	userID, ok := userIDFromContext(ctx)
 	if !ok {
-		return SendTestNotification401JSONResponse(errorResponse(401, "unauthorized")), nil
+		return SendTestNotification401JSONResponse(errorResponse(401, Unauthorized, "unauthorized")), nil
 	}
 	channel := string(request.Body.Channel)
 	err := s.alerts.SendTest(ctx, userID, channel)
 	switch {
 	case errors.Is(err, alerting.ErrChannelUnavailable):
-		return SendTestNotification400JSONResponse(errorResponse(400, "this channel is not set up on the server yet")), nil
+		return SendTestNotification400JSONResponse(errorResponse(400, ChannelUnavailable, "this channel is not set up on the server yet")), nil
 	case err != nil:
 		// The detail (SMTP host, provider reply) stays in the server log.
 		log.Printf("error sending test notification to user %s over %s: %v", userID, channel, err)
-		return SendTestNotification502JSONResponse(errorResponse(502, "the test notification could not be delivered")), nil
+		return SendTestNotification502JSONResponse(errorResponse(502, TestNotificationFailed, "the test notification could not be delivered")), nil
 	}
 	return SendTestNotification204Response{}, nil
 }

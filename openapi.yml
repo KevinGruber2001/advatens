@@ -14,6 +14,8 @@ tags:
     description: Each member's own alert rules and incidents per orchard
   - name: member
     description: Who has access to an orchard, and invitations
+  - name: user
+    description: The caller's own settings
 
 servers:
   - url: http://localhost:8888
@@ -672,6 +674,36 @@ paths:
                 $ref: '#/components/schemas/Error'
         '502':
           description: The notification could not be delivered
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+  /me/locale:
+    put:
+      tags:
+        - user
+      summary: Tell the server which language the caller reads
+      description: The app reports its language on sign-in and when it is
+        changed. Emails to the caller (alerts, invitations) are written in it.
+      operationId: setMyLocale
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LocaleSetting'
+      responses:
+        '204':
+          description: Language saved
+        '400':
+          description: Not a language the server writes in
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Unauthorized
           content:
             application/json:
               schema:
@@ -1507,6 +1539,22 @@ components:
         channel:
           $ref: '#/components/schemas/NotificationChannel'
 
+    LocaleSetting:
+      type: object
+      required:
+        - locale
+      properties:
+        locale:
+          $ref: '#/components/schemas/Locale'
+
+    Locale:
+      type: string
+      description: A language the app and its emails are written in.
+      enum:
+        - en
+        - de
+        - it
+
     InvitableRole:
       type: string
       description: The roles an invite or a role change can give. Ownership
@@ -1657,9 +1705,34 @@ components:
         code:
           type: integer
           description: Error code
+        key:
+          $ref: '#/components/schemas/ErrorKey'
         message:
           type: string
-          description: Error description
+          description: Error description in English, for logs and API clients.
+            Apps show their own translated text for `key` instead.
+
+    ErrorKey:
+      type: string
+      description: What went wrong, as a stable identifier that clients translate.
+        Responses without one (unexpected failures) get a generic message.
+      enum:
+        - unauthorized
+        - forbidden
+        - not_found
+        - invalid_request
+        - invalid_email
+        - alert_kind_immutable
+        - channel_unavailable
+        - test_notification_failed
+        - user_lookup_failed
+        - owner_role_fixed
+        - owner_cannot_be_removed
+        - owner_cannot_leave
+        - parcel_number_invalid
+        - parcel_not_found
+        - parcel_without_plot
+        - geodata_unavailable
 
   securitySchemes:
     bearerAuth:

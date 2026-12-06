@@ -7,6 +7,10 @@ import { useMutation, useQueryClient } from "@tanstack/react-query"
 import { useApiClient } from "../hooks/useApiClient"
 import { useOrchards } from "@/hooks/useOrchards"
 import { Copy, Check } from "lucide-react"
+import { t } from "@lingui/core/macro"
+import { Trans } from "@lingui/react/macro"
+import { useLocale } from "@/lib/i18n"
+import { says } from "@/lib/zod"
 import {
   Form,
   FormControl,
@@ -53,14 +57,21 @@ function CopyLine({ label, value }: { label: string; value: string }) {
   )
 }
 
+// The API's schema, with messages for what the form can get wrong.
+const formSchema = schemas.StationCreate.extend({
+  name: z.string(says(() => t`Enter a name.`)).min(1),
+  orchard_id: z.string(says(() => t`Select an orchard.`)).uuid(),
+})
+
 function CreateStation() {
-  type FormData = z.infer<typeof schemas.StationCreate>
+  type FormData = z.infer<typeof formSchema>
   const apiClient = useApiClient()
   const queryClient = useQueryClient()
   const { data: orchards } = useOrchards()
+  useLocale()
 
   const form = useForm<FormData>({
-    resolver: zodResolver(schemas.StationCreate),
+    resolver: zodResolver(formSchema),
     defaultValues: {
       name: "",
       orchard_id: "",
@@ -82,14 +93,19 @@ function CreateStation() {
 
   if (mutation.isSuccess) {
     const credentials = mutation.data
+    const stationName = credentials.name
     return (
       <SheetHeader>
-        <SheetTitle className="mb-1">"{credentials.name}" created</SheetTitle>
+        <SheetTitle className="mb-1">
+          <Trans>"{stationName}" created</Trans>
+        </SheetTitle>
         <SheetDescription asChild>
           <div className="space-y-6">
             <p className="text-sm">
-              Provision the physical device with these values now — the AppKey
-              is shown only this once and can't be retrieved again later.
+              <Trans>
+                Provision the physical device with these values now — the AppKey is shown only this once and can't
+                be retrieved again later.
+              </Trans>
             </p>
             <div className="space-y-4">
               <CopyLine label="AT+DEVEUI" value={`AT+DEVEUI=${credentials.device_id}`} />
@@ -105,7 +121,9 @@ function CreateStation() {
   return (
     <>
       <SheetHeader>
-        <SheetTitle className="mb-4">Create a Station</SheetTitle>
+        <SheetTitle className="mb-4">
+          <Trans>Create a Station</Trans>
+        </SheetTitle>
         <SheetDescription asChild>
           <Form {...form}>
             <form className="space-y-8" onSubmit={form.handleSubmit(onSubmit)}>
@@ -114,12 +132,14 @@ function CreateStation() {
                 name="name"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Name</FormLabel>
+                    <FormLabel>
+                      <Trans>Name</Trans>
+                    </FormLabel>
                     <FormControl>
                       <Input {...field} />
                     </FormControl>
                     <FormDescription>
-                      This your personal name for the Device
+                      <Trans>This is your personal name for the device</Trans>
                     </FormDescription>
                     <FormMessage />
                   </FormItem>
@@ -130,14 +150,16 @@ function CreateStation() {
                 name="orchard_id"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Orchard</FormLabel>
+                    <FormLabel>
+                      <Trans>Orchard</Trans>
+                    </FormLabel>
                     <FormControl>
                       <select
                         {...field}
                         className="file:text-foreground placeholder:text-muted-foreground dark:bg-input/30 border-input h-9 w-full min-w-0 rounded-md border bg-transparent px-3 py-1 text-base shadow-xs outline-none focus-visible:border-ring focus-visible:ring-ring/50 focus-visible:ring-[3px] md:text-sm"
                       >
                         <option value="" disabled>
-                          Select an orchard
+                          {t`Select an orchard`}
                         </option>
                         {orchards?.map((orchard) => (
                           <option key={orchard.id} value={orchard.id}>
@@ -150,7 +172,9 @@ function CreateStation() {
                   </FormItem>
                 )}
               />
-              <Button type="submit">Submit</Button>
+              <Button type="submit">
+                <Trans>Submit</Trans>
+              </Button>
             </form>
           </Form>
         </SheetDescription>

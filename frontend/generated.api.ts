@@ -86,6 +86,10 @@ type AlertEvent = {
 type TestNotification = {
   channel: NotificationChannel;
 };
+type LocaleSetting = {
+  locale: Locale;
+};
+type Locale = "en" | "de" | "it";
 type InviteCreate = {
   email: string;
   role: InvitableRole;
@@ -117,6 +121,28 @@ type MyInvite = {
   role: InvitableRole;
   invited_by?: string | undefined;
 };
+type Error = Partial<{
+  code: number;
+  key: ErrorKey;
+  message: string;
+}>;
+type ErrorKey =
+  | "unauthorized"
+  | "forbidden"
+  | "not_found"
+  | "invalid_request"
+  | "invalid_email"
+  | "alert_kind_immutable"
+  | "channel_unavailable"
+  | "test_notification_failed"
+  | "user_lookup_failed"
+  | "owner_role_fixed"
+  | "owner_cannot_be_removed"
+  | "owner_cannot_leave"
+  | "parcel_number_invalid"
+  | "parcel_not_found"
+  | "parcel_without_plot"
+  | "geodata_unavailable";
 
 const Parcel: z.ZodType<Parcel> = z
   .object({
@@ -169,8 +195,26 @@ const Orchard: z.ZodType<Orchard> = z
   })
   .strict()
   .passthrough();
-const Error = z
-  .object({ code: z.number().int(), message: z.string() })
+const ErrorKey = z.enum([
+  "unauthorized",
+  "forbidden",
+  "not_found",
+  "invalid_request",
+  "invalid_email",
+  "alert_kind_immutable",
+  "channel_unavailable",
+  "test_notification_failed",
+  "user_lookup_failed",
+  "owner_role_fixed",
+  "owner_cannot_be_removed",
+  "owner_cannot_leave",
+  "parcel_number_invalid",
+  "parcel_not_found",
+  "parcel_without_plot",
+  "geodata_unavailable",
+]);
+const Error: z.ZodType<Error> = z
+  .object({ code: z.number().int(), key: ErrorKey, message: z.string() })
   .partial()
   .strict()
   .passthrough();
@@ -258,6 +302,11 @@ const TestNotification: z.ZodType<TestNotification> = z
   .object({ channel: NotificationChannel })
   .strict()
   .passthrough();
+const Locale = z.enum(["en", "de", "it"]);
+const LocaleSetting: z.ZodType<LocaleSetting> = z
+  .object({ locale: Locale })
+  .strict()
+  .passthrough();
 const InvitableRole = z.enum(["viewer", "manager"]);
 const InviteCreate: z.ZodType<InviteCreate> = z
   .object({
@@ -338,6 +387,7 @@ export const schemas = {
   Station,
   Plot,
   Orchard,
+  ErrorKey,
   Error,
   OrchardUpdate,
   StationCreate,
@@ -351,6 +401,8 @@ export const schemas = {
   AlertRuleInput,
   AlertEvent,
   TestNotification,
+  Locale,
+  LocaleSetting,
   InvitableRole,
   InviteCreate,
   InviteResult,
@@ -539,6 +591,33 @@ const endpoints = makeApi([
       {
         status: 502,
         description: `The account directory could not be reached`,
+        schema: Error,
+      },
+    ],
+  },
+  {
+    method: "put",
+    path: "/me/locale",
+    alias: "setMyLocale",
+    description: `The app reports its language on sign-in and when it is changed. Emails to the caller (alerts, invitations) are written in it.`,
+    requestFormat: "json",
+    parameters: [
+      {
+        name: "body",
+        type: "Body",
+        schema: LocaleSetting,
+      },
+    ],
+    response: z.void(),
+    errors: [
+      {
+        status: 400,
+        description: `Not a language the server writes in`,
+        schema: Error,
+      },
+      {
+        status: 401,
+        description: `Unauthorized`,
         schema: Error,
       },
     ],

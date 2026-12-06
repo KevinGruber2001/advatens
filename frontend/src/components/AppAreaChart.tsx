@@ -12,7 +12,11 @@ import {
   type ChartConfig,
 } from "./ui/chart"
 import { Area, AreaChart, CartesianGrid, ReferenceArea, XAxis, YAxis } from "recharts"
+import { i18n, type MessageDescriptor } from "@lingui/core"
+import { msg } from "@lingui/core/macro"
+import { Trans } from "@lingui/react/macro"
 import { useMetrics } from "@/hooks/useMetrics"
+import { useFormat } from "@/lib/format"
 import type z from "zod"
 import type { schemas } from "generated.api"
 
@@ -20,27 +24,33 @@ type MetricType = z.infer<typeof schemas.Metric>["metric_type"]
 
 const metricConfig: Record<
   string,
-  { label: string; unit: string; color: string; description: string; fallbackDomain: [number, number] }
+  {
+    label: MessageDescriptor
+    unit: string
+    color: string
+    description: MessageDescriptor
+    fallbackDomain: [number, number]
+  }
 > = {
   temperature: {
-    label: "Temperature",
+    label: msg`Temperature`,
     unit: "°C",
     color: "var(--chart-1)",
-    description: "Ambient temperature readings",
+    description: msg`Ambient temperature readings`,
     fallbackDomain: [0, 40],
   },
   soil_moisture: {
-    label: "Soil Moisture",
+    label: msg`Soil Moisture`,
     unit: "%",
     color: "var(--chart-2)",
-    description: "Relative to this sensor's dry/wet calibration",
+    description: msg`Relative to this sensor's dry/wet calibration`,
     fallbackDomain: [0, 100],
   },
   battery_level: {
-    label: "Battery",
+    label: msg`Battery`,
     unit: "%",
     color: "var(--chart-4)",
-    description: "Device battery charge",
+    description: msg`Device battery charge`,
     fallbackDomain: [0, 100],
   },
 }
@@ -64,12 +74,14 @@ interface AppAreaChartProps {
 
 function AppAreaChart({ stationId, metricType, startTime, endTime, valueTransform }: AppAreaChartProps) {
   const { data, isPending, isError } = useMetrics(stationId, metricType, startTime, endTime)
-  const config = metricConfig[metricType] ?? {
-    label: metricType,
-    unit: "",
-    color: "var(--chart-1)",
-    description: "",
-    fallbackDomain: [0, 100] as [number, number],
+  const format = useFormat()
+  const known = metricConfig[metricType]
+  const config = {
+    label: known ? i18n._(known.label) : metricType,
+    unit: known?.unit ?? "",
+    color: known?.color ?? "var(--chart-1)",
+    description: known ? i18n._(known.description) : "",
+    fallbackDomain: known?.fallbackDomain ?? ([0, 100] as [number, number]),
   }
 
   const chartConfig = {
@@ -156,16 +168,10 @@ function AppAreaChart({ stationId, metricType, startTime, endTime, valueTransfor
         })()
       : undefined
 
-  const formatTime = (time: number) => {
-    const d = new Date(time)
-    if (isDailyTicks) {
-      return d.toLocaleDateString([], { weekday: "short" })
-    }
-    return d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })
-  }
+  const formatTime = (time: number) => (isDailyTicks ? format.weekday(time) : format.time(time))
 
   const formatYAxis = (value: number) => {
-    return `${value.toFixed(0)}${config.unit}`
+    return `${format.number(value, 0)}${config.unit}`
   }
 
   const latestRaw = data?.[data.length - 1]?.value
@@ -177,13 +183,17 @@ function AppAreaChart({ stationId, metricType, startTime, endTime, valueTransfor
         <CardDescription>{config.description}</CardDescription>
         <CardTitle className="flex items-baseline gap-1.5">
           {isPending ? (
-            <span className="text-muted-foreground text-sm font-normal">Loading...</span>
+            <span className="text-muted-foreground text-sm font-normal">
+              <Trans>Loading...</Trans>
+            </span>
           ) : isError ? (
-            <span className="text-destructive text-sm font-normal">Failed to load</span>
+            <span className="text-destructive text-sm font-normal">
+              <Trans>Failed to load</Trans>
+            </span>
           ) : (
             <>
               <span className="text-2xl tabular-nums">
-                {latestValue?.toFixed(1)}
+                {latestValue === undefined ? undefined : format.number(latestValue, 1)}
               </span>
               <span className="text-sm font-normal text-muted-foreground">
                 {config.unit}
@@ -195,7 +205,7 @@ function AppAreaChart({ stationId, metricType, startTime, endTime, valueTransfor
       <CardContent className="relative px-2 pt-0 pb-4">
         {!isPending && !isError && !hasData && (
           <span className="pointer-events-none absolute inset-0 z-10 flex items-center justify-center text-sm text-muted-foreground">
-            No data in this range
+            <Trans>No data in this range</Trans>
           </span>
         )}
         {!isPending && !isError && (
@@ -258,15 +268,10 @@ function AppAreaChart({ stationId, metricType, startTime, endTime, valueTransfor
                     labelFormatter={(_label, payload) => {
                       const ts = payload?.[0]?.payload?.timestamp
                       if (!ts) return ""
-                      return new Date(ts).toLocaleString([], {
-                        month: "short",
-                        day: "numeric",
-                        hour: "2-digit",
-                        minute: "2-digit",
-                      })
+                      return format.dateTime(ts)
                     }}
                     formatter={(value) => [
-                      `${Number(value).toFixed(1)}${config.unit}`,
+                      `${format.number(Number(value), 1)}${config.unit}`,
                       config.label,
                     ]}
                   />

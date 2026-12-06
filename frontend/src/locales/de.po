@@ -1,0 +1,987 @@
+msgid ""
+msgstr ""
+"POT-Creation-Date: 2026-12-06 20:01+0100\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=utf-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"X-Generator: @lingui/cli\n"
+"Language: de\n"
+
+#: src/components/CreateStation.tsx
+msgid "\"{stationName}\" created"
+msgstr "„{stationName}“ erstellt"
+
+#: src/components/InviteForm.tsx
+msgid "{address} already has access to {skippedNames}."
+msgstr "{address} hat bereits Zugriff auf {skippedNames}."
+
+#: src/components/InviteForm.tsx
+msgid "{address} is invited to {invitedNames}."
+msgstr "{address} ist zu {invitedNames} eingeladen."
+
+#: src/components/InviteBanner.tsx
+msgid "{count, plural, one {You are invited to an orchard} other {You are invited to # orchards}}"
+msgstr "{count, plural, one {Einladung zu einer Obstanlage} other {Einladung zu # Obstanlagen}}"
+
+#: src/lib/people.ts
+msgid "{first} and {more} more"
+msgstr "{first} und {more} weitere"
+
+#: src/lib/alerts.ts
+msgid "{hours, plural, one {No data for # hour} other {No data for # hours}}"
+msgstr "{hours, plural, one {Keine Daten seit # Stunde} other {Keine Daten seit # Stunden}}"
+
+#: src/lib/alerts.ts
+msgid "{label} above {value}"
+msgstr "{label} über {value}"
+
+#: src/lib/alerts.ts
+msgid "{label} below {value}"
+msgstr "{label} unter {value}"
+
+#: src/components/OrchardOverview.tsx
+msgid "{stationCount, plural, one {# station — last 48 hours} other {# stations — last 48 hours}}"
+msgstr "{stationCount, plural, one {# Station — letzte 48 Stunden} other {# Stationen — letzte 48 Stunden}}"
+
+#: src/components/OrchardAlerts.tsx
+msgid "{value} (alert above {limit})"
+msgstr "{value} (Alarm über {limit})"
+
+#: src/components/OrchardAlerts.tsx
+msgid "{value} (alert below {limit})"
+msgstr "{value} (Alarm unter {limit})"
+
+#: src/lib/alerts.ts
+msgid "{voltage} is about {charge} % charge."
+msgstr "{voltage} entspricht etwa {charge} % Ladung."
+
+#: src/twin/southTyrol.ts
+msgid "© Autonome Provinz Bozen – Südtirol · Orthofoto 2023 · CC BY 4.0"
+msgstr "© Autonome Provinz Bozen – Südtirol · Orthofoto 2023 · CC BY 4.0"
+
+#: src/components/Homepage.tsx
+msgid "<0>{orchardCount}</0> {orchardCount, plural, one {Orchard} other {Orchards}}"
+msgstr "<0>{orchardCount}</0> {orchardCount, plural, one {Obstanlage} other {Obstanlagen}}"
+
+#: src/components/InviteBanner.tsx
+msgid "<0>{orchardName}</0> as {role, select, manager {manager} other {viewer}}"
+msgstr "<0>{orchardName}</0> als {role, select, manager {Verwalter} other {Betrachter}}"
+
+#: src/components/InviteBanner.tsx
+msgid "<0>{orchardName}</0> as {role, select, manager {manager} other {viewer}}, from {inviter}"
+msgstr "<0>{orchardName}</0> als {role, select, manager {Verwalter} other {Betrachter}}, von {inviter}"
+
+#: src/components/OrchardAlerts.tsx
+msgid "<0>{ruleName}</0> at <1>{stationName}</1>"
+msgstr "<0>{ruleName}</0> bei <1>{stationName}</1>"
+
+#: src/components/Homepage.tsx
+msgid "<0>{stationCount}</0> {stationCount, plural, one {Station} other {Stations}}"
+msgstr "<0>{stationCount}</0> {stationCount, plural, one {Station} other {Stationen}}"
+
+#: src/components/StationOverview.tsx
+msgid "24h"
+msgstr "24 Std."
+
+#: src/components/StationOverview.tsx
+msgid "48h"
+msgstr "48 Std."
+
+#: src/components/StationOverview.tsx
+msgid "6h"
+msgstr "6 Std."
+
+#: src/components/StationOverview.tsx
+msgid "7d"
+msgstr "7 Tage"
+
+#: src/components/AlertRuleForm.tsx
+msgid "A reading crosses a value"
+msgstr "ein Messwert einen Grenzwert über- oder unterschreitet"
+
+#: src/components/AlertRuleForm.tsx
+msgid "A station stops reporting"
+msgstr "eine Station keine Daten mehr sendet"
+
+#: src/components/AlertRuleForm.tsx
+msgid "above"
+msgstr "über"
+
+#: src/components/InviteBanner.tsx
+msgid "Accept"
+msgstr "Annehmen"
+
+#: src/components/InviteBanner.tsx
+msgid "Accept all"
+msgstr "Alle annehmen"
+
+#: src/components/SetStationLocation.tsx
+msgid "Accurate to about {accuracy} m"
+msgstr "Auf etwa {accuracy} m genau"
+
+#: src/components/SetStationLocation.tsx
+msgid "Accurate to about {accuracy} m — check the pin against the imagery and drag it if needed"
+msgstr "Auf etwa {accuracy} m genau — Markierung mit dem Luftbild vergleichen und bei Bedarf verschieben"
+
+#: src/components/AlertRuleForm.tsx
+#: src/components/OrchardAlerts.tsx
+msgid "Add alert"
+msgstr "Alarm hinzufügen"
+
+#: src/twin/FieldTwin.tsx
+msgid "Aerial photo of the orchard"
+msgstr "Luftbild der Obstanlage"
+
+#: src/components/AlertRuleForm.tsx
+msgid "Alert me when"
+msgstr "Alarm auslösen, wenn"
+
+#: src/components/OrchardAlerts.tsx
+msgid "Alerts"
+msgstr "Alarme"
+
+#: src/components/OrchardAlerts.tsx
+msgid "Alerts could not be loaded."
+msgstr "Die Alarme konnten nicht geladen werden."
+
+#: src/components/AlertRuleForm.tsx
+msgid "Alerts when: <0>{condition}</0>"
+msgstr "Löst aus bei: <0>{condition}</0>"
+
+#: src/components/OrchardOverview.tsx
+msgid "Ambient temperature across stations"
+msgstr "Lufttemperatur aller Stationen"
+
+#: src/components/AppAreaChart.tsx
+msgid "Ambient temperature readings"
+msgstr "Messwerte der Lufttemperatur"
+
+#: src/components/InviteForm.tsx
+msgid "an orchard"
+msgstr "(unbekannte Obstanlage)"
+
+#: src/twin/FieldTwin.tsx
+msgid "Area"
+msgstr "Fläche"
+
+#: src/components/AppAreaChart.tsx
+msgid "Battery"
+msgstr "Akku"
+
+#: src/components/AppSideBar.tsx
+msgid "Battery {level}"
+msgstr "Akku {level}"
+
+#: src/lib/alerts.ts
+msgid "Battery voltage"
+msgstr "Akkuspannung"
+
+#: src/components/AlertRuleForm.tsx
+msgid "below"
+msgstr "unter"
+
+#: src/twin/FieldTwin.tsx
+msgid "Cadastral municipality"
+msgstr "Katastralgemeinde"
+
+#: src/lib/people.ts
+msgid "Can see the stations and their readings, and change the orchard and its stations."
+msgstr "Kann die Stationen und ihre Messwerte sehen sowie die Obstanlage und ihre Stationen ändern."
+
+#: src/lib/people.ts
+msgid "Can see the stations and their readings."
+msgstr "Kann die Stationen und ihre Messwerte sehen."
+
+#: src/components/OrchardAlerts.tsx
+#: src/components/OrchardOverview.tsx
+#: src/components/OrchardPeople.tsx
+#: src/components/StationOverview.tsx
+msgid "Cancel"
+msgstr "Abbrechen"
+
+#: src/twin/FieldTwin.tsx
+msgid "change"
+msgstr "ändern"
+
+#: src/components/LanguageSwitcher.tsx
+msgid "Change language"
+msgstr "Sprache ändern"
+
+#: src/twin/FieldTwin.tsx
+msgid "Change the parcel"
+msgstr "Parzelle ändern"
+
+#: src/components/InviteForm.tsx
+msgid "Choose at least one orchard."
+msgstr "Mindestens eine Obstanlage auswählen."
+
+#: src/components/InviteForm.tsx
+msgid "Clear all"
+msgstr "Alle abwählen"
+
+#: src/components/ui/sheet.tsx
+msgid "Close"
+msgstr "Schließen"
+
+#: src/components/SetStationLocation.tsx
+msgid "Couldn't get a position fix in time. Try again with a clear view of the sky, or place the pin on the map."
+msgstr "Die Position konnte nicht rechtzeitig bestimmt werden. Mit freier Sicht zum Himmel erneut versuchen oder die Markierung auf der Karte setzen."
+
+#: src/components/CreateStation.tsx
+msgid "Create a Station"
+msgstr "Station erstellen"
+
+#: src/components/CreateOrchard.tsx
+msgid "Create an Orchard"
+msgstr "Obstanlage erstellen"
+
+#: src/components/AppSideBar.tsx
+msgid "Create Orchard"
+msgstr "Obstanlage erstellen"
+
+#: src/components/AppSideBar.tsx
+msgid "Create Station"
+msgstr "Station erstellen"
+
+#: src/components/ModeToggle.tsx
+msgid "Dark"
+msgstr "Dunkel"
+
+#: src/components/InviteBanner.tsx
+msgid "Decline"
+msgstr "Ablehnen"
+
+#: src/components/InviteBanner.tsx
+msgid "Decline all"
+msgstr "Alle ablehnen"
+
+#: src/components/OrchardAlerts.tsx
+#: src/components/OrchardOverview.tsx
+#: src/components/StationOverview.tsx
+msgid "Delete"
+msgstr "Löschen"
+
+#: src/components/OrchardAlerts.tsx
+msgid "Delete \"{name}\"?"
+msgstr "„{name}“ löschen?"
+
+#: src/components/OrchardOverview.tsx
+msgid "Delete \"{orchardName}\"?"
+msgstr "„{orchardName}“ löschen?"
+
+#: src/components/StationOverview.tsx
+msgid "Delete \"{stationName}\"?"
+msgstr "„{stationName}“ löschen?"
+
+#: src/components/OrchardAlerts.tsx
+msgid "Delete {name}"
+msgstr "{name} löschen"
+
+#: src/components/AppAreaChart.tsx
+msgid "Device battery charge"
+msgstr "Ladestand des Geräteakkus"
+
+#: src/components/ui/sidebar.tsx
+msgid "Displays the mobile sidebar."
+msgstr "Zeigt die mobile Seitenleiste an."
+
+#: src/components/InviteForm.tsx
+msgid "Done"
+msgstr "Fertig"
+
+#: src/twin/FieldTwin.tsx
+msgid "dry"
+msgstr "trocken"
+
+#: src/components/AlertRuleForm.tsx
+msgid "e.g. Act early on cold nights"
+msgstr "z. B. Frühzeitig handeln in kalten Nächten"
+
+#: src/components/OrchardAlerts.tsx
+msgid "Edit"
+msgstr "Bearbeiten"
+
+#: src/components/OrchardAlerts.tsx
+msgid "Edit {name}"
+msgstr "{name} bearbeiten"
+
+#: src/components/AlertRuleForm.tsx
+msgid "Edit alert"
+msgstr "Alarm bearbeiten"
+
+#: src/lib/alerts.ts
+msgid "Email"
+msgstr "E-Mail"
+
+#: src/components/InviteForm.tsx
+msgid "Email address"
+msgstr "E-Mail-Adresse"
+
+#: src/components/OrchardAlerts.tsx
+msgid "Email off"
+msgstr "E-Mail aus"
+
+#: src/components/OrchardAlerts.tsx
+msgid "Email on"
+msgstr "E-Mail an"
+
+#: src/components/CreateStation.tsx
+#: src/components/RenameStation.tsx
+msgid "Enter a name."
+msgstr "Einen Namen eingeben."
+
+#: src/lib/apiError.ts
+msgid "Enter a valid email address."
+msgstr "Eine gültige E-Mail-Adresse eingeben."
+
+#: src/twin/FieldTwin.tsx
+msgid "Enter one land-registry parcel of the orchard. Its outline and area are found automatically."
+msgstr "Eine Grundparzelle der Obstanlage eingeben. Umriss und Fläche werden automatisch ermittelt."
+
+#: src/components/InviteForm.tsx
+msgid "Enter the email address of the person you want to invite."
+msgstr "E-Mail-Adresse der Person eingeben, die eingeladen werden soll."
+
+#: src/components/AlertRuleForm.tsx
+msgid "Enter the minutes as a whole number."
+msgstr "Die Minuten als ganze Zahl eingeben."
+
+#: src/components/AlertRuleForm.tsx
+msgid "Enter the value the alert should fire at."
+msgstr "Den Wert eingeben, bei dem der Alarm auslösen soll."
+
+#: src/components/AppAreaChart.tsx
+#: src/components/AppSideBar.tsx
+#: src/components/OrchardOverview.tsx
+msgid "Failed to load"
+msgstr "Laden fehlgeschlagen"
+
+#: src/components/CreateOrchard.tsx
+msgid "Finding the orchard…"
+msgstr "Obstanlage wird gesucht …"
+
+#: src/components/OrchardAlerts.tsx
+msgid "Firing"
+msgstr "Aktiv"
+
+#: src/components/SetStationLocation.tsx
+msgid "Getting position…"
+msgstr "Position wird bestimmt …"
+
+#: src/components/AlertRuleForm.tsx
+msgid "Give the alert a name of 2 to 64 characters."
+msgstr "Dem Alarm einen Namen mit 2 bis 64 Zeichen geben."
+
+#: src/twin/FieldTwin.tsx
+msgid "good"
+msgstr "gut"
+
+#: src/lib/alerts.ts
+msgid "Humidity"
+msgstr "Luftfeuchtigkeit"
+
+#: src/components/InviteBanner.tsx
+msgid "Invitations"
+msgstr "Einladungen"
+
+#: src/components/InviteForm.tsx
+msgid "Invite saved"
+msgstr "Einladung gespeichert"
+
+#: src/components/InviteForm.tsx
+#: src/components/OrchardPeople.tsx
+msgid "Invite someone"
+msgstr "Jemanden einladen"
+
+#: src/components/OrchardPeople.tsx
+msgid "Invited"
+msgstr "Eingeladen"
+
+#: src/components/InviteForm.tsx
+msgid "Inviting…"
+msgstr "Wird eingeladen …"
+
+#. Label of the below/above choice: the reading IS below a value
+#: src/components/AlertRuleForm.tsx
+msgid "Is"
+msgstr "Ist"
+
+#: src/components/StationOverview.tsx
+msgid "Latest"
+msgstr "Aktuell"
+
+#: src/components/OrchardOverview.tsx
+msgid "Leave"
+msgstr "Verlassen"
+
+#: src/components/OrchardOverview.tsx
+msgid "Leave \"{orchardName}\"?"
+msgstr "„{orchardName}“ verlassen?"
+
+#: src/components/ModeToggle.tsx
+msgid "Light"
+msgstr "Hell"
+
+#: src/components/Homepage.tsx
+msgid "Loading orchards..."
+msgstr "Obstanlagen werden geladen …"
+
+#: src/components/AppAreaChart.tsx
+#: src/components/OrchardOverview.tsx
+msgid "Loading..."
+msgstr "Wird geladen …"
+
+#: src/components/StationOverview.tsx
+msgid "Location"
+msgstr "Standort"
+
+#: src/components/SetStationLocation.tsx
+msgid "Location access was denied. Allow it in your browser settings, or place the pin on the map instead."
+msgstr "Der Zugriff auf den Standort wurde verweigert. In den Browsereinstellungen erlauben oder die Markierung auf der Karte setzen."
+
+#: src/lib/people.ts
+msgid "Manager"
+msgstr "Verwalter"
+
+#: src/components/CreateOrchard.tsx
+#: src/twin/FieldTwin.tsx
+msgid "Municipality"
+msgstr "Gemeinde"
+
+#: src/components/AlertRuleForm.tsx
+#: src/components/CreateOrchard.tsx
+#: src/components/CreateStation.tsx
+#: src/components/RenameOrchard.tsx
+#: src/components/RenameStation.tsx
+msgid "Name"
+msgstr "Name"
+
+#: src/components/OrchardAlerts.tsx
+msgid "No alerts have fired yet."
+msgstr "Bisher wurde kein Alarm ausgelöst."
+
+#: src/components/AlertRuleForm.tsx
+msgid "No data for (minutes)"
+msgstr "Keine Daten seit (Minuten)"
+
+#: src/lib/alerts.ts
+msgid "No data for {minutes} min"
+msgstr "Keine Daten seit {minutes} Min."
+
+#: src/components/AppAreaChart.tsx
+msgid "No data in this range"
+msgstr "Keine Daten in diesem Zeitraum"
+
+#: src/components/InviteForm.tsx
+msgid "No email could be sent. Ask them to sign in with {address}: the invite is waiting for them there."
+msgstr "Es konnte keine E-Mail gesendet werden. Die Person muss sich mit {address} anmelden: Dort wartet die Einladung."
+
+#: src/twin/FieldTwin.tsx
+msgid "No land-registry parcel has been set for this orchard yet. Its owner or a manager can set one."
+msgstr "Für diese Obstanlage ist noch keine Grundparzelle hinterlegt. Der Eigentümer oder ein Verwalter kann eine eintragen."
+
+#: src/twin/FieldTwin.tsx
+msgid "No location set"
+msgstr "Kein Standort gesetzt"
+
+#: src/components/SetStationLocation.tsx
+msgid "No location set yet."
+msgstr "Noch kein Standort gesetzt."
+
+#: src/components/OrchardOverview.tsx
+msgid "No stations in this orchard yet. Add one using the \"Create Station\" button in the sidebar."
+msgstr "Diese Obstanlage hat noch keine Stationen. Eine Station lässt sich über „Station erstellen“ in der Seitenleiste hinzufügen."
+
+#: src/components/AppSideBar.tsx
+msgid "No stations yet"
+msgstr "Noch keine Stationen"
+
+#: src/components/OrchardPeople.tsx
+msgid "Not accepted yet · as {role, select, manager {manager} other {viewer}} · invited {invitedOn}"
+msgstr "Noch nicht angenommen · als {role, select, manager {Verwalter} other {Betrachter}} · eingeladen am {invitedOn}"
+
+#: src/components/InviteForm.tsx
+msgid "Nothing to invite"
+msgstr "Keine neue Einladung"
+
+#: src/components/AlertRuleForm.tsx
+msgid "Off: the alert only shows up here in the app."
+msgstr "Aus: Der Alarm erscheint nur hier in der App."
+
+#: src/components/CreateOrchard.tsx
+msgid "One land-registry parcel of the orchard. Its outline and area are found from it."
+msgstr "Eine Grundparzelle der Obstanlage. Daraus werden Umriss und Fläche ermittelt."
+
+#: src/components/CreateStation.tsx
+msgid "Orchard"
+msgstr "Obstanlage"
+
+#: src/components/AppSideBar.tsx
+msgid "Orchard Monitoring"
+msgstr "Obstbau-Monitoring"
+
+#: src/components/OrchardOverview.tsx
+msgid "Orchard not found"
+msgstr "Obstanlage nicht gefunden"
+
+#: src/components/AppSideBar.tsx
+#: src/components/InviteForm.tsx
+msgid "Orchards"
+msgstr "Obstanlagen"
+
+#: src/components/InviteForm.tsx
+msgid "Orchards you add later are not shared automatically."
+msgstr "Später hinzugefügte Obstanlagen werden nicht automatisch geteilt."
+
+#: src/twin/FieldTwin.tsx
+msgid "Outside this plot"
+msgstr "Außerhalb dieser Fläche"
+
+#: src/lib/people.ts
+msgid "Owner"
+msgstr "Eigentümer"
+
+#: src/components/CreateOrchard.tsx
+#: src/twin/FieldTwin.tsx
+msgid "Parcel"
+msgstr "Parzelle"
+
+#: src/twin/FieldTwin.tsx
+msgid "Parcel number"
+msgstr "Parzellennummer"
+
+#: src/components/CreateOrchard.tsx
+#: src/lib/apiError.ts
+#: src/twin/FieldTwin.tsx
+msgid "Parcel numbers look like 464 or 464/2."
+msgstr "Parzellennummern sehen aus wie 464 oder 464/2."
+
+#: src/components/OrchardPeople.tsx
+msgid "People"
+msgstr "Personen"
+
+#: src/lib/alerts.ts
+msgid "pH"
+msgstr "pH"
+
+#: src/components/CreateOrchard.tsx
+#: src/twin/FieldTwin.tsx
+msgid "Pick a municipality from the list."
+msgstr "Eine Gemeinde aus der Liste wählen."
+
+#: src/components/SetStationLocation.tsx
+msgid "Pin placed by hand"
+msgstr "Markierung von Hand gesetzt"
+
+#: src/components/CreateStation.tsx
+msgid "Provision the physical device with these values now — the AppKey is shown only this once and can't be retrieved again later."
+msgstr "Das Gerät jetzt mit diesen Werten einrichten — der AppKey wird nur dieses eine Mal angezeigt und kann später nicht mehr abgerufen werden."
+
+#: src/components/AlertRuleForm.tsx
+msgid "Reading"
+msgstr "Messwert"
+
+#: src/components/OrchardAlerts.tsx
+msgid "Recent alerts"
+msgstr "Letzte Alarme"
+
+#: src/components/OrchardAlerts.tsx
+msgid "Recent alerts could not be loaded."
+msgstr "Die letzten Alarme konnten nicht geladen werden."
+
+#: src/components/OrchardOverview.tsx
+msgid "Relative to each sensor's dry/wet calibration"
+msgstr "Bezogen auf die Trocken-/Nass-Kalibrierung jedes Sensors"
+
+#: src/components/AppAreaChart.tsx
+msgid "Relative to this sensor's dry/wet calibration"
+msgstr "Bezogen auf die Trocken-/Nass-Kalibrierung dieses Sensors"
+
+#: src/components/OrchardPeople.tsx
+msgid "Remove"
+msgstr "Entfernen"
+
+#: src/components/OrchardPeople.tsx
+msgid "Remove {who}"
+msgstr "{who} entfernen"
+
+#: src/components/OrchardPeople.tsx
+msgid "Remove {who}?"
+msgstr "{who} entfernen?"
+
+#: src/components/SetStationLocation.tsx
+msgid "Remove location"
+msgstr "Standort entfernen"
+
+#: src/components/OrchardOverview.tsx
+#: src/components/StationOverview.tsx
+msgid "Rename"
+msgstr "Umbenennen"
+
+#: src/components/RenameOrchard.tsx
+msgid "Rename Orchard"
+msgstr "Obstanlage umbenennen"
+
+#: src/components/RenameStation.tsx
+msgid "Rename Station"
+msgstr "Station umbenennen"
+
+#: src/components/OrchardAlerts.tsx
+msgid "Resolved"
+msgstr "Behoben"
+
+#: src/components/OrchardPeople.tsx
+msgid "Revoke"
+msgstr "Zurückziehen"
+
+#: src/components/InviteForm.tsx
+msgid "Role"
+msgstr "Rolle"
+
+#: src/components/OrchardPeople.tsx
+msgid "Role of {who}"
+msgstr "Rolle von {who}"
+
+#: src/components/RenameOrchard.tsx
+#: src/components/RenameStation.tsx
+msgid "Save"
+msgstr "Speichern"
+
+#: src/components/AlertRuleForm.tsx
+msgid "Save changes"
+msgstr "Änderungen speichern"
+
+#: src/components/SetStationLocation.tsx
+msgid "Save location"
+msgstr "Standort speichern"
+
+#: src/components/AlertRuleForm.tsx
+#: src/components/SetStationLocation.tsx
+msgid "Saving…"
+msgstr "Wird gespeichert …"
+
+#: src/components/Homepage.tsx
+msgid "Select a station from the sidebar to view metrics"
+msgstr "Station in der Seitenleiste auswählen, um Messwerte anzuzeigen"
+
+#: src/components/StationOverview.tsx
+msgid "Select a station to view metrics"
+msgstr "Eine Station auswählen, um Messwerte anzuzeigen"
+
+#: src/components/InviteForm.tsx
+msgid "Select all"
+msgstr "Alle auswählen"
+
+#: src/components/CreateStation.tsx
+msgid "Select an orchard"
+msgstr "Obstanlage auswählen"
+
+#: src/components/CreateStation.tsx
+msgid "Select an orchard."
+msgstr "Eine Obstanlage auswählen."
+
+#: src/components/InviteForm.tsx
+msgid "Send invite"
+msgstr "Einladung senden"
+
+#: src/components/AlertRuleForm.tsx
+msgid "Send me an email"
+msgstr "E-Mail an mich senden"
+
+#: src/components/OrchardAlerts.tsx
+msgid "Send test email"
+msgstr "Test-E-Mail senden"
+
+#: src/components/OrchardAlerts.tsx
+msgid "Sending…"
+msgstr "Wird gesendet …"
+
+#: src/components/OrchardAlerts.tsx
+msgid "Sends you a test mail, to check that alert emails reach you."
+msgstr "Sendet eine Test-E-Mail, um zu prüfen, ob Alarm-E-Mails ankommen."
+
+#: src/components/StationOverview.tsx
+msgid "Sensor metrics"
+msgstr "Sensormesswerte"
+
+#: src/components/StationOverview.tsx
+msgid "Sensor metrics · {coordinates}"
+msgstr "Sensormesswerte · {coordinates}"
+
+#: src/components/StationOverview.tsx
+msgid "Sensor metrics · no location set"
+msgstr "Sensormesswerte · kein Standort gesetzt"
+
+#: src/components/StationOverview.tsx
+msgid "Set location"
+msgstr "Standort festlegen"
+
+#: src/twin/FieldTwin.tsx
+msgid "Show orchard"
+msgstr "Obstanlage anzeigen"
+
+#: src/twin/FieldTwin.tsx
+msgid "Show this orchard from above"
+msgstr "Diese Obstanlage von oben anzeigen"
+
+#: src/components/ui/sidebar.tsx
+msgid "Sidebar"
+msgstr "Seitenleiste"
+
+#: src/lib/alerts.ts
+#: src/twin/FieldTwin.tsx
+msgid "Soil moisture"
+msgstr "Bodenfeuchte"
+
+#: src/components/AppAreaChart.tsx
+#: src/components/OrchardOverview.tsx
+msgid "Soil Moisture"
+msgstr "Bodenfeuchte"
+
+#: src/lib/apiError.ts
+msgid "Something went wrong. Please try again."
+msgstr "Etwas ist schiefgelaufen. Bitte erneut versuchen."
+
+#: src/components/SetStationLocation.tsx
+msgid "Stand next to “{stationName}” and use your phone's position, then drag the pin if it's off. You can also click the map to place it by hand."
+msgstr "Neben „{stationName}“ stellen und die Position des Handys verwenden, dann die Markierung verschieben, falls sie nicht stimmt. Die Markierung lässt sich auch per Klick auf die Karte von Hand setzen."
+
+#: src/components/StationOverview.tsx
+msgid "Station"
+msgstr "Station"
+
+#: src/components/SetStationLocation.tsx
+msgid "Station location"
+msgstr "Standort der Station"
+
+#: src/components/AlertRuleForm.tsx
+msgid "Stations report every 15 minutes, so use at least {MIN_OFFLINE_MINUTES} minutes (and at most 7 days)."
+msgstr "Stationen melden sich alle 15 Minuten, daher mindestens {MIN_OFFLINE_MINUTES} Minuten angeben (und höchstens 7 Tage)."
+
+#: src/components/AlertRuleForm.tsx
+msgid "Stations report every 15 minutes."
+msgstr "Stationen melden sich alle 15 Minuten."
+
+#: src/components/OrchardAlerts.tsx
+msgid "Stopped reporting"
+msgstr "Sendet keine Daten mehr"
+
+#: src/components/CreateOrchard.tsx
+#: src/components/CreateStation.tsx
+msgid "Submit"
+msgstr "Absenden"
+
+#: src/components/OrchardAlerts.tsx
+msgid "Switch off {name}"
+msgstr "{name} ausschalten"
+
+#: src/components/OrchardAlerts.tsx
+msgid "Switch on {name}"
+msgstr "{name} einschalten"
+
+#: src/components/ModeToggle.tsx
+msgid "System"
+msgstr "System"
+
+#: src/components/OrchardPeople.tsx
+msgid "Take this invite back"
+msgstr "Diese Einladung zurückziehen"
+
+#: src/components/AppAreaChart.tsx
+#: src/components/OrchardOverview.tsx
+#: src/lib/alerts.ts
+msgid "Temperature"
+msgstr "Temperatur"
+
+#. Example of a municipality name
+#: src/components/CreateOrchard.tsx
+msgid "Terlan"
+msgstr "Terlan"
+
+#: src/components/OrchardAlerts.tsx
+msgid "Test sent to the address of your account. It can take a minute to arrive."
+msgstr "Test an die Adresse des eigenen Kontos gesendet. Die Zustellung kann eine Minute dauern."
+
+#: src/lib/apiError.ts
+msgid "That parcel has no cultivated plot in the farm register."
+msgstr "Diese Parzelle hat keine bewirtschaftete Fläche im landwirtschaftlichen Flächenregister."
+
+#: src/lib/apiError.ts
+msgid "The accounts could not be looked up. Please try again."
+msgstr "Die Konten konnten nicht abgefragt werden. Bitte erneut versuchen."
+
+#: src/components/CreateOrchard.tsx
+msgid "The name of the orchard"
+msgstr "Der Name der Obstanlage"
+
+#: src/lib/apiError.ts
+msgid "The owner cannot be removed. Delete the orchard instead."
+msgstr "Der Eigentümer kann nicht entfernt werden. Stattdessen die Obstanlage löschen."
+
+#: src/lib/apiError.ts
+msgid "The owner cannot leave. Delete the orchard instead."
+msgstr "Der Eigentümer kann die Obstanlage nicht verlassen. Stattdessen die Obstanlage löschen."
+
+#: src/lib/apiError.ts
+msgid "The owner's role cannot be changed."
+msgstr "Die Rolle des Eigentümers kann nicht geändert werden."
+
+#: src/components/OrchardPeople.tsx
+msgid "The people with access could not be loaded."
+msgstr "Die Personen mit Zugriff konnten nicht geladen werden."
+
+#: src/lib/apiError.ts
+msgid "The provincial geodata service did not answer. Please try again."
+msgstr "Der Geodatendienst des Landes hat nicht geantwortet. Bitte erneut versuchen."
+
+#: src/lib/apiError.ts
+msgid "The server could not be reached. Check your connection and try again."
+msgstr "Der Server ist nicht erreichbar. Verbindung prüfen und erneut versuchen."
+
+#: src/lib/apiError.ts
+msgid "The server did not accept this input. Check it and try again."
+msgstr "Der Server hat diese Eingabe nicht angenommen. Eingabe prüfen und erneut versuchen."
+
+#: src/lib/apiError.ts
+msgid "The test notification could not be delivered."
+msgstr "Die Testbenachrichtigung konnte nicht zugestellt werden."
+
+#: src/lib/apiError.ts
+msgid "There is no parcel with that number in that municipality."
+msgstr "In dieser Gemeinde gibt es keine Parzelle mit dieser Nummer."
+
+#: src/components/InviteForm.tsx
+msgid "They already had access to {skippedNames}."
+msgstr "Auf {skippedNames} bestand bereits Zugriff."
+
+#: src/components/InviteForm.tsx
+msgid "They get an email and join by signing in with that address. You can take the invite back until they accept."
+msgstr "Die Person erhält eine E-Mail und tritt bei, indem sie sich mit dieser Adresse anmeldet. Die Einladung kann zurückgezogen werden, bis sie angenommen wird."
+
+#: src/components/OrchardPeople.tsx
+msgid "They lose access to this orchard and their alerts for it are deleted. You can invite them again later."
+msgstr "Die Person verliert den Zugriff auf diese Obstanlage und ihre Alarme dafür werden gelöscht. Eine erneute Einladung ist später möglich."
+
+#: src/components/OrchardAlerts.tsx
+msgid "This alert is emailed to you. Click to turn that off."
+msgstr "Dieser Alarm wird per E-Mail gesendet. Klicken, um das auszuschalten."
+
+#: src/components/OrchardAlerts.tsx
+msgid "This alert only shows up here. Click to also get an email."
+msgstr "Dieser Alarm erscheint nur hier. Klicken, um zusätzlich eine E-Mail zu erhalten."
+
+#: src/components/SetStationLocation.tsx
+msgid "This browser can't share its position. Place the pin on the map instead."
+msgstr "Dieser Browser kann seine Position nicht teilen. Stattdessen die Markierung auf der Karte setzen."
+
+#: src/components/StationOverview.tsx
+msgid "This can't be undone."
+msgstr "Das kann nicht rückgängig gemacht werden."
+
+#: src/lib/apiError.ts
+msgid "This channel is not set up on the server yet."
+msgstr "Dieser Kanal ist auf dem Server noch nicht eingerichtet."
+
+#: src/components/OrchardOverview.tsx
+msgid "This deletes the orchard and all of its stations. This can't be undone."
+msgstr "Die Obstanlage und alle ihre Stationen werden gelöscht. Das kann nicht rückgängig gemacht werden."
+
+#: src/components/CreateStation.tsx
+msgid "This is your personal name for the device"
+msgstr "Der eigene Name für das Gerät"
+
+#: src/lib/apiError.ts
+msgid "This no longer exists, or you no longer have access to it."
+msgstr "Das existiert nicht mehr oder der Zugriff darauf wurde entzogen."
+
+#: src/components/OrchardAlerts.tsx
+msgid "This removes your alert and its history. This can't be undone."
+msgstr "Der Alarm und sein Verlauf werden gelöscht. Das kann nicht rückgängig gemacht werden."
+
+#: src/components/AlertRuleForm.tsx
+msgid "To the address of your account."
+msgstr "An die Adresse des eigenen Kontos."
+
+#: src/components/ui/sidebar.tsx
+msgid "Toggle Sidebar"
+msgstr "Seitenleiste umschalten"
+
+#: src/components/ModeToggle.tsx
+msgid "Toggle theme"
+msgstr "Farbschema wechseln"
+
+#: src/components/OrchardPeople.tsx
+msgid "Unknown user"
+msgstr "Unbekannter Benutzer"
+
+#: src/lib/orchard.ts
+msgid "Use a name of 2 to 32 characters."
+msgstr "Einen Namen mit 2 bis 32 Zeichen verwenden."
+
+#: src/components/SetStationLocation.tsx
+msgid "Use my location"
+msgstr "Meinen Standort verwenden"
+
+#: src/components/AlertRuleForm.tsx
+msgid "Value"
+msgstr "Wert"
+
+#: src/components/AlertRuleForm.tsx
+msgid "Value ({unit})"
+msgstr "Wert ({unit})"
+
+#: src/lib/people.ts
+msgid "Viewer"
+msgstr "Betrachter"
+
+#: src/components/InviteForm.tsx
+msgid "We sent them an email. They get access once they sign in with that address and accept."
+msgstr "Eine E-Mail wurde gesendet. Die Person erhält Zugriff, sobald sie sich mit dieser Adresse anmeldet und die Einladung annimmt."
+
+#: src/components/Homepage.tsx
+msgid "Welcome to AgriNode"
+msgstr "Willkommen bei AgriNode"
+
+#: src/twin/FieldTwin.tsx
+msgid "wet"
+msgstr "nass"
+
+#: src/lib/apiError.ts
+msgid "What an alert watches cannot be changed. Delete it and add a new one."
+msgstr "Was ein Alarm überwacht, lässt sich nicht ändern. Den Alarm löschen und einen neuen hinzufügen."
+
+#: src/components/OrchardAlerts.tsx
+msgid "What your alerts fired in this orchard, newest first."
+msgstr "Ausgelöste eigene Alarme in dieser Obstanlage, neueste zuerst."
+
+#: src/components/OrchardPeople.tsx
+msgid "Who has access to this orchard. Only you, the owner, can change this."
+msgstr "Wer Zugriff auf diese Obstanlage hat. Nur der Eigentümer kann das ändern."
+
+#: src/lib/apiError.ts
+msgid "You are signed out. Sign in again."
+msgstr "Abgemeldet. Bitte erneut anmelden."
+
+#: src/components/OrchardAlerts.tsx
+msgid "You have no alerts for this orchard yet."
+msgstr "Noch keine eigenen Alarme für diese Obstanlage."
+
+#: src/components/OrchardOverview.tsx
+msgid "You lose access to this orchard and your alerts for it are deleted. Its owner can invite you again."
+msgstr "Der Zugriff auf diese Obstanlage geht verloren und die eigenen Alarme dafür werden gelöscht. Der Eigentümer kann erneut einladen."
+
+#: src/components/AlertRuleForm.tsx
+msgid "Your own alert for this orchard. It watches every station in it."
+msgstr "Ein eigener Alarm für diese Obstanlage. Er überwacht alle ihre Stationen."
+
+#: src/components/OrchardAlerts.tsx
+msgid "Your own alerts for this orchard. Other members have theirs, so what you change here only affects you."
+msgstr "Die eigenen Alarme für diese Obstanlage. Andere Mitglieder haben ihre eigenen, Änderungen hier betreffen also nur das eigene Konto."
+
+#: src/components/SetStationLocation.tsx
+msgid "Your position isn't available right now. Place the pin on the map instead."
+msgstr "Die Position ist derzeit nicht verfügbar. Stattdessen die Markierung auf der Karte setzen."
+
+#: src/lib/apiError.ts
+msgid "Your role on this orchard does not allow this."
+msgstr "Die eigene Rolle in dieser Obstanlage erlaubt das nicht."
