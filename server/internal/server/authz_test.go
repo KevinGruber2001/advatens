@@ -101,6 +101,18 @@ func (f *fakeQueries) MarkStationDeletePending(context.Context, uuid.UUID) error
 	return nil
 }
 
+func (f *fakeQueries) SetStationLocation(_ context.Context, arg db.SetStationLocationParams) (db.Station, error) {
+	f.writes = append(f.writes, "SetStationLocation")
+	station := f.station()
+	station.Latitude, station.Longitude, station.LocationAccuracyM = &arg.Latitude, &arg.Longitude, arg.LocationAccuracyM
+	return station, nil
+}
+
+func (f *fakeQueries) ClearStationLocation(context.Context, uuid.UUID) (int64, error) {
+	f.writes = append(f.writes, "ClearStationLocation")
+	return 1, nil
+}
+
 func (f *fakeQueries) GetMeasurementsHourly(context.Context, db.GetMeasurementsHourlyParams) ([]db.GetMeasurementsHourlyRow, error) {
 	return nil, nil
 }
@@ -166,6 +178,8 @@ func TestAccessByRole(t *testing.T) {
 		{"get station", "GET", stationPath, "", [4]int{404, 200, 200, 200}},
 		{"rename station", "PATCH", stationPath, `{"name":"Row 5"}`, [4]int{404, 403, 200, 200}},
 		{"delete station", "DELETE", stationPath, "", [4]int{404, 403, 204, 204}},
+		{"set station location", "PUT", stationPath + "/location", `{"latitude":46.6094,"longitude":11.1527,"accuracy_m":4.5}`, [4]int{404, 403, 200, 200}},
+		{"clear station location", "DELETE", stationPath + "/location", "", [4]int{404, 403, 204, 204}},
 		{"get metrics", "GET", "/metrics?metric_type=temperature&station_id=" + testStationID.String(), "", [4]int{404, 200, 200, 200}},
 	}
 

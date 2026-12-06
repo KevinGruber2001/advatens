@@ -14,19 +14,41 @@ const ORCHARD_IDS = {
   valley: "6ba7b810-9dad-11d1-80b4-00c04fd430c8",
 }
 
-export const mockStations = {
+export type MockStation = {
+  id: string
+  orchard_id: string
+  name: string
+  device_id: string
+  location?: { latitude: number; longitude: number; accuracy_m?: number }
+}
+
+// Locations fall inside each orchard's mock plot (see ./plots). Alpine has
+// every station placed; Valley keeps one unplaced and one hand-placed (no
+// accuracy) so both states are exercised.
+export const mockStations: Record<"alpine" | "valley", MockStation[]> = {
   alpine: [
-    { id: STATION_IDS.alpine1, orchard_id: ORCHARD_IDS.alpine, name: "North Slope Sensor", device_id: "dev-001-north" },
-    { id: STATION_IDS.alpine2, orchard_id: ORCHARD_IDS.alpine, name: "South Ridge Sensor", device_id: "dev-002-south" },
-    { id: STATION_IDS.alpine3, orchard_id: ORCHARD_IDS.alpine, name: "Creek Bed Sensor", device_id: "dev-003-creek" },
+    {
+      id: STATION_IDS.alpine1, orchard_id: ORCHARD_IDS.alpine, name: "North Slope Sensor", device_id: "dev-001-north",
+      location: { latitude: 46.52848, longitude: 11.23878, accuracy_m: 4.2 },
+    },
+    {
+      id: STATION_IDS.alpine2, orchard_id: ORCHARD_IDS.alpine, name: "South Ridge Sensor", device_id: "dev-002-south",
+      location: { latitude: 46.52715, longitude: 11.23733, accuracy_m: 6.8 },
+    },
+    {
+      id: STATION_IDS.alpine3, orchard_id: ORCHARD_IDS.alpine, name: "Creek Bed Sensor", device_id: "dev-003-creek",
+      location: { latitude: 46.5281, longitude: 11.23788, accuracy_m: 3.5 },
+    },
   ],
   valley: [
-    { id: STATION_IDS.valley1, orchard_id: ORCHARD_IDS.valley, name: "Main Field Sensor", device_id: "dev-004-main" },
+    {
+      id: STATION_IDS.valley1, orchard_id: ORCHARD_IDS.valley, name: "Main Field Sensor", device_id: "dev-004-main",
+      location: { latitude: 46.52501, longitude: 11.23676 },
+    },
     { id: STATION_IDS.valley2, orchard_id: ORCHARD_IDS.valley, name: "Greenhouse Sensor", device_id: "dev-005-green" },
   ],
 }
 
-type MockStation = (typeof mockStations.alpine)[number]
 type MockOrchard = {
   id: string
   role: "viewer" | "manager" | "owner"

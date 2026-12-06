@@ -71,6 +71,13 @@ var policies = map[string]policy{
 	"DeleteStation": {stationResource, db.OrchardRoleManager, func(r any) uuid.UUID {
 		return r.(DeleteStationRequestObject).StationId
 	}},
+	// Where a station stands is part of setting it up, like its name.
+	"SetStationLocation": {stationResource, db.OrchardRoleManager, func(r any) uuid.UUID {
+		return r.(SetStationLocationRequestObject).StationId
+	}},
+	"ClearStationLocation": {stationResource, db.OrchardRoleManager, func(r any) uuid.UUID {
+		return r.(ClearStationLocationRequestObject).StationId
+	}},
 	"GetMetrics": {stationResource, db.OrchardRoleViewer, func(r any) uuid.UUID {
 		return r.(GetMetricsRequestObject).Params.StationId
 	}},

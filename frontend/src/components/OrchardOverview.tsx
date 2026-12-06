@@ -1,7 +1,7 @@
 import { useParams, useNavigate } from "react-router"
-import { useMutation, useQueryClient } from "@tanstack/react-query"
+import { useMutation, useQueries, useQueryClient } from "@tanstack/react-query"
 import { useOrchards } from "@/hooks/useOrchards"
-import { useMetrics } from "@/hooks/useMetrics"
+import { metricsQuery } from "@/hooks/useMetrics"
 import { useApiClient } from "@/hooks/useApiClient"
 import {
   Card,
@@ -167,22 +167,21 @@ function ComparisonChart({
   const info = metricInfo[metricType]
 
   // Fetch metrics for each station
-  const queries = stations.map((s) => ({
-    station: s,
-    // eslint-disable-next-line react-hooks/rules-of-hooks
-    result: useMetrics(s.id, metricType),
-  }))
+  const apiClient = useApiClient()
+  const results = useQueries({
+    queries: stations.map((s) => metricsQuery(apiClient, s.id, metricType)),
+  })
 
-  const anyLoading = queries.some((q) => q.result.isPending)
-  const allError = queries.every((q) => q.result.isError)
+  const anyLoading = results.some((r) => r.isPending)
+  const allError = results.every((r) => r.isError)
 
   // Merge data into a single time-indexed array
   // Use the first station's timestamps as the baseline
-  const baseData = queries[0]?.result.data
+  const baseData = results[0]?.data
   const merged = baseData?.map((point, i) => {
     const row: Record<string, unknown> = { timestamp: point.timestamp }
-    queries.forEach((q, idx) => {
-      row[`station_${idx}`] = q.result.data?.[i]?.value ?? null
+    results.forEach((r, idx) => {
+      row[`station_${idx}`] = r.data?.[i]?.value ?? null
     })
     return row
   }) ?? []

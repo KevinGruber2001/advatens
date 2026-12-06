@@ -17,6 +17,7 @@ type Querier interface {
 	// end up a member without alerts or with a spent invite still listed.
 	// Returns the orchards joined.
 	AcceptInvites(ctx context.Context, arg AcceptInvitesParams) ([]uuid.UUID, error)
+	ClearStationLocation(ctx context.Context, id uuid.UUID) (int64, error)
 	CreateAlertRule(ctx context.Context, arg CreateAlertRuleParams) (AlertRule, error)
 	// Invites one address to several orchards. Only orchards the inviter owns
 	// are taken. Orchards where the address already belongs to a member
@@ -87,6 +88,8 @@ type Querier interface {
 	ResolveAlertEventsForRule(ctx context.Context, ruleID uuid.UUID) error
 	// Closes offline incidents of stations that are reporting again.
 	ResolveOfflineAlertEvents(ctx context.Context, now pgtype.Timestamptz) ([]AlertEvent, error)
+	// Location is not ChirpStack state, so these leave sync_status untouched.
+	SetStationLocation(ctx context.Context, arg SetStationLocationParams) (Station, error)
 	SetStationSyncStatus(ctx context.Context, arg SetStationSyncStatusParams) error
 	// ---------------------------------------------------------------------------
 	// Stations

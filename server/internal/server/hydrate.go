@@ -35,6 +35,20 @@ func StationToDomain(station db.Station) Station {
 		Id:        station.ID,
 		Name:      station.Name,
 		OrchardId: station.OrchardID,
+		Location:  stationLocation(station),
+	}
+}
+
+// stationLocation returns nil for a station that has not been placed yet.
+// The table constrains latitude and longitude to be set together.
+func stationLocation(station db.Station) *StationLocation {
+	if station.Latitude == nil || station.Longitude == nil {
+		return nil
+	}
+	return &StationLocation{
+		Latitude:  *station.Latitude,
+		Longitude: *station.Longitude,
+		AccuracyM: station.LocationAccuracyM,
 	}
 }
 

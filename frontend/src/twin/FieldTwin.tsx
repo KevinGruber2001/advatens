@@ -5,7 +5,6 @@ import { Droplets, LoaderCircle, MapPin, Thermometer } from "lucide-react"
 import { useApiClient } from "@/hooks/useApiClient"
 import { apiErrorMessage } from "@/lib/apiError"
 import { cn } from "@/lib/utils"
-import { demoStationPositions } from "./demo"
 import { MUNICIPALITIES } from "./municipalities"
 import {
   ATTRIBUTION,
@@ -19,7 +18,11 @@ import {
   type Rect,
 } from "./southTyrol"
 
-type Station = { id: string; name: string }
+type Station = { id: string; name: string; location?: { latitude: number; longitude: number } }
+/** A station with somewhere to draw it: its position in Web Mercator metres. */
+type Pin = { station: Station; point: Point }
+/** Why a station is missing from the picture: it was never placed, or it stands outside what is shown. */
+type Missing = "unplaced" | "outside"
 type Reading = { temperature?: number; moisture?: number }
 type Size = { width: number; height: number }
 
@@ -48,6 +51,33 @@ function frame(ring: Point[], size: Size, insetLeft: number): Rect {
   const minX = (w + e) / 2 - (insetLeft + free / 2) * perPixel
   const maxY = (s + n) / 2 + (size.height / 2) * perPixel
   return { minX, maxX: minX + size.width * perPixel, minY: maxY - size.height * perPixel, maxY }
+}
+
+/**
+ * Sorts stations into those the picture can show and those it cannot. A station
+ * is only ever drawn where it was placed: one without a location gets no pin
+ * rather than a made-up one. `insetLeft` is the strip the info panel covers.
+ */
+function locate(stations: Station[], rect: Rect, size: Size, insetLeft: number) {
+  const visibleMinX = rect.minX + (insetLeft * (rect.maxX - rect.minX)) / size.width
+  const pins: Pin[] = []
+  const missing: Record<string, Missing> = {}
+  for (const station of stations) {
+    if (!station.location) {
+      missing[station.id] = "unplaced"
+      continue
+    }
+    const point = toMercator([station.location.longitude, station.location.latitude])
+    const [x, y] = point
+    if (x < visibleMinX || x > rect.maxX || y < rect.minY || y > rect.maxY) missing[station.id] = "outside"
+    else pins.push({ station, point })
+  }
+  return { pins, missing }
+}
+
+const MISSING_LABEL: Record<Missing, string> = {
+  unplaced: "No location set",
+  outside: "Outside this plot",
 }
 
 /** Pixel size to request: the photo's full detail, at least the screen's, within the server's limit. */
@@ -176,19 +206,22 @@ function ParcelForm({
 /** The picture itself: photo, plot outline and stations, all drawn for one fixed rectangle. */
 function Picture({
   ring,
+  rect,
   size,
   inset,
-  stations,
+  pins,
   readings,
 }: {
   /** The plot's outline in Web Mercator metres. */
   ring: Point[]
+  /** The rectangle the picture shows, from `frame`. */
+  rect: Rect
   size: Size
   inset: number
-  stations: Station[]
+  /** The stations that stand inside `rect`, where they were placed. */
+  pins: Pin[]
   readings: Record<string, Reading>
 }) {
-  const rect = useMemo(() => frame(ring, size, inset), [ring, size, inset])
   const pixels = useMemo(() => imageSize(rect, size), [rect, size])
   const photo = imageUrl("photo", rect, pixels.width, pixels.height)
   const relief = imageUrl("relief", rect, pixels.width, pixels.height)
@@ -198,7 +231,6 @@ function Picture({
   const toScreen = ([x, y]: Point): Point => [(x - rect.minX) / perPixel, (rect.maxY - y) / perPixel]
   const outline = ring.map(toScreen)
   const path = `M${outline.map((p) => p.map((v) => v.toFixed(1)).join(" ")).join("L")}Z`
-  const pins = useMemo(() => demoStationPositions(ring, stations.length), [ring, stations.length])
   const groundPerPixel = perPixel / stretchAt((rect.minY + rect.maxY) / 2)
   const bar = scaleBar(groundPerPixel)
   const glowId = useId()
@@ -243,11 +275,11 @@ function Picture({
         {/* Everything but the plot is dimmed, so the orchard stands out. */}
         <path d={`M0 0H${size.width}V${size.height}H0Z${path}`} fillRule="evenodd" fill="#04080f" fillOpacity="0.42" />
         <rect width={size.width} height={size.height} fill={`url(#${glowId}-edge)`} />
-        {pins.map((pin, i) => {
-          const [x, y] = toScreen(pin)
-          const color = moistureColor(readings[stations[i].id]?.moisture)
+        {pins.map(({ station, point }) => {
+          const [x, y] = toScreen(point)
+          const color = moistureColor(readings[station.id]?.moisture)
           return (
-            <circle key={stations[i].id} cx={x} cy={y} r={24 / groundPerPixel} fill={color} fillOpacity="0.28" filter={`url(#${glowId})`} />
+            <circle key={station.id} cx={x} cy={y} r={24 / groundPerPixel} fill={color} fillOpacity="0.28" filter={`url(#${glowId})`} />
           )
         })}
         <path d={path} fill="none" stroke={ACCENT} strokeWidth="9" strokeOpacity="0.7" filter={`url(#${glowId})`} />
@@ -264,10 +296,9 @@ function Picture({
       </svg>
 
       {shown === photo &&
-        pins.map((pin, i) => {
-          const station = stations[i]
+        pins.map(({ station, point }) => {
           const reading = readings[station.id] ?? {}
-          const [x, y] = toScreen(pin)
+          const [x, y] = toScreen(point)
           const color = moistureColor(reading.moisture)
           return (
             <Link
@@ -338,6 +369,14 @@ export default function FieldTwin({
 
   const ring = useMemo(() => plot?.outline.map(toMercator), [plot])
   const readings = useLatestReadings(stations)
+  const wide = !!size && size.width >= 768
+  const inset = wide ? PANEL_INSET : 0
+  const rect = useMemo(() => (ring && size ? frame(ring, size, inset) : null), [ring, size, inset])
+  const { pins, missing } = useMemo(
+    () => (rect && size ? locate(stations, rect, size, inset) : { pins: [], missing: {} as Record<string, Missing> }),
+    [stations, rect, size, inset]
+  )
+  const notShown = stations.filter((s) => missing[s.id])
 
   // The server looks the parcel up and refuses one that leads to no plot, so a typo changes nothing.
   const change = useMutation({
@@ -353,7 +392,6 @@ export default function FieldTwin({
     setEditing(!editing)
   }
 
-  const wide = !!size && size.width >= 768
   const place = MUNICIPALITIES.find((m) => m.code === parcel?.municipality)?.de
   const area = plot?.area ? `${(plot.area / 10000).toFixed(2)} ha` : "–"
   const form = (
@@ -368,7 +406,7 @@ export default function FieldTwin({
   return (
     <div className="overflow-hidden rounded-xl border bg-[#060a10] text-white">
       <div ref={box} className="relative h-[420px] overflow-hidden md:h-[560px]">
-        {ring && size && <Picture ring={ring} size={size} inset={wide ? PANEL_INSET : 0} stations={stations} readings={readings} />}
+        {ring && rect && size && <Picture ring={ring} rect={rect} size={size} inset={inset} pins={pins} readings={readings} />}
 
         {!ring && (
           <div className="absolute inset-0 flex items-center justify-center bg-[radial-gradient(circle_at_50%_40%,#12202b,#060a10_70%)] p-6">
@@ -425,7 +463,12 @@ export default function FieldTwin({
                     className="flex items-center gap-2 rounded-lg px-2 py-1.5 text-xs transition-colors hover:bg-white/10"
                   >
                     <span className="size-2 shrink-0 rounded-full" style={{ backgroundColor: moistureColor(r.moisture) }} />
-                    <span className="min-w-0 flex-1 truncate">{s.name}</span>
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate">{s.name}</span>
+                      {missing[s.id] && (
+                        <span className="block truncate text-[10px] text-white/45">{MISSING_LABEL[missing[s.id]]}</span>
+                      )}
+                    </span>
                     <span className="flex items-center gap-1 text-white/65 tabular-nums">
                       <Thermometer className="size-3" />
                       {r.temperature?.toFixed(1) ?? "–"}°
@@ -452,11 +495,6 @@ export default function FieldTwin({
                 </span>
               ))}
             </div>
-            {stations.length > 0 && (
-              <div className="mt-2 text-[10px] leading-snug text-white/35">
-                Prototype: station positions are placeholders.
-              </div>
-            )}
           </div>
         )}
       </div>
@@ -476,6 +514,19 @@ export default function FieldTwin({
             <div className="text-sm text-white/60 tabular-nums">{area}</div>
           </div>
           {editing && form}
+          {/* The narrow layout has no station list, so say which stations the picture leaves out. */}
+          {notShown.length > 0 && (
+            <ul className="space-y-1 border-t border-white/10 pt-3 text-xs">
+              {notShown.map((s) => (
+                <li key={s.id}>
+                  <Link to={`/station/${s.id}`} className="flex items-baseline justify-between gap-3 hover:underline">
+                    <span className="min-w-0 truncate">{s.name}</span>
+                    <span className="shrink-0 text-white/50">{MISSING_LABEL[missing[s.id]]}</span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          )}
         </div>
       )}
     </div>

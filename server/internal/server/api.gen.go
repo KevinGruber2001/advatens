@@ -329,6 +329,9 @@ type Station struct {
 	// Id Unique identifier for the station
 	Id openapi_types.UUID `json:"id"`
 
+	// Location Where a station physically stands (WGS 84). Absent on a station that has not been placed yet.
+	Location *StationLocation `json:"location,omitempty"`
+
 	// Name Name of the station
 	Name string `json:"name"`
 
@@ -364,6 +367,18 @@ type StationCredentials struct {
 
 	// OrchardId ID of the orchard this station belongs to
 	OrchardId openapi_types.UUID `json:"orchard_id"`
+}
+
+// StationLocation Where a station physically stands (WGS 84). Absent on a station that has not been placed yet.
+type StationLocation struct {
+	// AccuracyM Horizontal accuracy radius in metres reported by the device that captured the position. Omitted when the pin was placed by hand.
+	AccuracyM *float64 `json:"accuracy_m,omitempty"`
+
+	// Latitude Latitude in decimal degrees
+	Latitude float64 `json:"latitude"`
+
+	// Longitude Longitude in decimal degrees
+	Longitude float64 `json:"longitude"`
 }
 
 // StationUpdate defines model for StationUpdate.
@@ -431,6 +446,9 @@ type CreateStationJSONRequestBody = StationCreate
 
 // UpdateStationJSONRequestBody defines body for UpdateStation for application/json ContentType.
 type UpdateStationJSONRequestBody = StationUpdate
+
+// SetStationLocationJSONRequestBody defines body for SetStationLocation for application/json ContentType.
+type SetStationLocationJSONRequestBody = StationLocation
 
 // ServerInterface represents all server handlers.
 type ServerInterface interface {
@@ -512,6 +530,12 @@ type ServerInterface interface {
 	// Update station partially
 	// (PATCH /stations/{stationId})
 	UpdateStation(c *gin.Context, stationId openapi_types.UUID)
+	// Remove the station's location (managers and owners)
+	// (DELETE /stations/{stationId}/location)
+	ClearStationLocation(c *gin.Context, stationId openapi_types.UUID)
+	// Set where the station physically stands (managers and owners)
+	// (PUT /stations/{stationId}/location)
+	SetStationLocation(c *gin.Context, stationId openapi_types.UUID)
 }
 
 // ServerInterfaceWrapper converts contexts to parameters.
@@ -1178,6 +1202,58 @@ func (siw *ServerInterfaceWrapper) UpdateStation(c *gin.Context) {
 	siw.Handler.UpdateStation(c, stationId)
 }
 
+// ClearStationLocation operation middleware
+func (siw *ServerInterfaceWrapper) ClearStationLocation(c *gin.Context) {
+
+	var err error
+
+	// ------------- Path parameter "stationId" -------------
+	var stationId openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "stationId", c.Param("stationId"), &stationId, runtime.BindStyledParameterOptions{Explode: false, Required: true})
+	if err != nil {
+		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter stationId: %w", err), http.StatusBadRequest)
+		return
+	}
+
+	c.Set(BearerAuthScopes, []string{})
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		middleware(c)
+		if c.IsAborted() {
+			return
+		}
+	}
+
+	siw.Handler.ClearStationLocation(c, stationId)
+}
+
+// SetStationLocation operation middleware
+func (siw *ServerInterfaceWrapper) SetStationLocation(c *gin.Context) {
+
+	var err error
+
+	// ------------- Path parameter "stationId" -------------
+	var stationId openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "stationId", c.Param("stationId"), &stationId, runtime.BindStyledParameterOptions{Explode: false, Required: true})
+	if err != nil {
+		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter stationId: %w", err), http.StatusBadRequest)
+		return
+	}
+
+	c.Set(BearerAuthScopes, []string{})
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		middleware(c)
+		if c.IsAborted() {
+			return
+		}
+	}
+
+	siw.Handler.SetStationLocation(c, stationId)
+}
+
 // GinServerOptions provides options for the Gin server.
 type GinServerOptions struct {
 	BaseURL      string
@@ -1231,6 +1307,8 @@ func RegisterHandlersWithOptions(router gin.IRouter, si ServerInterface, options
 	router.DELETE(options.BaseURL+"/stations/:stationId", wrapper.DeleteStation)
 	router.GET(options.BaseURL+"/stations/:stationId", wrapper.GetStation)
 	router.PATCH(options.BaseURL+"/stations/:stationId", wrapper.UpdateStation)
+	router.DELETE(options.BaseURL+"/stations/:stationId/location", wrapper.ClearStationLocation)
+	router.PUT(options.BaseURL+"/stations/:stationId/location", wrapper.SetStationLocation)
 }
 
 type DeleteAlertRuleRequestObject struct {
@@ -2364,6 +2442,103 @@ func (response UpdateStation404JSONResponse) VisitUpdateStationResponse(w http.R
 	return json.NewEncoder(w).Encode(response)
 }
 
+type ClearStationLocationRequestObject struct {
+	StationId openapi_types.UUID `json:"stationId"`
+}
+
+type ClearStationLocationResponseObject interface {
+	VisitClearStationLocationResponse(w http.ResponseWriter) error
+}
+
+type ClearStationLocation204Response struct {
+}
+
+func (response ClearStationLocation204Response) VisitClearStationLocationResponse(w http.ResponseWriter) error {
+	w.WriteHeader(204)
+	return nil
+}
+
+type ClearStationLocation401JSONResponse Error
+
+func (response ClearStationLocation401JSONResponse) VisitClearStationLocationResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+
+	return json.NewEncoder(w).Encode(response)
+}
+
+type ClearStationLocation403JSONResponse Error
+
+func (response ClearStationLocation403JSONResponse) VisitClearStationLocationResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+
+	return json.NewEncoder(w).Encode(response)
+}
+
+type ClearStationLocation404JSONResponse Error
+
+func (response ClearStationLocation404JSONResponse) VisitClearStationLocationResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+
+	return json.NewEncoder(w).Encode(response)
+}
+
+type SetStationLocationRequestObject struct {
+	StationId openapi_types.UUID `json:"stationId"`
+	Body      *SetStationLocationJSONRequestBody
+}
+
+type SetStationLocationResponseObject interface {
+	VisitSetStationLocationResponse(w http.ResponseWriter) error
+}
+
+type SetStationLocation200JSONResponse Station
+
+func (response SetStationLocation200JSONResponse) VisitSetStationLocationResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+
+	return json.NewEncoder(w).Encode(response)
+}
+
+type SetStationLocation400JSONResponse Error
+
+func (response SetStationLocation400JSONResponse) VisitSetStationLocationResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+
+	return json.NewEncoder(w).Encode(response)
+}
+
+type SetStationLocation401JSONResponse Error
+
+func (response SetStationLocation401JSONResponse) VisitSetStationLocationResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+
+	return json.NewEncoder(w).Encode(response)
+}
+
+type SetStationLocation403JSONResponse Error
+
+func (response SetStationLocation403JSONResponse) VisitSetStationLocationResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+
+	return json.NewEncoder(w).Encode(response)
+}
+
+type SetStationLocation404JSONResponse Error
+
+func (response SetStationLocation404JSONResponse) VisitSetStationLocationResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+
+	return json.NewEncoder(w).Encode(response)
+}
+
 // StrictServerInterface represents all server handlers.
 type StrictServerInterface interface {
 	// Delete one of the caller's alert rules and its incidents
@@ -2444,6 +2619,12 @@ type StrictServerInterface interface {
 	// Update station partially
 	// (PATCH /stations/{stationId})
 	UpdateStation(ctx context.Context, request UpdateStationRequestObject) (UpdateStationResponseObject, error)
+	// Remove the station's location (managers and owners)
+	// (DELETE /stations/{stationId}/location)
+	ClearStationLocation(ctx context.Context, request ClearStationLocationRequestObject) (ClearStationLocationResponseObject, error)
+	// Set where the station physically stands (managers and owners)
+	// (PUT /stations/{stationId}/location)
+	SetStationLocation(ctx context.Context, request SetStationLocationRequestObject) (SetStationLocationResponseObject, error)
 }
 
 type StrictHandlerFunc = strictgin.StrictGinHandlerFunc
@@ -3228,6 +3409,68 @@ func (sh *strictHandler) UpdateStation(ctx *gin.Context, stationId openapi_types
 		ctx.Status(http.StatusInternalServerError)
 	} else if validResponse, ok := response.(UpdateStationResponseObject); ok {
 		if err := validResponse.VisitUpdateStationResponse(ctx.Writer); err != nil {
+			ctx.Error(err)
+		}
+	} else if response != nil {
+		ctx.Error(fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ClearStationLocation operation middleware
+func (sh *strictHandler) ClearStationLocation(ctx *gin.Context, stationId openapi_types.UUID) {
+	var request ClearStationLocationRequestObject
+
+	request.StationId = stationId
+
+	handler := func(ctx *gin.Context, request interface{}) (interface{}, error) {
+		return sh.ssi.ClearStationLocation(ctx, request.(ClearStationLocationRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ClearStationLocation")
+	}
+
+	response, err := handler(ctx, request)
+
+	if err != nil {
+		ctx.Error(err)
+		ctx.Status(http.StatusInternalServerError)
+	} else if validResponse, ok := response.(ClearStationLocationResponseObject); ok {
+		if err := validResponse.VisitClearStationLocationResponse(ctx.Writer); err != nil {
+			ctx.Error(err)
+		}
+	} else if response != nil {
+		ctx.Error(fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// SetStationLocation operation middleware
+func (sh *strictHandler) SetStationLocation(ctx *gin.Context, stationId openapi_types.UUID) {
+	var request SetStationLocationRequestObject
+
+	request.StationId = stationId
+
+	var body SetStationLocationJSONRequestBody
+	if err := ctx.ShouldBindJSON(&body); err != nil {
+		ctx.Status(http.StatusBadRequest)
+		ctx.Error(err)
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx *gin.Context, request interface{}) (interface{}, error) {
+		return sh.ssi.SetStationLocation(ctx, request.(SetStationLocationRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "SetStationLocation")
+	}
+
+	response, err := handler(ctx, request)
+
+	if err != nil {
+		ctx.Error(err)
+		ctx.Status(http.StatusInternalServerError)
+	} else if validResponse, ok := response.(SetStationLocationResponseObject); ok {
+		if err := validResponse.VisitSetStationLocationResponse(ctx.Writer); err != nil {
 			ctx.Error(err)
 		}
 	} else if response != nil {

@@ -5,7 +5,7 @@ import AppAreaChart from "./AppAreaChart"
 import { batteryVoltageToPercent } from "@/lib/battery"
 import { useOrchards } from "@/hooks/useOrchards"
 import { useApiClient } from "@/hooks/useApiClient"
-import { Radio, ChevronLeft, ChevronRight, Pencil, Trash2 } from "lucide-react"
+import { Radio, ChevronLeft, ChevronRight, MapPin, Pencil, Trash2 } from "lucide-react"
 import { Button } from "./ui/button"
 import { Sheet, SheetContent, SheetTrigger } from "./ui/sheet"
 import {
@@ -20,19 +20,34 @@ import {
   AlertDialogTrigger,
 } from "./ui/alert-dialog"
 import RenameStation from "./RenameStation"
+import SetStationLocation from "./SetStationLocation"
+import { formatCoordinates, type LatLng } from "@/lib/geo"
+import type z from "zod"
+import type { schemas } from "generated.api"
+
+type Station = z.infer<typeof schemas.Station>
 
 function StationHeaderActions({
   stationId,
   stationName,
   orchardId,
+  station,
+  nearby,
+  canSetLocation,
 }: {
   stationId: string
   stationName: string
   orchardId?: string
+  // Undefined until the orchard list has loaded.
+  station?: Station
+  nearby: LatLng[]
+  // Same rule as the server: viewers may not move a station.
+  canSetLocation: boolean
 }) {
   const apiClient = useApiClient()
   const queryClient = useQueryClient()
   const navigate = useNavigate()
+  const [locationOpen, setLocationOpen] = useState(false)
 
   const mutation = useMutation({
     mutationFn: () => apiClient.deleteStation(undefined, { params: { stationId } }),
@@ -44,6 +59,25 @@ function StationHeaderActions({
 
   return (
     <div className="ml-auto flex items-center gap-2">
+      {canSetLocation && (
+        <Sheet open={locationOpen} onOpenChange={setLocationOpen}>
+          <SheetTrigger asChild>
+            <Button variant="outline" size="sm" disabled={!station}>
+              <MapPin className="size-4" />
+              {station?.location ? "Location" : "Set location"}
+            </Button>
+          </SheetTrigger>
+          <SheetContent className="w-full sm:max-w-lg">
+            {station && (
+              <SetStationLocation
+                station={station}
+                nearby={nearby}
+                onDone={() => setLocationOpen(false)}
+              />
+            )}
+          </SheetContent>
+        </Sheet>
+      )}
       <Sheet>
         <SheetTrigger asChild>
           <Button variant="outline" size="sm">
@@ -139,24 +173,37 @@ function StationOverview() {
     ?.flatMap((o) => o.stations ?? [])
     .find((s) => s.id === stationId)
 
+  // Where the rest of the orchard stands, so the location picker can open
+  // nearby for a station that isn't placed yet.
+  const orchard = orchards?.find((o) => o.id === station?.orchard_id)
+  const nearby =
+    orchard?.stations?.flatMap((s) => (s.id !== stationId && s.location ? [s.location] : [])) ?? []
+
   return (
     <div className="space-y-6">
-      <div className="flex items-center gap-3">
-        <div className="flex size-10 items-center justify-center rounded-lg bg-primary text-primary-foreground">
+      {/* Wraps so the three actions drop below the title on a phone. */}
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+        <div className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-primary text-primary-foreground">
           <Radio className="size-5" />
         </div>
-        <div>
+        <div className="min-w-0">
           <h1 className="text-xl font-semibold">
             {station?.name ?? "Station"}
           </h1>
           <p className="text-sm text-muted-foreground">
             Sensor metrics
+            {station && (
+              <> · {station.location ? formatCoordinates(station.location) : "no location set"}</>
+            )}
           </p>
         </div>
         <StationHeaderActions
           stationId={stationId}
           stationName={station?.name ?? "Station"}
           orchardId={station?.orchard_id}
+          station={station}
+          nearby={nearby}
+          canSetLocation={!!orchard && orchard.role !== "viewer"}
         />
       </div>
 
