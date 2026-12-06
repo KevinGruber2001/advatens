@@ -9,7 +9,6 @@ import (
 	"reflect"
 	"strings"
 	"testing"
-	"time"
 
 	"github.com/gin-gonic/gin"
 	"github.com/google/uuid"
@@ -115,13 +114,7 @@ const testUserHeader = "X-Test-User"
 // newTestRouter serves the real handlers behind the real access check; only
 // Clerk is replaced, by a header naming the caller.
 func newTestRouter(queries *fakeQueries) *gin.Engine {
-	return routerFor(Server{
-		queries:     queries,
-		sync:        noopNudger{},
-		alerts:      fakeAlerts{},
-		users:       &fakeUsers{},
-		inviteLimit: newRateLimiter(maxInvitesPerHour, time.Hour),
-	})
+	return routerFor(Server{queries: queries, sync: noopNudger{}, alerts: fakeAlerts{}, users: &fakeUsers{}})
 }
 
 func routerFor(s Server) *gin.Engine {

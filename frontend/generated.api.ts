@@ -440,11 +440,6 @@ const endpoints = makeApi([
         schema: Error,
       },
       {
-        status: 429,
-        description: `Too many invitations in a short time`,
-        schema: Error,
-      },
-      {
         status: 502,
         description: `The account directory could not be reached`,
         schema: Error,

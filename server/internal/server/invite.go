@@ -21,7 +21,6 @@ import (
 
 const (
 	maxInviteOrchards = 100
-	maxInvitesPerHour = 30
 	inviteMailTimeout = 15 * time.Second
 )
 
@@ -83,10 +82,6 @@ func (s Server) CreateInvites(ctx context.Context, request CreateInvitesRequestO
 	}
 	if len(owned) != len(ids) {
 		return CreateInvites404JSONResponse(errorResponse(404, "orchard not found")), nil
-	}
-
-	if !s.inviteLimit.allow(userID, time.Now()) {
-		return CreateInvites429JSONResponse(errorResponse(429, "too many invitations in a short time, try again later")), nil
 	}
 
 	// Someone who already has access is not invited again.

@@ -1356,15 +1356,6 @@ func (response CreateInvites404JSONResponse) VisitCreateInvitesResponse(w http.R
 	return json.NewEncoder(w).Encode(response)
 }
 
-type CreateInvites429JSONResponse Error
-
-func (response CreateInvites429JSONResponse) VisitCreateInvitesResponse(w http.ResponseWriter) error {
-	w.Header().Set("Content-Type", "application/json")
-	w.WriteHeader(429)
-
-	return json.NewEncoder(w).Encode(response)
-}
-
 type CreateInvites502JSONResponse Error
 
 func (response CreateInvites502JSONResponse) VisitCreateInvitesResponse(w http.ResponseWriter) error {

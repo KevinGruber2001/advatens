@@ -2,7 +2,6 @@ package server
 
 import (
 	"context"
-	"time"
 
 	"github.com/jackc/pgx/v5/pgxpool"
 
@@ -67,19 +66,16 @@ type Server struct {
 	users      Users
 	mailer     Mailer
 	appBaseURL string
-	// inviteLimit caps how many invitations one user can send per hour.
-	inviteLimit *rateLimiter
 }
 
 func NewServer(dbPool *pgxpool.Pool, cfg Config) Server {
 	return Server{
-		queries:     db.New(dbPool),
-		sync:        cfg.Sync,
-		plots:       geodata.NewClient(),
-		alerts:      cfg.Alerts,
-		users:       cfg.Users,
-		mailer:      cfg.Mailer,
-		appBaseURL:  cfg.AppBaseURL,
-		inviteLimit: newRateLimiter(maxInvitesPerHour, time.Hour),
+		queries:    db.New(dbPool),
+		sync:       cfg.Sync,
+		plots:      geodata.NewClient(),
+		alerts:     cfg.Alerts,
+		users:      cfg.Users,
+		mailer:     cfg.Mailer,
+		appBaseURL: cfg.AppBaseURL,
 	}
 }

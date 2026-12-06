@@ -6,7 +6,6 @@ import (
 	"fmt"
 	"strings"
 	"testing"
-	"time"
 
 	"github.com/google/uuid"
 
@@ -259,47 +258,11 @@ func TestInviteMailFailureIsNotAnError(t *testing.T) {
 	body := fmt.Sprintf(`{"email":"anna@example.com","role":"viewer","orchard_ids":[%q]}`, testOrchardID)
 
 	for name, mailer := range map[string]*fakeMailer{"sent": {}, "failed": {err: errors.New("relay down")}} {
-		r := routerFor(Server{
-			queries: queries, users: &fakeUsers{}, mailer: mailer,
-			inviteLimit: newRateLimiter(maxInvitesPerHour, time.Hour),
-		})
+		r := routerFor(Server{queries: queries, users: &fakeUsers{}, mailer: mailer})
 		rec := do(r, "POST", "/invites", body, "owner")
 		wantSent := fmt.Sprintf(`"email_sent":%v`, name == "sent")
 		if rec.Code != 200 || !strings.Contains(rec.Body.String(), wantSent) {
 			t.Errorf("mail %s: status = %d body = %s, want 200 with %s", name, rec.Code, rec.Body, wantSent)
 		}
-	}
-}
-
-func TestRateLimiter(t *testing.T) {
-	limit := newRateLimiter(2, time.Hour)
-	start := time.Date(2026, 12, 5, 8, 0, 0, 0, time.UTC)
-
-	if !limit.allow("anna", start) || !limit.allow("anna", start.Add(time.Minute)) {
-		t.Fatal("the first two were not allowed")
-	}
-	if limit.allow("anna", start.Add(2*time.Minute)) {
-		t.Error("a third within the hour was allowed")
-	}
-	if !limit.allow("ben", start.Add(2*time.Minute)) {
-		t.Error("someone else was held back by anna's count")
-	}
-	if !limit.allow("anna", start.Add(61*time.Minute)) {
-		t.Error("still blocked after the first one aged out")
-	}
-}
-
-func TestInvitesAreRateLimited(t *testing.T) {
-	queries := &fakeQueries{members: map[string]db.OrchardRole{"owner": db.OrchardRoleOwner}}
-	r := newTestRouter(queries)
-	body := fmt.Sprintf(`{"email":"anna@example.com","role":"viewer","orchard_ids":[%q]}`, testOrchardID)
-
-	for i := 0; i < maxInvitesPerHour; i++ {
-		if rec := do(r, "POST", "/invites", body, "owner"); rec.Code != 200 {
-			t.Fatalf("invite %d: status = %d", i+1, rec.Code)
-		}
-	}
-	if rec := do(r, "POST", "/invites", body, "owner"); rec.Code != 429 {
-		t.Errorf("invite over the limit: status = %d, want 429", rec.Code)
 	}
 }
