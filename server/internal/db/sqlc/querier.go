@@ -45,6 +45,8 @@ type Querier interface {
 	// The caller's role on the orchard of an alert rule, if the rule is theirs.
 	// Someone else's rule returns no row, like a rule that does not exist.
 	GetAlertRuleRole(ctx context.Context, arg GetAlertRuleRoleParams) (OrchardRole, error)
+	// The newest forecast for every hour from from_time on.
+	GetLatestForecast(ctx context.Context, arg GetLatestForecastParams) ([]GetLatestForecastRow, error)
 	GetMeasurementsHourly(ctx context.Context, arg GetMeasurementsHourlyParams) ([]GetMeasurementsHourlyRow, error)
 	GetOrchardById(ctx context.Context, id uuid.UUID) (Orchard, error)
 	GetOrchardRole(ctx context.Context, arg GetOrchardRoleParams) (OrchardRole, error)
@@ -53,6 +55,7 @@ type Querier interface {
 	// The caller's role on the orchard a station belongs to.
 	GetStationRole(ctx context.Context, arg GetStationRoleParams) (OrchardRole, error)
 	HardDeleteStation(ctx context.Context, id uuid.UUID) error
+	InsertForecasts(ctx context.Context, arg []InsertForecastsParams) (int64, error)
 	InsertMeasurements(ctx context.Context, arg []InsertMeasurementsParams) *InsertMeasurementsBatchResults
 	// A member's incidents in one orchard: open ones first, then newest first.
 	ListAlertEventsForUser(ctx context.Context, arg ListAlertEventsForUserParams) ([]ListAlertEventsForUserRow, error)
@@ -71,6 +74,12 @@ type Querier interface {
 	ListOpenAlertEventsForStation(ctx context.Context, stationID uuid.UUID) ([]AlertEvent, error)
 	ListOrchardInvites(ctx context.Context, orchardID uuid.UUID) ([]OrchardInvite, error)
 	ListOrchardMembers(ctx context.Context, orchardID uuid.UUID) ([]ListOrchardMembersRow, error)
+	// Orchards that lie somewhere and have no forecast issued after fresh_after.
+	// An orchard lies at the middle of its plot (the mean of the outline's
+	// [longitude, latitude] corners, close enough for a 2 km weather model), or
+	// without a plot at the middle of its placed stations. The valid_at condition
+	// only lets TimescaleDB skip chunks that cannot hold a fresh forecast.
+	ListOrchardsDueForForecast(ctx context.Context, arg ListOrchardsDueForForecastParams) ([]ListOrchardsDueForForecastRow, error)
 	ListOrchardsForUser(ctx context.Context, userID string) ([]ListOrchardsForUserRow, error)
 	// The orchards among the given ones that the user owns.
 	ListOwnedOrchards(ctx context.Context, arg ListOwnedOrchardsParams) ([]ListOwnedOrchardsRow, error)

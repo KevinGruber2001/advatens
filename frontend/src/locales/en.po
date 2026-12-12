@@ -352,6 +352,7 @@ msgstr "Enter the value the alert should fire at."
 
 #: src/components/AppAreaChart.tsx
 #: src/components/AppSideBar.tsx
+#: src/components/ForecastCard.tsx
 #: src/components/OrchardOverview.tsx
 msgid "Failed to load"
 msgstr "Failed to load"
@@ -427,6 +428,7 @@ msgid "Loading orchards..."
 msgstr "Loading orchards..."
 
 #: src/components/AppAreaChart.tsx
+#: src/components/ForecastCard.tsx
 #: src/components/OrchardOverview.tsx
 msgid "Loading..."
 msgstr "Loading..."
@@ -438,6 +440,10 @@ msgstr "Location"
 #: src/components/SetStationLocation.tsx
 msgid "Location access was denied. Allow it in your browser settings, or place the pin on the map instead."
 msgstr "Location access was denied. Allow it in your browser settings, or place the pin on the map instead."
+
+#: src/components/ForecastCard.tsx
+msgid "Low {low}°C · high {high}°C · {rainTotal} mm rain"
+msgstr "Low {low}°C · high {high}°C · {rainTotal} mm rain"
 
 #: src/lib/people.ts
 msgid "Manager"
@@ -576,6 +582,10 @@ msgstr "Pin placed by hand"
 #: src/components/CreateStation.tsx
 msgid "Provision the physical device with these values now — the AppKey is shown only this once and can't be retrieved again later."
 msgstr "Provision the physical device with these values now — the AppKey is shown only this once and can't be retrieved again later."
+
+#: src/components/ForecastCard.tsx
+msgid "Rain"
+msgstr "Rain"
 
 #: src/components/AlertRuleForm.tsx
 msgid "Reading"
@@ -716,6 +726,10 @@ msgstr "Sensor metrics · no location set"
 msgid "Set location"
 msgstr "Set location"
 
+#: src/components/ForecastCard.tsx
+msgid "Set the orchard's parcel or a station's location to see the weather forecast."
+msgstr "Set the orchard's parcel or a station's location to see the weather forecast."
+
 #: src/twin/FieldTwin.tsx
 msgid "Show orchard"
 msgstr "Show orchard"
@@ -788,6 +802,7 @@ msgid "Take this invite back"
 msgstr "Take this invite back"
 
 #: src/components/AppAreaChart.tsx
+#: src/components/ForecastCard.tsx
 #: src/components/OrchardOverview.tsx
 #: src/lib/alerts.ts
 msgid "Temperature"
@@ -809,6 +824,10 @@ msgstr "That parcel has no cultivated plot in the farm register."
 #: src/lib/apiError.ts
 msgid "The accounts could not be looked up. Please try again."
 msgstr "The accounts could not be looked up. Please try again."
+
+#: src/components/ForecastCard.tsx
+msgid "The forecast is being fetched. It appears within 15 minutes."
+msgstr "The forecast is being fetched. It appears within 15 minutes."
 
 #: src/components/CreateOrchard.tsx
 msgid "The name of the orchard"
@@ -937,6 +956,14 @@ msgstr "Viewer"
 #: src/components/InviteForm.tsx
 msgid "We sent them an email. They get access once they sign in with that address and accept."
 msgstr "We sent them an email. They get access once they sign in with that address and accept."
+
+#: src/components/ForecastCard.tsx
+msgid "Weather data by <0>Open-Meteo.com</0>"
+msgstr "Weather data by <0>Open-Meteo.com</0>"
+
+#: src/components/ForecastCard.tsx
+msgid "Weather forecast · next 48 hours for this orchard"
+msgstr "Weather forecast · next 48 hours for this orchard"
 
 #: src/components/Homepage.tsx
 msgid "Welcome to AgriNode"

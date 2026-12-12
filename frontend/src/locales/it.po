@@ -352,6 +352,7 @@ msgstr "Inserisci il valore al quale deve scattare l'avviso."
 
 #: src/components/AppAreaChart.tsx
 #: src/components/AppSideBar.tsx
+#: src/components/ForecastCard.tsx
 #: src/components/OrchardOverview.tsx
 msgid "Failed to load"
 msgstr "Caricamento non riuscito"
@@ -427,6 +428,7 @@ msgid "Loading orchards..."
 msgstr "Caricamento dei frutteti…"
 
 #: src/components/AppAreaChart.tsx
+#: src/components/ForecastCard.tsx
 #: src/components/OrchardOverview.tsx
 msgid "Loading..."
 msgstr "Caricamento…"
@@ -438,6 +440,10 @@ msgstr "Posizione"
 #: src/components/SetStationLocation.tsx
 msgid "Location access was denied. Allow it in your browser settings, or place the pin on the map instead."
 msgstr "L'accesso alla posizione è stato negato. Consentilo nelle impostazioni del browser oppure posiziona il segnaposto sulla mappa."
+
+#: src/components/ForecastCard.tsx
+msgid "Low {low}°C · high {high}°C · {rainTotal} mm rain"
+msgstr "Min {low}°C · max {high}°C · {rainTotal} mm di pioggia"
 
 #: src/lib/people.ts
 msgid "Manager"
@@ -576,6 +582,10 @@ msgstr "Segnaposto posizionato a mano"
 #: src/components/CreateStation.tsx
 msgid "Provision the physical device with these values now — the AppKey is shown only this once and can't be retrieved again later."
 msgstr "Configura ora il dispositivo con questi valori — l'AppKey viene mostrata solo questa volta e non potrà più essere recuperata."
+
+#: src/components/ForecastCard.tsx
+msgid "Rain"
+msgstr "Pioggia"
 
 #: src/components/AlertRuleForm.tsx
 msgid "Reading"
@@ -716,6 +726,10 @@ msgstr "Misurazioni dei sensori · nessuna posizione impostata"
 msgid "Set location"
 msgstr "Imposta posizione"
 
+#: src/components/ForecastCard.tsx
+msgid "Set the orchard's parcel or a station's location to see the weather forecast."
+msgstr "Imposta la particella del frutteto o la posizione di una stazione per vedere le previsioni meteo."
+
 #: src/twin/FieldTwin.tsx
 msgid "Show orchard"
 msgstr "Mostra frutteto"
@@ -788,6 +802,7 @@ msgid "Take this invite back"
 msgstr "Revoca questo invito"
 
 #: src/components/AppAreaChart.tsx
+#: src/components/ForecastCard.tsx
 #: src/components/OrchardOverview.tsx
 #: src/lib/alerts.ts
 msgid "Temperature"
@@ -809,6 +824,10 @@ msgstr "Questa particella non ha superfici coltivate nel registro delle superfic
 #: src/lib/apiError.ts
 msgid "The accounts could not be looked up. Please try again."
 msgstr "Non è stato possibile consultare gli account. Riprova."
+
+#: src/components/ForecastCard.tsx
+msgid "The forecast is being fetched. It appears within 15 minutes."
+msgstr "Le previsioni sono in fase di recupero. Compaiono entro 15 minuti."
 
 #: src/components/CreateOrchard.tsx
 msgid "The name of the orchard"
@@ -937,6 +956,14 @@ msgstr "Osservatore"
 #: src/components/InviteForm.tsx
 msgid "We sent them an email. They get access once they sign in with that address and accept."
 msgstr "Abbiamo inviato un'email. La persona ottiene l'accesso quando accede con quell'indirizzo e accetta l'invito."
+
+#: src/components/ForecastCard.tsx
+msgid "Weather data by <0>Open-Meteo.com</0>"
+msgstr "Dati meteo di <0>Open-Meteo.com</0>"
+
+#: src/components/ForecastCard.tsx
+msgid "Weather forecast · next 48 hours for this orchard"
+msgstr "Previsioni meteo · prossime 48 ore per questo frutteto"
 
 #: src/components/Homepage.tsx
 msgid "Welcome to AgriNode"

@@ -38,6 +38,19 @@ type OrchardUpdate = Partial<{
   name: string;
   parcel: Parcel;
 }>;
+type Forecast = {
+  source?: string | undefined;
+  issued_at?: string | undefined;
+  hours: Array<ForecastHour>;
+};
+type ForecastHour = {
+  time: string;
+  temperature?: number | undefined;
+  humidity?: number | undefined;
+  precipitation?: number | undefined;
+  wind_speed?: number | undefined;
+  cloud_cover?: number | undefined;
+};
 type AlertRule = {
   id: string;
   orchard_id: string;
@@ -223,6 +236,25 @@ const OrchardUpdate: z.ZodType<OrchardUpdate> = z
   .partial()
   .strict()
   .passthrough();
+const ForecastHour: z.ZodType<ForecastHour> = z
+  .object({
+    time: z.string(),
+    temperature: z.number().optional(),
+    humidity: z.number().optional(),
+    precipitation: z.number().optional(),
+    wind_speed: z.number().optional(),
+    cloud_cover: z.number().optional(),
+  })
+  .strict()
+  .passthrough();
+const Forecast: z.ZodType<Forecast> = z
+  .object({
+    source: z.string().optional(),
+    issued_at: z.string().optional(),
+    hours: z.array(ForecastHour),
+  })
+  .strict()
+  .passthrough();
 const StationCreate = z
   .object({ orchard_id: z.string().uuid(), name: z.string() })
   .strict()
@@ -390,6 +422,8 @@ export const schemas = {
   ErrorKey,
   Error,
   OrchardUpdate,
+  ForecastHour,
+  Forecast,
   StationCreate,
   StationCredentials,
   StationUpdate,
@@ -928,6 +962,32 @@ const endpoints = makeApi([
       },
     ],
     response: z.array(AlertEvent),
+    errors: [
+      {
+        status: 401,
+        description: `Unauthorized`,
+        schema: Error,
+      },
+      {
+        status: 404,
+        description: `Orchard not found`,
+        schema: Error,
+      },
+    ],
+  },
+  {
+    method: "get",
+    path: "/orchards/:orchardId/forecast",
+    alias: "getOrchardForecast",
+    requestFormat: "json",
+    parameters: [
+      {
+        name: "orchardId",
+        type: "Path",
+        schema: z.string().uuid(),
+      },
+    ],
+    response: Forecast,
     errors: [
       {
         status: 401,

@@ -2,6 +2,7 @@ import { useState, useMemo } from "react"
 import { useParams, useNavigate } from "react-router"
 import { useMutation, useQueryClient } from "@tanstack/react-query"
 import AppAreaChart from "./AppAreaChart"
+import ForecastCard from "./ForecastCard"
 import { batteryVoltageToPercent } from "@/lib/battery"
 import { useOrchards } from "@/hooks/useOrchards"
 import { useApiClient } from "@/hooks/useApiClient"
@@ -217,6 +218,14 @@ function StationOverview() {
           canSetLocation={!!orchard && orchard.role !== "viewer"}
         />
       </div>
+
+      {/* Looks ahead, so it stands apart from the time range below. */}
+      {orchard && (
+        <ForecastCard
+          orchardId={orchard.id}
+          hasLocation={!!orchard.plot || !!orchard.stations?.some((s) => s.location)}
+        />
+      )}
 
       {/* Time range controls */}
       <div className="flex flex-wrap items-center gap-3">

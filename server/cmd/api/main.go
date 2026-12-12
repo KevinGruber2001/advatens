@@ -10,6 +10,7 @@ import (
 	"server/internal/alerting"
 	"server/internal/chirpstack"
 	db "server/internal/db/sqlc"
+	"server/internal/forecast"
 	"server/internal/mail"
 	"server/internal/migrate"
 	mqttSub "server/internal/mqtt"
@@ -39,7 +40,7 @@ func gracefulShutdown(apiServer *http.Server, mqttSubscriber *mqttSub.Subscriber
 	log.Println("shutting down gracefully, press Ctrl+C again to force")
 	stop() // Allow Ctrl+C to force shutdown
 
-	// Stop background workers (reconciler, alerting)
+	// Stop background workers (reconciler, alerting, forecast)
 	stopWorkers()
 	if mqttSubscriber != nil {
 		mqttSubscriber.Stop()
@@ -166,6 +167,8 @@ func main() {
 	defer stopWorkers()
 	go rec.Run(workerCtx)
 	go alerts.Run(workerCtx)
+	// Keeps a weather forecast for every orchard that lies somewhere.
+	go forecast.New(pool, forecast.NewOpenMeteo()).Run(workerCtx)
 
 	serverCfg := server.Config{
 		Sync:       rec,
