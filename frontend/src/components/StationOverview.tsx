@@ -1,5 +1,5 @@
 import { useState, useMemo } from "react"
-import { useParams, useNavigate } from "react-router"
+import { Link, useParams, useNavigate } from "react-router"
 import { useMutation, useQueryClient } from "@tanstack/react-query"
 import AppAreaChart from "./AppAreaChart"
 import ForecastCard from "./ForecastCard"
@@ -173,7 +173,7 @@ function StationOverview() {
   if (!stationId) {
     return (
       <div className="p-6 text-center text-muted-foreground">
-        <Trans>Select a station to view metrics</Trans>
+        <Trans>Station not found</Trans>
       </div>
     )
   }
@@ -191,7 +191,15 @@ function StationOverview() {
   const coordinates = station?.location ? formatCoordinates(station.location) : undefined
 
   return (
-    <div className="space-y-6">
+    <div className="mx-auto w-full max-w-5xl space-y-6 px-5 pt-3 pb-6 md:px-6">
+      {/* A station belongs to an orchard: the way back up is always visible. */}
+      <Link
+        to={orchard ? `/orchard/${orchard.id}` : "/"}
+        className="-ml-2 flex h-11 w-fit items-center gap-1 pr-3 text-sm font-medium text-muted-foreground"
+      >
+        <ChevronLeft className="size-5" aria-hidden />
+        {orchard?.name ?? t`Back`}
+      </Link>
       {/* Wraps so the three actions drop below the title on a phone. */}
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
         <div className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-primary text-primary-foreground">

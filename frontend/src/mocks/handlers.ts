@@ -299,13 +299,15 @@ export const handlers = [
 
   // --- Forecast ---
   // Like the real server: only an orchard with a plot or a placed station
-  // has one. Three days with cold nights and a few hours of rain under cloud.
+  // has one. Three days with cold nights and a few hours of rain under cloud;
+  // each orchard a little warmer than the one before, as on a slope.
   http.get(`${BASE}/orchards/:orchardId/forecast`, ({ params }) => {
     const orchard = mockOrchards.find((o) => o.id === params.orchardId)
     if (!orchard) return notFound("Orchard")
     if (!orchard.plot && !orchard.stations.some((s) => s.location)) return HttpResponse.json({ hours: [] })
 
     const HOUR_MS = 60 * 60 * 1000
+    const warmer = 2.2 * (mockOrchards.length - 1 - mockOrchards.indexOf(orchard))
     const start = new Date()
     start.setMinutes(0, 0, 0)
     const hours = Array.from({ length: 72 }, (_, i) => {
@@ -315,7 +317,7 @@ export const handlers = [
       const raining = i >= 30 && i < 37
       return {
         time: time.toISOString(),
-        temperature: Math.round((4 + 6 * warmth - (raining ? 2 : 0)) * 10) / 10,
+        temperature: Math.round((4 + warmer + 6 * warmth - (raining ? 2 : 0)) * 10) / 10,
         humidity: Math.round(raining ? 95 : 65 - 20 * warmth),
         precipitation: raining ? [0.4, 1.1, 2.3, 1.8, 0.9, 0.5, 0.2][i - 30] : 0,
         wind_speed: Math.round((1.5 + warmth) * 10) / 10,

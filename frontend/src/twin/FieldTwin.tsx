@@ -1,6 +1,6 @@
 import { useEffect, useId, useMemo, useRef, useState, type FormEvent } from "react"
 import { Link } from "react-router"
-import { useMutation, useQueries, useQueryClient } from "@tanstack/react-query"
+import { useMutation, useQueryClient } from "@tanstack/react-query"
 import { Droplets, LoaderCircle, MapPin, Thermometer } from "lucide-react"
 import { i18n, type MessageDescriptor } from "@lingui/core"
 import { msg, t } from "@lingui/core/macro"
@@ -10,6 +10,7 @@ import { apiErrorMessage } from "@/lib/apiError"
 import { useFormat } from "@/lib/format"
 import { useLocale } from "@/lib/i18n"
 import { cn } from "@/lib/utils"
+import { ACCENT, moistureColor } from "./colors"
 import { MUNICIPALITIES } from "./municipalities"
 import {
   ATTRIBUTION,
@@ -32,19 +33,11 @@ type Missing = "unplaced" | "outside"
 type Reading = { temperature?: number; moisture?: number }
 type Size = { width: number; height: number }
 
-const ACCENT = "#7cf5b5"
 /** Width the info panel covers on wide screens, so the plot is centred in what is left. */
 const PANEL_INSET = 304
 /** The photo's native resolution on the ground, and the largest picture the server will render. */
 const PHOTO_METRES_PER_PIXEL = 0.2
 const MAX_IMAGE_SIDE = 2400
-
-function moistureColor(value: number | undefined) {
-  if (value === undefined) return "#9aa4b2"
-  if (value < 38) return "#ffb54a"
-  if (value < 52) return ACCENT
-  return "#5ac8ff"
-}
 
 /** The visible rectangle: the plot plus a little of its surroundings, in the box's proportions. */
 function frame(ring: Point[], size: Size, insetLeft: number): Rect {
@@ -123,24 +116,6 @@ function useSize() {
     }
   }, [])
   return [ref, size] as const
-}
-
-function useLatestReadings(stations: Station[]): Record<string, Reading> {
-  const apiClient = useApiClient()
-  const types = ["temperature", "soil_moisture"] as const
-  const results = useQueries({
-    queries: stations.flatMap((s) =>
-      types.map((type) => ({
-        // Same key as useMetrics, so the charts below share these requests.
-        queryKey: ["metric", "list", s.id, type, undefined, undefined],
-        queryFn: () => apiClient.getMetrics({ queries: { station_id: s.id, metric_type: type } }),
-      }))
-    ),
-  })
-  const latest = (i: number) => results[i]?.data?.at(-1)?.value
-  return Object.fromEntries(
-    stations.map((s, i) => [s.id, { temperature: latest(i * 2), moisture: latest(i * 2 + 1) }])
-  )
 }
 
 function ParcelForm({
@@ -359,12 +334,15 @@ function Picture({
 const glass = "border border-white/10 bg-[#0a1017]/70 text-white shadow-xl shadow-black/30 backdrop-blur-xl"
 
 export default function FieldTwin({
+  className,
   orchardId,
   parcel,
   plot,
   canEdit,
   stations,
+  readings,
 }: {
+  className?: string
   orchardId: string
   /** The orchard's saved parcel, if it has one yet. */
   parcel?: ParcelRef
@@ -373,6 +351,8 @@ export default function FieldTwin({
   /** Whether the caller's role lets them set the parcel (viewers may not). */
   canEdit: boolean
   stations: Station[]
+  /** Each station's newest readings, by station id. */
+  readings: Record<string, Reading>
 }) {
   const apiClient = useApiClient()
   const queryClient = useQueryClient()
@@ -382,7 +362,6 @@ export default function FieldTwin({
   const format = useFormat()
 
   const ring = useMemo(() => plot?.outline.map(toMercator), [plot])
-  const readings = useLatestReadings(stations)
   const wide = !!size && size.width >= 768
   const inset = wide ? PANEL_INSET : 0
   const rect = useMemo(() => (ring && size ? frame(ring, size, inset) : null), [ring, size, inset])
@@ -419,7 +398,7 @@ export default function FieldTwin({
   )
 
   return (
-    <div className="overflow-hidden rounded-xl border bg-[#060a10] text-white">
+    <div className={cn("overflow-hidden rounded-xl border bg-[#060a10] text-white", className)}>
       <div ref={box} className="relative h-[420px] overflow-hidden md:h-[560px]">
         {ring && rect && size && <Picture ring={ring} rect={rect} size={size} inset={inset} pins={pins} readings={readings} />}
 

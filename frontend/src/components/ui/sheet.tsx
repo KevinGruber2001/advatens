@@ -60,8 +60,9 @@ function SheetContent({
         data-slot="sheet-content"
         className={cn(
           "bg-background data-[state=open]:animate-in data-[state=closed]:animate-out fixed z-50 flex flex-col gap-4 shadow-lg transition ease-in-out data-[state=closed]:duration-300 data-[state=open]:duration-500",
+          // The default: a sheet from the bottom on a phone, a panel on the right where there is room.
           side === "right" &&
-            "data-[state=closed]:slide-out-to-right data-[state=open]:slide-in-from-right inset-y-0 right-0 h-full w-3/4 border-l sm:max-w-sm",
+            "max-sm:data-[state=closed]:slide-out-to-bottom max-sm:data-[state=open]:slide-in-from-bottom sm:data-[state=closed]:slide-out-to-right sm:data-[state=open]:slide-in-from-right inset-x-0 bottom-0 max-h-[92svh] overflow-y-auto rounded-t-3xl border-t pb-[env(safe-area-inset-bottom)] sm:inset-y-0 sm:left-auto sm:h-full sm:max-h-none sm:w-3/4 sm:max-w-sm sm:rounded-none sm:border-t-0 sm:border-l sm:pb-0",
           side === "left" &&
             "data-[state=closed]:slide-out-to-left data-[state=open]:slide-in-from-left inset-y-0 left-0 h-full w-3/4 border-r sm:max-w-sm",
           side === "top" &&
