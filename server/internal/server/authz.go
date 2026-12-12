@@ -58,6 +58,9 @@ var policies = map[string]policy{
 	"GetStationsByOrchard": {orchardResource, db.OrchardRoleViewer, func(r any) uuid.UUID {
 		return r.(GetStationsByOrchardRequestObject).OrchardId
 	}},
+	"GetOrchardForecast": {orchardResource, db.OrchardRoleViewer, func(r any) uuid.UUID {
+		return r.(GetOrchardForecastRequestObject).OrchardId
+	}},
 	"CreateStation": {orchardResource, db.OrchardRoleManager, func(r any) uuid.UUID {
 		return r.(CreateStationRequestObject).Body.OrchardId
 	}},

@@ -178,6 +178,18 @@ type DefaultAlertRule struct {
 	OfflineMinutes *int32     `json:"offline_minutes"`
 }
 
+type Forecast struct {
+	OrchardID     uuid.UUID          `json:"orchard_id"`
+	Source        string             `json:"source"`
+	IssuedAt      pgtype.Timestamptz `json:"issued_at"`
+	ValidAt       pgtype.Timestamptz `json:"valid_at"`
+	Temperature   *float64           `json:"temperature"`
+	Humidity      *float64           `json:"humidity"`
+	Precipitation *float64           `json:"precipitation"`
+	WindSpeed     *float64           `json:"wind_speed"`
+	CloudCover    *float64           `json:"cloud_cover"`
+}
+
 type Measurement struct {
 	Time       pgtype.Timestamptz `json:"time"`
 	StationID  uuid.UUID          `json:"station_id"`

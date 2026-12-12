@@ -192,6 +192,38 @@ type Error struct {
 // ErrorKey What went wrong, as a stable identifier that clients translate. Responses without one (unexpected failures) get a generic message.
 type ErrorKey string
 
+// Forecast A public weather forecast for where an orchard lies
+type Forecast struct {
+	Hours []ForecastHour `json:"hours"`
+
+	// IssuedAt When the newest part of it was fetched
+	IssuedAt *string `json:"issued_at,omitempty"`
+
+	// Source Where the forecast comes from, e.g. open-meteo
+	Source *string `json:"source,omitempty"`
+}
+
+// ForecastHour The forecast for one hour. A value the source did not give is left out.
+type ForecastHour struct {
+	// CloudCover Share of the sky covered by cloud, in %
+	CloudCover *float32 `json:"cloud_cover,omitempty"`
+
+	// Humidity Relative humidity in %
+	Humidity *float32 `json:"humidity,omitempty"`
+
+	// Precipitation Precipitation in mm during the hour before time
+	Precipitation *float32 `json:"precipitation,omitempty"`
+
+	// Temperature Air temperature in °C
+	Temperature *float32 `json:"temperature,omitempty"`
+
+	// Time Start of the hour
+	Time string `json:"time"`
+
+	// WindSpeed Wind speed in m/s
+	WindSpeed *float32 `json:"wind_speed,omitempty"`
+}
+
 // InvitableRole The roles an invite or a role change can give. Ownership cannot be handed out.
 type InvitableRole string
 
@@ -548,6 +580,9 @@ type ServerInterface interface {
 	// Get what the caller's alert rules fired in an orchard, open incidents first, then newest first
 	// (GET /orchards/{orchardId}/alerts)
 	GetAlertEvents(c *gin.Context, orchardId openapi_types.UUID)
+	// Weather forecast for where the orchard lies
+	// (GET /orchards/{orchardId}/forecast)
+	GetOrchardForecast(c *gin.Context, orchardId openapi_types.UUID)
 	// Take back a pending invite (owner only)
 	// (DELETE /orchards/{orchardId}/invites/{inviteId})
 	RevokeOrchardInvite(c *gin.Context, orchardId openapi_types.UUID, inviteId openapi_types.UUID)
@@ -989,6 +1024,32 @@ func (siw *ServerInterfaceWrapper) GetAlertEvents(c *gin.Context) {
 	siw.Handler.GetAlertEvents(c, orchardId)
 }
 
+// GetOrchardForecast operation middleware
+func (siw *ServerInterfaceWrapper) GetOrchardForecast(c *gin.Context) {
+
+	var err error
+
+	// ------------- Path parameter "orchardId" -------------
+	var orchardId openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "orchardId", c.Param("orchardId"), &orchardId, runtime.BindStyledParameterOptions{Explode: false, Required: true})
+	if err != nil {
+		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter orchardId: %w", err), http.StatusBadRequest)
+		return
+	}
+
+	c.Set(BearerAuthScopes, []string{})
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		middleware(c)
+		if c.IsAborted() {
+			return
+		}
+	}
+
+	siw.Handler.GetOrchardForecast(c, orchardId)
+}
+
 // RevokeOrchardInvite operation middleware
 func (siw *ServerInterfaceWrapper) RevokeOrchardInvite(c *gin.Context) {
 
@@ -1361,6 +1422,7 @@ func RegisterHandlersWithOptions(router gin.IRouter, si ServerInterface, options
 	router.GET(options.BaseURL+"/orchards/:orchardId/alert-rules", wrapper.GetAlertRules)
 	router.POST(options.BaseURL+"/orchards/:orchardId/alert-rules", wrapper.CreateAlertRule)
 	router.GET(options.BaseURL+"/orchards/:orchardId/alerts", wrapper.GetAlertEvents)
+	router.GET(options.BaseURL+"/orchards/:orchardId/forecast", wrapper.GetOrchardForecast)
 	router.DELETE(options.BaseURL+"/orchards/:orchardId/invites/:inviteId", wrapper.RevokeOrchardInvite)
 	router.POST(options.BaseURL+"/orchards/:orchardId/leave", wrapper.LeaveOrchard)
 	router.GET(options.BaseURL+"/orchards/:orchardId/members", wrapper.GetOrchardPeople)
@@ -2073,6 +2135,41 @@ func (response GetAlertEvents404JSONResponse) VisitGetAlertEventsResponse(w http
 	return json.NewEncoder(w).Encode(response)
 }
 
+type GetOrchardForecastRequestObject struct {
+	OrchardId openapi_types.UUID `json:"orchardId"`
+}
+
+type GetOrchardForecastResponseObject interface {
+	VisitGetOrchardForecastResponse(w http.ResponseWriter) error
+}
+
+type GetOrchardForecast200JSONResponse Forecast
+
+func (response GetOrchardForecast200JSONResponse) VisitGetOrchardForecastResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+
+	return json.NewEncoder(w).Encode(response)
+}
+
+type GetOrchardForecast401JSONResponse Error
+
+func (response GetOrchardForecast401JSONResponse) VisitGetOrchardForecastResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+
+	return json.NewEncoder(w).Encode(response)
+}
+
+type GetOrchardForecast404JSONResponse Error
+
+func (response GetOrchardForecast404JSONResponse) VisitGetOrchardForecastResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+
+	return json.NewEncoder(w).Encode(response)
+}
+
 type RevokeOrchardInviteRequestObject struct {
 	OrchardId openapi_types.UUID `json:"orchardId"`
 	InviteId  openapi_types.UUID `json:"inviteId"`
@@ -2690,6 +2787,9 @@ type StrictServerInterface interface {
 	// Get what the caller's alert rules fired in an orchard, open incidents first, then newest first
 	// (GET /orchards/{orchardId}/alerts)
 	GetAlertEvents(ctx context.Context, request GetAlertEventsRequestObject) (GetAlertEventsResponseObject, error)
+	// Weather forecast for where the orchard lies
+	// (GET /orchards/{orchardId}/forecast)
+	GetOrchardForecast(ctx context.Context, request GetOrchardForecastRequestObject) (GetOrchardForecastResponseObject, error)
 	// Take back a pending invite (owner only)
 	// (DELETE /orchards/{orchardId}/invites/{inviteId})
 	RevokeOrchardInvite(ctx context.Context, request RevokeOrchardInviteRequestObject) (RevokeOrchardInviteResponseObject, error)
@@ -3248,6 +3348,33 @@ func (sh *strictHandler) GetAlertEvents(ctx *gin.Context, orchardId openapi_type
 		ctx.Status(http.StatusInternalServerError)
 	} else if validResponse, ok := response.(GetAlertEventsResponseObject); ok {
 		if err := validResponse.VisitGetAlertEventsResponse(ctx.Writer); err != nil {
+			ctx.Error(err)
+		}
+	} else if response != nil {
+		ctx.Error(fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetOrchardForecast operation middleware
+func (sh *strictHandler) GetOrchardForecast(ctx *gin.Context, orchardId openapi_types.UUID) {
+	var request GetOrchardForecastRequestObject
+
+	request.OrchardId = orchardId
+
+	handler := func(ctx *gin.Context, request interface{}) (interface{}, error) {
+		return sh.ssi.GetOrchardForecast(ctx, request.(GetOrchardForecastRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetOrchardForecast")
+	}
+
+	response, err := handler(ctx, request)
+
+	if err != nil {
+		ctx.Error(err)
+		ctx.Status(http.StatusInternalServerError)
+	} else if validResponse, ok := response.(GetOrchardForecastResponseObject); ok {
+		if err := validResponse.VisitGetOrchardForecastResponse(ctx.Writer); err != nil {
 			ctx.Error(err)
 		}
 	} else if response != nil {

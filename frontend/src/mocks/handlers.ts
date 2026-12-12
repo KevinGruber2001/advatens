@@ -297,6 +297,34 @@ export const handlers = [
     return noContent()
   }),
 
+  // --- Forecast ---
+  // Like the real server: only an orchard with a plot or a placed station
+  // has one. Three days with cold nights and a few hours of rain under cloud.
+  http.get(`${BASE}/orchards/:orchardId/forecast`, ({ params }) => {
+    const orchard = mockOrchards.find((o) => o.id === params.orchardId)
+    if (!orchard) return notFound("Orchard")
+    if (!orchard.plot && !orchard.stations.some((s) => s.location)) return HttpResponse.json({ hours: [] })
+
+    const HOUR_MS = 60 * 60 * 1000
+    const start = new Date()
+    start.setMinutes(0, 0, 0)
+    const hours = Array.from({ length: 72 }, (_, i) => {
+      const time = new Date(start.getTime() + i * HOUR_MS)
+      // Warmest around 15:00, coldest around 03:00.
+      const warmth = Math.sin(((time.getHours() - 9) / 24) * 2 * Math.PI)
+      const raining = i >= 30 && i < 37
+      return {
+        time: time.toISOString(),
+        temperature: Math.round((4 + 6 * warmth - (raining ? 2 : 0)) * 10) / 10,
+        humidity: Math.round(raining ? 95 : 65 - 20 * warmth),
+        precipitation: raining ? [0.4, 1.1, 2.3, 1.8, 0.9, 0.5, 0.2][i - 30] : 0,
+        wind_speed: Math.round((1.5 + warmth) * 10) / 10,
+        cloud_cover: i >= 26 && i < 40 ? 100 : 15,
+      }
+    })
+    return HttpResponse.json({ source: "open-meteo", issued_at: start.toISOString(), hours })
+  }),
+
   // --- Metrics ---
   http.get(`${BASE}/metrics`, ({ request }) => {
     const url = new URL(request.url)

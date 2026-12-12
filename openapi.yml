@@ -230,6 +230,43 @@ paths:
                 $ref: '#/components/schemas/Error'
 
   # Station endpoints
+  /orchards/{orchardId}/forecast:
+    parameters:
+      - name: orchardId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+        description: ID of the orchard
+
+    get:
+      tags:
+        - orchard
+      summary: Weather forecast for where the orchard lies
+      operationId: getOrchardForecast
+      responses:
+        '200':
+          description: The newest forecast for every hour from the current one
+            on. No hours when the orchard has neither a plot nor a placed
+            station, or when none has been fetched for it yet.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Forecast'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Orchard not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
   /stations:
     post:
       tags:
@@ -1348,6 +1385,55 @@ components:
         device_id:
           type: string
           description: Updated ChirpStack device ID
+
+    Forecast:
+      type: object
+      description: A public weather forecast for where an orchard lies
+      required:
+        - hours
+      properties:
+        source:
+          type: string
+          description: Where the forecast comes from, e.g. open-meteo
+        issued_at:
+          type: string
+          format: timestamp
+          description: When the newest part of it was fetched
+        hours:
+          type: array
+          items:
+            $ref: '#/components/schemas/ForecastHour'
+
+    ForecastHour:
+      type: object
+      description: The forecast for one hour. A value the source did not give is left out.
+      required:
+        - time
+      properties:
+        time:
+          type: string
+          format: timestamp
+          description: Start of the hour
+        temperature:
+          type: number
+          format: float
+          description: Air temperature in °C
+        humidity:
+          type: number
+          format: float
+          description: Relative humidity in %
+        precipitation:
+          type: number
+          format: float
+          description: Precipitation in mm during the hour before time
+        wind_speed:
+          type: number
+          format: float
+          description: Wind speed in m/s
+        cloud_cover:
+          type: number
+          format: float
+          description: Share of the sky covered by cloud, in %
 
     Metric:
       type: object
