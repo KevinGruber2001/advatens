@@ -102,7 +102,7 @@ export function useFarm(orchards: Orchard[]) {
       firing: events[i].data?.filter((e) => !e.resolved_at) ?? [],
     }
   })
-  return { farm, since }
+  return { farm }
 }
 
 export type FarmContext = ReturnType<typeof useFarm>

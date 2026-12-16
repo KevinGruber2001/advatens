@@ -1,15 +1,15 @@
 import { useState } from "react"
 import { useMutation, useQueryClient } from "@tanstack/react-query"
-import { UserMinus, UserPlus, X } from "lucide-react"
+import { Plus, UserMinus, X } from "lucide-react"
 import { Select, Trans, useLingui } from "@lingui/react/macro"
 import { useApiClient } from "@/hooks/useApiClient"
 import { peopleKeys, useOrchardPeople } from "@/hooks/usePeople"
 import { apiErrorMessage } from "@/lib/apiError"
 import { useFormat } from "@/lib/format"
 import { ROLE_LABELS, type InvitableRole, type OrchardInvite, type OrchardMember } from "@/lib/people"
-import { Badge } from "./ui/badge"
+import { cn } from "@/lib/utils"
+import { ACTION, DETAIL, PANEL, Pill, Section } from "@/tabs/Page"
 import { Button } from "./ui/button"
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "./ui/card"
 import { NativeSelect } from "./ui/native-select"
 import { Sheet, SheetContent } from "./ui/sheet"
 import { Skeleton } from "./ui/skeleton"
@@ -46,10 +46,10 @@ function MemberRow({ orchardId, member }: { orchardId: string; member: OrchardMe
   const problem = changeRole.error ?? remove.error
 
   return (
-    <li className="flex flex-wrap items-center gap-x-3 gap-y-2 py-3">
-      <div className="min-w-0 flex-1 basis-48">
-        <p className="truncate font-medium">{who}</p>
-        {member.name && member.email && <p className="truncate text-sm text-muted-foreground">{member.email}</p>}
+    <li className="flex flex-wrap items-center gap-x-3 gap-y-2 px-4 py-3">
+      <div className="min-w-0 flex-1 basis-40">
+        <p className="truncate text-sm/5 font-semibold">{who}</p>
+        {member.name && member.email && <p className={cn("truncate", DETAIL)}>{member.email}</p>}
         {problem && (
           <p role="alert" className="text-sm text-destructive">
             {apiErrorMessage(problem)}
@@ -58,11 +58,11 @@ function MemberRow({ orchardId, member }: { orchardId: string; member: OrchardMe
       </div>
 
       {member.role === "owner" ? (
-        <Badge variant="secondary">{i18n._(ROLE_LABELS.owner)}</Badge>
+        <Pill tone="quiet">{i18n._(ROLE_LABELS.owner)}</Pill>
       ) : (
         <div className="ml-auto flex items-center gap-1">
           <NativeSelect
-            className="w-28"
+            className="h-8 w-28 px-2 text-sm"
             aria-label={t`Role of ${who}`}
             value={member.role}
             disabled={changeRole.isPending}
@@ -119,15 +119,15 @@ function InviteRow({ orchardId, invite }: { orchardId: string; invite: OrchardIn
   })
 
   return (
-    <li className="flex flex-wrap items-center gap-x-3 gap-y-2 py-3">
-      <div className="min-w-0 flex-1 basis-48">
+    <li className="flex flex-wrap items-center gap-x-3 gap-y-2 px-4 py-3">
+      <div className="min-w-0 flex-1 basis-40">
         <div className="flex flex-wrap items-center gap-1.5">
-          <span className="truncate font-medium">{invite.email}</span>
-          <Badge variant="outline">
+          <span className="truncate text-sm/5 font-semibold">{invite.email}</span>
+          <Pill tone="quiet">
             <Trans>Invited</Trans>
-          </Badge>
+          </Pill>
         </div>
-        <p className="text-sm text-muted-foreground">
+        <p className={DETAIL}>
           <Trans>
             Not accepted yet · as <Select value={role} _manager="manager" other="viewer" /> · invited {invitedOn}
           </Trans>
@@ -154,45 +154,38 @@ function OrchardPeople({ orchardId }: { orchardId: string }) {
   const [inviting, setInviting] = useState(false)
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>
-          <Trans>People</Trans>
-        </CardTitle>
-        <CardDescription>
-          <Trans>Who has access to this orchard. Only you, the owner, can change this.</Trans>
-        </CardDescription>
-      </CardHeader>
-      <CardContent>
-        {isPending ? (
-          <Skeleton className="h-10 w-full" />
-        ) : isError ? (
-          <p className="text-sm text-destructive">
-            <Trans>The people with access could not be loaded.</Trans>
-          </p>
-        ) : (
-          <ul className="divide-y">
-            {people.members.map((member) => (
-              <MemberRow key={member.user_id} orchardId={orchardId} member={member} />
-            ))}
-            {people.invites.map((invite) => (
-              <InviteRow key={invite.id} orchardId={orchardId} invite={invite} />
-            ))}
-          </ul>
-        )}
-
-        <Button size="sm" className="mt-4" onClick={() => setInviting(true)}>
-          <UserPlus />
-          <Trans>Invite someone</Trans>
-        </Button>
-      </CardContent>
+    <Section
+      title={<Trans>People</Trans>}
+      action={
+        <button type="button" className={ACTION} onClick={() => setInviting(true)}>
+          <Plus className="size-3.5" aria-hidden />
+          <Trans>Invite</Trans>
+        </button>
+      }
+    >
+      {isPending ? (
+        <Skeleton className="h-20 w-full rounded-xl" />
+      ) : isError ? (
+        <p className={cn(PANEL, "px-4 py-3 text-sm text-destructive")}>
+          <Trans>The people with access could not be loaded.</Trans>
+        </p>
+      ) : (
+        <ul className={cn(PANEL, "divide-y")}>
+          {people.members.map((member) => (
+            <MemberRow key={member.user_id} orchardId={orchardId} member={member} />
+          ))}
+          {people.invites.map((invite) => (
+            <InviteRow key={invite.id} orchardId={orchardId} invite={invite} />
+          ))}
+        </ul>
+      )}
 
       <Sheet open={inviting} onOpenChange={setInviting}>
         <SheetContent>
           {inviting && <InviteForm orchardId={orchardId} onDone={() => setInviting(false)} />}
         </SheetContent>
       </Sheet>
-    </Card>
+    </Section>
   )
 }
 
