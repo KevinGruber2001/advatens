@@ -1,5 +1,7 @@
 import { StrictMode } from "react"
 import { createRoot } from "react-dom/client"
+import "@fontsource-variable/inter"
+import "@fontsource-variable/space-grotesk"
 import "./index.css"
 import App from "./App.tsx"
 import { BrowserRouter, Route, Routes } from "react-router"
@@ -10,10 +12,13 @@ import { i18n } from "@lingui/core"
 import { I18nProvider } from "@lingui/react"
 import { deDE, itIT } from "@clerk/localizations"
 import { activateLocale, detectLocale, useLocale, type Locale } from "./lib/i18n.ts"
-import { SidebarProvider } from "./components/ui/sidebar.tsx"
-import HomePage from "./components/Homepage.tsx"
 import StationOverview from "./components/StationOverview.tsx"
-import OrchardOverview from "./components/OrchardOverview.tsx"
+import Today from "./tabs/Today.tsx"
+import Outlook from "./tabs/Outlook.tsx"
+import Orchard from "./tabs/Orchard.tsx"
+import Water from "./tabs/Water.tsx"
+import Frost from "./tabs/Frost.tsx"
+import Settings from "./tabs/Settings.tsx"
 
 const IS_MOCK = import.meta.env.VITE_MOCK === "true"
 
@@ -51,19 +56,21 @@ async function boot() {
     return (
       <QueryClientProvider client={queryClient}>
         <ThemeProvider defaultTheme="dark" storageKey="vite-ui-theme">
-          <SidebarProvider>
-            <BrowserRouter>
-              <AuthProvider {...authProps}>
-                <Routes>
-                  <Route path="/" element={<App />}>
-                    <Route index element={<HomePage />} />
-                    <Route path="orchard/:orchardId" element={<OrchardOverview />} />
-                    <Route path="station/:stationId" element={<StationOverview />} />
-                  </Route>
-                </Routes>
-              </AuthProvider>
-            </BrowserRouter>
-          </SidebarProvider>
+          <BrowserRouter>
+            <AuthProvider {...authProps}>
+              <Routes>
+                <Route path="/" element={<App />}>
+                  <Route index element={<Today />} />
+                  <Route path="outlook" element={<Outlook />} />
+                  <Route path="water" element={<Water />} />
+                  <Route path="frost" element={<Frost />} />
+                  <Route path="settings/:orchardId?" element={<Settings />} />
+                  <Route path="orchard/:orchardId" element={<Orchard />} />
+                  <Route path="station/:stationId" element={<StationOverview />} />
+                </Route>
+              </Routes>
+            </AuthProvider>
+          </BrowserRouter>
         </ThemeProvider>
       </QueryClientProvider>
     )

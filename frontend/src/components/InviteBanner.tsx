@@ -6,7 +6,7 @@ import { peopleKeys, useMyInvites } from "@/hooks/usePeople"
 import { apiErrorMessage } from "@/lib/apiError"
 import { Button } from "./ui/button"
 
-/** Shows the invites waiting for the signed-in user, on every page. */
+/** Shows the invites waiting for the signed-in user. The Settings tab carries a dot while there are any. */
 function InviteBanner() {
   const apiClient = useApiClient()
   const queryClient = useQueryClient()
@@ -29,7 +29,7 @@ function InviteBanner() {
   const several = count > 1
 
   return (
-    <section aria-label={t`Invitations`} className="mb-4 rounded-lg border bg-muted/40 p-4">
+    <section aria-label={t`Invitations`} className="rounded-2xl border bg-card p-4">
       <div className="flex flex-wrap items-start gap-x-4 gap-y-3">
         <MailPlus className="mt-0.5 size-5 shrink-0 text-muted-foreground" />
         <div className="min-w-0 flex-1 basis-64">

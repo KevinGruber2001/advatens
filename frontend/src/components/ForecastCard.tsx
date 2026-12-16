@@ -2,6 +2,7 @@ import { Bar, CartesianGrid, ComposedChart, Line, XAxis, YAxis } from "recharts"
 import { Trans, useLingui } from "@lingui/react/macro"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "./ui/card"
 import { ChartContainer, ChartTooltip, ChartTooltipContent, type ChartConfig } from "./ui/chart"
+import ForecastCredit from "./ForecastCredit"
 import { useForecast } from "@/hooks/useForecast"
 import { useFormat } from "@/lib/format"
 
@@ -161,16 +162,7 @@ function ForecastCard({ orchardId, hasLocation }: { orchardId: string; hasLocati
               />
             </ComposedChart>
           </ChartContainer>
-          {data?.source === "open-meteo" && (
-            <p className="px-4 pt-2 text-xs text-muted-foreground">
-              <Trans>
-                Weather data by{" "}
-                <a className="underline" href="https://open-meteo.com/" target="_blank" rel="noreferrer">
-                  Open-Meteo.com
-                </a>
-              </Trans>
-            </p>
-          )}
+          <ForecastCredit source={data?.source} className="px-4 pt-2" />
         </CardContent>
       )}
     </Card>

@@ -79,29 +79,68 @@ export const mockOrchards: MockOrchard[] = [
 
 export const allStations = [...mockStations.alpine, ...mockStations.valley]
 
-// Generate realistic time-series metric data (7 days of hourly data)
-function generateMetrics(
-  stationId: string,
-  metricType: string,
-  count: number = 168 // 7 days * 24 hours
-) {
+// What each station reads right now, and how it got there. Shaped so every
+// state of the Water and Frost tabs shows up: soil that dries at its own pace
+// after a watering some days ago, and a clear night that is close to its
+// coldest hour. Stations without an entry (ones created in the session) have no readings.
+type Profile = {
+  moisture: number
+  dryingPerDay: number
+  /** How long ago the soil was last wetted, if within the week. */
+  wateredDaysAgo?: number
+  temperature: number
+  /** How far the afternoon is above the coldest hour of the night. */
+  dayNightSwing: number
+}
+
+const PROFILES: Record<string, Profile> = {
+  [STATION_IDS.alpine1]: { moisture: 31, dryingPerDay: 3, wateredDaysAgo: 3, temperature: 1.4, dayNightSwing: 12 },
+  [STATION_IDS.alpine2]: { moisture: 46, dryingPerDay: 2.5, wateredDaysAgo: 3, temperature: 2.6, dayNightSwing: 11 },
+  [STATION_IDS.alpine3]: { moisture: 58, dryingPerDay: 2, wateredDaysAgo: 5, temperature: 1.9, dayNightSwing: 10 },
+  [STATION_IDS.valley1]: { moisture: 44, dryingPerDay: 1.5, temperature: -0.4, dayNightSwing: 13 },
+  [STATION_IDS.valley2]: { moisture: 62, dryingPerDay: 0, temperature: 3.2, dayNightSwing: 8 },
+}
+
+const noise = (size: number) => (Math.random() - 0.5) * 2 * size
+
+function soilMoisture(profile: Profile, hoursAgo: number) {
+  const wateredHoursAgo = (profile.wateredDaysAgo ?? Infinity) * 24
+  // Before the watering the soil had dried down to a little under where it stands now.
+  const dried =
+    hoursAgo < wateredHoursAgo
+      ? profile.moisture + (profile.dryingPerDay * hoursAgo) / 24
+      : profile.moisture - 4 + (profile.dryingPerDay * (hoursAgo - wateredHoursAgo)) / 24
+  return dried + noise(0.3)
+}
+
+function temperature(profile: Profile, hoursAgo: number) {
+  // A daily wave whose coldest point is two hours from now, so it is still falling.
+  const sinceColdest = ((hoursAgo + 2) / 24) * 2 * Math.PI
+  const aboveNow = (1 - Math.cos((2 / 24) * 2 * Math.PI)) / 2
+  return profile.temperature + profile.dayNightSwing * ((1 - Math.cos(sinceColdest)) / 2 - aboveNow) + noise(0.1)
+}
+
+// A week of hourly readings, the newest one from this hour.
+function generateMetrics(stationId: string, metricType: string, count: number = 168) {
   const now = Date.now()
   const hourMs = 60 * 60 * 1000
+  const profile = PROFILES[stationId]
 
-  const ranges: Record<string, { base: number; variance: number }> = {
-    temperature: { base: 18, variance: 8 },
-    soil_moisture: { base: 45, variance: 15 },
-    battery_level: { base: 3.9, variance: 0.2 }, // volts, matches real device payloads
-  }
-
-  const { base, variance } = ranges[metricType] ?? { base: 50, variance: 10 }
-
-  return Array.from({ length: count }, (_, i) => ({
-    station_id: stationId,
-    metric_type: metricType,
-    timestamp: new Date(now - (count - i) * hourMs).toISOString(),
-    value: Math.round((base + (Math.random() - 0.5) * 2 * variance) * 100) / 100,
-  }))
+  return Array.from({ length: count }, (_, i) => {
+    const hoursAgo = count - 1 - i
+    const value =
+      metricType === "temperature"
+        ? temperature(profile, hoursAgo)
+        : metricType === "soil_moisture"
+          ? soilMoisture(profile, hoursAgo)
+          : 3.9 + noise(0.2) // battery, in volts as real device payloads have it
+    return {
+      station_id: stationId,
+      metric_type: metricType,
+      timestamp: new Date(now - hoursAgo * hourMs).toISOString(),
+      value: Math.round(value * 100) / 100,
+    }
+  })
 }
 
 // Pre-generate metrics for every station + metric type combination
