@@ -1,13 +1,14 @@
 import { Link } from "react-router"
-import { BellRing, ChevronRight, CloudMoon, CloudRain, Droplet, Snowflake, type LucideIcon } from "lucide-react"
+import { BellRing, Check, ChevronRight, CloudMoon, CloudRain, Droplet, Snowflake, type LucideIcon } from "lucide-react"
 import { t } from "@lingui/core/macro"
 import { Trans } from "@lingui/react/macro"
 import { byFrost, farmWeather, useFarmContext, waterIsSoon, type OrchardState } from "@/hooks/useFarm"
 import { useFormat, type Format } from "@/lib/format"
 import { frostNear } from "@/lib/insights"
+import { cn } from "@/lib/utils"
 import TwinThumb from "@/twin/TwinThumb"
-import { driestStation, farmFrost, frostDetail, needsWater, rainSentence } from "./farmText"
-import { Eyebrow, Headline, Loading, Page, Section } from "./Page"
+import { driestStation, farmFrost, frostDetail, needsWater, rainBrief } from "./farmText"
+import { Loading, PANEL, Page, Section, TITLE } from "./Page"
 import Row, { RowIcon, type Tone } from "./Row"
 import StatusLines from "./StatusLines"
 
@@ -96,17 +97,9 @@ function actions(farm: OrchardState[], format: Format): Action[] {
   }
 
   const rain = farmWeather(farm)?.rain
-  if (rain?.total) {
-    list.push({
-      key: "rain",
-      rank: 6,
-      order: 0,
-      icon: CloudRain,
-      tone: "quiet",
-      title: t`Rain is coming`,
-      detail: rainSentence(rain, format),
-      to: "/outlook",
-    })
+  const brief = rain && rainBrief(rain, format)
+  if (brief) {
+    list.push({ key: "rain", rank: 6, order: 0, icon: CloudRain, tone: "quiet", title: t`Rain is coming`, detail: brief, to: "/outlook" })
   }
   return list.sort((a, b) => a.rank - b.rank || a.order - b.order)
 }
@@ -121,44 +114,44 @@ function Today() {
   const todo = actions(farm, format)
 
   return (
-    <Page>
-      <Eyebrow>{format.longDate(Date.now())}</Eyebrow>
-      {farm.some((f) => f.isPending) ? (
-        <Loading />
-      ) : (
-        <>
-          {/* The headline is the list's first line: they cannot name different things. */}
-          <Headline>{todo[0]?.title ?? t`Nothing needs you right now`}</Headline>
-          {todo.length > 0 && (
-            <ul className="mt-4 border-b">
-              {todo.map(({ key, icon, tone, title, detail, to }) => (
-                <li key={key}>
-                  <Row to={to} className="border-t" lead={<RowIcon icon={icon} tone={tone} />} title={title} detail={detail} />
-                </li>
-              ))}
-            </ul>
-          )}
-        </>
-      )}
-
-      <div className="mt-6">
-        <Section title={<Trans>Orchards</Trans>}>
-          <ul className="space-y-2.5">
-            {[...farm].sort(byFrost).map((state) => (
-              <li key={state.orchard.id}>
-                <Link to={`/orchard/${state.orchard.id}`} className="flex items-center gap-3.5 rounded-2xl bg-card p-3">
-                  <TwinThumb orchard={state.orchard} water={state.water} className="size-[84px]" />
-                  <span className="min-w-0 flex-1">
-                    <span className="mb-1 block truncate text-[15px] font-semibold">{state.orchard.name}</span>
-                    {!state.isPending && <StatusLines state={state} />}
-                  </span>
-                  <ChevronRight className="size-[18px] shrink-0 text-muted-foreground" aria-hidden />
-                </Link>
+    <Page eyebrow={format.longDate(Date.now())} title={<Trans>Today</Trans>}>
+      <Section title={<Trans>Needs attention</Trans>}>
+        {farm.some((f) => f.isPending) ? (
+          <Loading />
+        ) : todo.length === 0 ? (
+          <p className={cn(PANEL, "flex items-center gap-3 px-4 py-3 text-sm font-semibold")}>
+            <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-good/12 text-good">
+              <Check className="size-[18px]" aria-hidden />
+            </span>
+            <Trans>Nothing needs you right now</Trans>
+          </p>
+        ) : (
+          <ul className={cn(PANEL, "divide-y")}>
+            {todo.map(({ key, icon, tone, title, detail, to }) => (
+              <li key={key}>
+                <Row to={to} lead={<RowIcon icon={icon} tone={tone} />} title={title} detail={detail} />
               </li>
             ))}
           </ul>
-        </Section>
-      </div>
+        )}
+      </Section>
+
+      <Section title={<Trans>Orchards</Trans>}>
+        <ul className="space-y-2">
+          {[...farm].sort(byFrost).map((state) => (
+            <li key={state.orchard.id}>
+              <Link to={`/orchard/${state.orchard.id}`} className={cn(PANEL, "flex items-center gap-3 p-3")}>
+                <TwinThumb orchard={state.orchard} water={state.water} className="size-16" />
+                <span className="min-w-0 flex-1">
+                  <span className={cn("block truncate", TITLE)}>{state.orchard.name}</span>
+                  {!state.isPending && <StatusLines state={state} />}
+                </span>
+                <ChevronRight className="size-4 shrink-0 text-muted-foreground" aria-hidden />
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </Section>
     </Page>
   )
 }

@@ -1,7 +1,7 @@
 import { StrictMode } from "react"
 import { createRoot } from "react-dom/client"
 import "@fontsource-variable/inter"
-import "@fontsource-variable/space-grotesk"
+import "@fontsource-variable/geist-mono"
 import "./index.css"
 import App from "./App.tsx"
 import { BrowserRouter, Route, Routes } from "react-router"
@@ -55,7 +55,7 @@ async function boot() {
 
     return (
       <QueryClientProvider client={queryClient}>
-        <ThemeProvider defaultTheme="dark" storageKey="vite-ui-theme">
+        <ThemeProvider defaultTheme="light" storageKey="vite-ui-theme">
           <BrowserRouter>
             <AuthProvider {...authProps}>
               <Routes>
@@ -64,7 +64,7 @@ async function boot() {
                   <Route path="outlook" element={<Outlook />} />
                   <Route path="water" element={<Water />} />
                   <Route path="frost" element={<Frost />} />
-                  <Route path="settings/:orchardId?" element={<Settings />} />
+                  <Route path="settings" element={<Settings />} />
                   <Route path="orchard/:orchardId" element={<Orchard />} />
                   <Route path="station/:stationId" element={<StationOverview />} />
                 </Route>
