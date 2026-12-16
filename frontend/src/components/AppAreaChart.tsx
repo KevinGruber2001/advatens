@@ -1,10 +1,5 @@
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "./ui/card"
+import { cn } from "@/lib/utils"
+import { PANEL, TITLE } from "@/tabs/Page"
 import {
   ChartContainer,
   ChartTooltip,
@@ -28,7 +23,6 @@ const metricConfig: Record<
     label: MessageDescriptor
     unit: string
     color: string
-    description: MessageDescriptor
     fallbackDomain: [number, number]
   }
 > = {
@@ -36,21 +30,18 @@ const metricConfig: Record<
     label: msg`Temperature`,
     unit: "°C",
     color: "var(--chart-1)",
-    description: msg`Ambient temperature readings`,
     fallbackDomain: [0, 40],
   },
   soil_moisture: {
     label: msg`Soil Moisture`,
     unit: "%",
     color: "var(--chart-2)",
-    description: msg`Relative to this sensor's dry/wet calibration`,
     fallbackDomain: [0, 100],
   },
   battery_level: {
     label: msg`Battery`,
     unit: "%",
     color: "var(--chart-4)",
-    description: msg`Device battery charge`,
     fallbackDomain: [0, 100],
   },
 }
@@ -80,7 +71,6 @@ function AppAreaChart({ stationId, metricType, startTime, endTime, valueTransfor
     label: known ? i18n._(known.label) : metricType,
     unit: known?.unit ?? "",
     color: known?.color ?? "var(--chart-1)",
-    description: known ? i18n._(known.description) : "",
     fallbackDomain: known?.fallbackDomain ?? ([0, 100] as [number, number]),
   }
 
@@ -178,31 +168,27 @@ function AppAreaChart({ stationId, metricType, startTime, endTime, valueTransfor
   const latestValue = latestRaw === undefined ? undefined : valueTransform ? valueTransform(latestRaw) : latestRaw
 
   return (
-    <Card>
-      <CardHeader className="pb-2">
-        <CardDescription>{config.description}</CardDescription>
-        <CardTitle className="flex items-baseline gap-1.5">
-          {isPending ? (
-            <span className="text-muted-foreground text-sm font-normal">
-              <Trans>Loading...</Trans>
+    <section className={cn(PANEL, "pt-3.5 pb-3")}>
+      <div className="flex items-baseline justify-between gap-3 px-4 pb-2">
+        <h2 className={TITLE}>{config.label}</h2>
+        {isPending ? (
+          <span className="text-sm text-muted-foreground">
+            <Trans>Loading...</Trans>
+          </span>
+        ) : isError ? (
+          <span className="text-sm text-destructive">
+            <Trans>Failed to load</Trans>
+          </span>
+        ) : (
+          latestValue !== undefined && (
+            <span className="text-2xl/7 font-bold tracking-tight tabular-nums">
+              {format.number(latestValue, 1)}
+              {config.unit}
             </span>
-          ) : isError ? (
-            <span className="text-destructive text-sm font-normal">
-              <Trans>Failed to load</Trans>
-            </span>
-          ) : (
-            <>
-              <span className="text-2xl tabular-nums">
-                {latestValue === undefined ? undefined : format.number(latestValue, 1)}
-              </span>
-              <span className="text-sm font-normal text-muted-foreground">
-                {config.unit}
-              </span>
-            </>
-          )}
-        </CardTitle>
-      </CardHeader>
-      <CardContent className="relative px-2 pt-0 pb-4">
+          )
+        )}
+      </div>
+      <div className="relative px-1">
         {!isPending && !isError && !hasData && (
           <span className="pointer-events-none absolute inset-0 z-10 flex items-center justify-center text-sm text-muted-foreground">
             <Trans>No data in this range</Trans>
@@ -213,7 +199,7 @@ function AppAreaChart({ stationId, metricType, startTime, endTime, valueTransfor
             <AreaChart
               accessibilityLayer
               data={chartData}
-              margin={{ left: -4, right: 8, top: 4, bottom: 0 }}
+              margin={{ left: -4, right: 28, top: 4, bottom: 0 }}
             >
               <CartesianGrid vertical={false} />
               <XAxis
@@ -293,8 +279,8 @@ function AppAreaChart({ stationId, metricType, startTime, endTime, valueTransfor
             </AreaChart>
           </ChartContainer>
         )}
-      </CardContent>
-    </Card>
+      </div>
+    </section>
   )
 }
 

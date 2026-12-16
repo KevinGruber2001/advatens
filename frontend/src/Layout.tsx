@@ -27,7 +27,7 @@ function Welcome() {
         <span className="flex size-14 items-center justify-center rounded-2xl bg-primary text-primary-foreground">
           <Leaf className="size-7" />
         </span>
-        <h1 className="mt-5 font-display text-[26px]/[30px] font-semibold">
+        <h1 className="mt-5 text-[26px]/8 font-bold tracking-tight">
           <Trans>Welcome to AgriNode</Trans>
         </h1>
         <p className="mt-2 text-sm/5 text-muted-foreground">
@@ -61,7 +61,7 @@ function Layout() {
     <div
       className={cn(
         "flex min-h-svh flex-col pt-[env(safe-area-inset-top)]",
-        hasOrchard && "pb-[calc(4rem+env(safe-area-inset-bottom))] md:pb-0 md:pl-20"
+        hasOrchard && "pb-[calc(3.5rem+env(safe-area-inset-bottom))] md:pb-0 md:pl-20"
       )}
     >
       {isPending ? (
