@@ -31,72 +31,74 @@
   --color-chart-3: var(--chart-3);
   --color-chart-4: var(--chart-4);
   --color-chart-5: var(--chart-5);
-  /* What a reading means, used the same way on every tab: amber needs attention, mint is fine, blue is water or frost. */
+  /* What a reading means, used the same way on every tab: rust needs attention, green is fine, blue is water or frost. */
   --color-dry: var(--dry);
   --color-good: var(--good);
   --color-wet: var(--wet);
   --font-sans: "Inter Variable", ui-sans-serif, system-ui, sans-serif;
-  --font-display: "Space Grotesk Variable", "Inter Variable", ui-sans-serif, system-ui, sans-serif;
+  /* Readings, times and other detail lines. */
+  --font-mono: "Geist Mono Variable", ui-monospace, SFMono-Regular, Menlo, monospace;
 }
 
 :root {
   --radius: 0.75rem;
-  --background: #f4f7f3;
-  --foreground: #0c110e;
+  --background: #f3f4f0;
+  --foreground: #1b1e1b;
   --card: #ffffff;
-  --card-foreground: #0c110e;
+  --card-foreground: #1b1e1b;
   --popover: #ffffff;
-  --popover-foreground: #0c110e;
-  --primary: #0f6b40;
+  --popover-foreground: #1b1e1b;
+  --primary: #1f4a2e;
   --primary-foreground: #ffffff;
-  --secondary: #e7ede7;
-  --secondary-foreground: #0c110e;
-  --muted: #e7ede7;
-  --muted-foreground: #55635b;
-  --accent: #e7ede7;
-  --accent-foreground: #0c110e;
-  --destructive: oklch(0.577 0.245 27.325);
-  --border: #d9e1da;
-  --input: #c9d3cb;
-  --ring: #0f6b40;
-  --chart-1: #0f8a50;
-  --chart-2: #0a6fb3;
-  --chart-3: #b86a00;
-  --chart-4: #7a4fd0;
-  --chart-5: #c2413b;
-  --dry: #a85d00;
-  --good: #0c7a45;
-  --wet: #0a6fb3;
+  --secondary: #ecede9;
+  --secondary-foreground: #1b1e1b;
+  --muted: #ecede9;
+  --muted-foreground: #5a625b;
+  --accent: #ecede9;
+  --accent-foreground: #1b1e1b;
+  --destructive: #c2332b;
+  --border: #e1e3dc;
+  --input: #cfd3ca;
+  --ring: #1f4a2e;
+  /* One colour per orchard in the charts. */
+  --chart-1: #2c6e3f;
+  --chart-2: #2a66b0;
+  --chart-3: #b9541a;
+  --chart-4: #8a3340;
+  --chart-5: #6b4fa0;
+  --dry: #b9541a;
+  --good: #3a8540;
+  --wet: #2a66b0;
 }
 
-/* The app is designed dark first: it is read outdoors at dawn and during frost nights. */
+/* The same layout at night: frost is watched in the dark. */
 .dark {
-  --background: #0c110e;
-  --foreground: #ffffff;
-  --card: #131a16;
-  --card-foreground: #ffffff;
-  --popover: #131a16;
-  --popover-foreground: #ffffff;
-  --primary: #7cf5b5;
-  --primary-foreground: #0c110e;
-  --secondary: #232a25;
-  --secondary-foreground: #ffffff;
-  --muted: #26302a;
-  --muted-foreground: #a9b8af;
-  --accent: #232a25;
-  --accent-foreground: #ffffff;
-  --destructive: oklch(0.704 0.191 22.216);
-  --border: #222c26;
-  --input: #33403a;
-  --ring: #7cf5b5;
-  --chart-1: #7cf5b5;
-  --chart-2: #5ac8ff;
-  --chart-3: #ffb54a;
-  --chart-4: #c9a7ff;
-  --chart-5: #ff8f8f;
-  --dry: #ffb54a;
-  --good: #7cf5b5;
-  --wet: #5ac8ff;
+  --background: #0f1311;
+  --foreground: #f2f4f1;
+  --card: #171c19;
+  --card-foreground: #f2f4f1;
+  --popover: #171c19;
+  --popover-foreground: #f2f4f1;
+  --primary: #7fd8a0;
+  --primary-foreground: #0f1311;
+  --secondary: #222925;
+  --secondary-foreground: #f2f4f1;
+  --muted: #222925;
+  --muted-foreground: #a3ada6;
+  --accent: #222925;
+  --accent-foreground: #f2f4f1;
+  --destructive: #f0776e;
+  --border: #29302b;
+  --input: #38413b;
+  --ring: #7fd8a0;
+  --chart-1: #7fd8a0;
+  --chart-2: #74b4f2;
+  --chart-3: #eb9a58;
+  --chart-4: #e58a99;
+  --chart-5: #b9a2ee;
+  --dry: #eb9a58;
+  --good: #7fd8a0;
+  --wet: #74b4f2;
 }
 
 @layer base {

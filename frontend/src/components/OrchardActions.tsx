@@ -1,9 +1,9 @@
 import { useNavigate } from "react-router"
 import { useMutation, useQueryClient } from "@tanstack/react-query"
 import { useApiClient } from "@/hooks/useApiClient"
-import { LogOut, Pencil, Trash2 } from "lucide-react"
 import { Trans } from "@lingui/react/macro"
-import { Button } from "./ui/button"
+import { cn } from "@/lib/utils"
+import { PANEL } from "@/tabs/Page"
 import { Sheet, SheetContent, SheetTrigger } from "./ui/sheet"
 import {
   AlertDialog,
@@ -17,6 +17,8 @@ import {
   AlertDialogTrigger,
 } from "./ui/alert-dialog"
 import RenameOrchard from "./RenameOrchard"
+
+const BUTTON = "h-11 rounded-xl px-3 text-[13px] font-semibold"
 
 /** Lets someone the orchard was shared with give up their access. */
 function LeaveOrchard({ orchardId, orchardName }: { orchardId: string; orchardName: string }) {
@@ -35,10 +37,9 @@ function LeaveOrchard({ orchardId, orchardName }: { orchardId: string; orchardNa
   return (
     <AlertDialog>
       <AlertDialogTrigger asChild>
-        <Button variant="outline" size="sm">
-          <LogOut className="size-4" />
-          <Trans>Leave</Trans>
-        </Button>
+        <button type="button" className={cn(PANEL, BUTTON)}>
+          <Trans>Leave orchard</Trans>
+        </button>
       </AlertDialogTrigger>
       <AlertDialogContent>
         <AlertDialogHeader>
@@ -90,15 +91,14 @@ function OrchardActions({
   })
 
   return (
-    <div className="flex flex-wrap items-center gap-2">
+    <div className="grid auto-cols-fr grid-flow-col gap-2 pt-2">
       {!isOwner && <LeaveOrchard orchardId={orchardId} orchardName={orchardName} />}
       {canRename && (
         <Sheet>
           <SheetTrigger asChild>
-            <Button variant="outline" size="sm">
-              <Pencil className="size-4" />
-              <Trans>Rename</Trans>
-            </Button>
+            <button type="button" className={cn(PANEL, BUTTON)}>
+              <Trans>Rename orchard</Trans>
+            </button>
           </SheetTrigger>
           <SheetContent>
             <RenameOrchard orchardId={orchardId} currentName={orchardName} />
@@ -108,10 +108,9 @@ function OrchardActions({
       {isOwner && (
         <AlertDialog>
           <AlertDialogTrigger asChild>
-            <Button variant="outline" size="sm">
-              <Trash2 className="size-4" />
-              <Trans>Delete</Trans>
-            </Button>
+            <button type="button" className={cn(BUTTON, "bg-destructive/12 text-destructive")}>
+              <Trans>Delete orchard</Trans>
+            </button>
           </AlertDialogTrigger>
           <AlertDialogContent>
             <AlertDialogHeader>

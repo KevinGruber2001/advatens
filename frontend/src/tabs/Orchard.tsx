@@ -1,124 +1,153 @@
-import { useNavigate, useParams } from "react-router"
-import { BellRing, ChevronLeft } from "lucide-react"
-import { Plural, Trans } from "@lingui/react/macro"
-import ForecastCard from "@/components/ForecastCard"
+import { Link, useParams } from "react-router"
+import { Plus } from "lucide-react"
+import { plural, t } from "@lingui/core/macro"
+import { Trans } from "@lingui/react/macro"
+import CreateStation from "@/components/CreateStation"
+import OrchardActions from "@/components/OrchardActions"
+import OrchardAlerts from "@/components/OrchardAlerts"
+import OrchardPeople from "@/components/OrchardPeople"
+import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet"
 import { Skeleton } from "@/components/ui/skeleton"
-import { useFarmContext } from "@/hooks/useFarm"
+import { useFarmContext, type StationWater } from "@/hooks/useFarm"
 import { useFormat } from "@/lib/format"
+import { cn } from "@/lib/utils"
 import FieldTwin from "@/twin/FieldTwin"
-import { orchardWater, rainSentence } from "./farmText"
+import { timeLeft, waterEmpty } from "./farmText"
 import FrostCard from "./FrostCard"
-import { Section } from "./Page"
-import Row, { RowIcon } from "./Row"
-import StationWaterRows from "./StationWaterRows"
+import { levelText } from "./levels"
+import MoistureBar from "./MoistureBar"
+import { ACTION, DETAIL, PANEL, Page, Section } from "./Page"
+import Row from "./Row"
+
+/** A station's soil moisture and how long it lasts; leads to the station. */
+function WaterRow({ water, limit }: { water: StationWater; limit: number | undefined }) {
+  const format = useFormat()
+  const moisture = water.moisture === undefined ? undefined : format.percent(water.moisture)
+  const left = timeLeft(water.daysLeft)
+
+  return (
+    <Link to={`/station/${water.station.id}`} className="block px-4 py-3">
+      <span className="flex items-baseline justify-between gap-3">
+        <span className="truncate text-sm/5 font-semibold">{water.station.name}</span>
+        <span className={cn("shrink-0 font-mono text-xs tracking-tight", levelText(water.moisture))}>
+          {moisture === undefined ? t`No readings yet` : left ? t`${moisture} · ${left}` : moisture}
+        </span>
+      </span>
+      <span className="mt-1.5 block">
+        <MoistureBar moisture={water.moisture} limit={limit} />
+      </span>
+    </Link>
+  )
+}
 
 /**
- * One orchard: its twin, and under it everything the tabs know about it. Every
- * card about an orchard, on any tab, leads here; from here the stations lead on.
+ * One orchard: its twin, what its stations say about water and frost, and
+ * everything that is set up for it: alerts, people and stations. Every card
+ * about an orchard, on any tab, leads here; from here the stations lead on.
  */
 function Orchard() {
   const { orchardId } = useParams<{ orchardId: string }>()
   const { farm } = useFarmContext()
-  const navigate = useNavigate()
   const format = useFormat()
   const state = farm.find((f) => f.orchard.id === orchardId)
 
   if (!state) {
     return (
-      <div className="p-6 text-center text-muted-foreground">
-        <Trans>Orchard not found</Trans>
-      </div>
+      <Page back="/" eyebrow=" " title={<Trans>Orchard not found</Trans>}>
+        {null}
+      </Page>
     )
   }
 
   const { orchard } = state
   const stations = orchard.stations ?? []
-  const stationCount = stations.length
-  const water = orchardWater(state, format)
-  const name = orchard.name
+  const count = stations.length
+  const canEdit = orchard.role !== "viewer"
+  const area = orchard.plot?.area ? `${format.number(orchard.plot.area / 10000, 2)} ha` : undefined
+  const limit = state.limit === undefined ? undefined : format.percent(state.limit)
 
   return (
-    <div className="mx-auto w-full max-w-5xl md:p-6">
-      <div className="relative">
-        {/* Floats on the picture on a phone; sits above it where there is room. */}
-        <button
-          type="button"
-          onClick={() => (window.history.length > 1 ? navigate(-1) : navigate("/"))}
-          className="absolute top-3 left-3 z-10 flex h-11 items-center gap-1 rounded-full bg-card pr-4 pl-2.5 text-[15px] font-semibold shadow-lg shadow-black/30 md:static md:mb-4 md:shadow-none"
-        >
-          <ChevronLeft className="size-5" aria-hidden />
-          <Trans>Back</Trans>
-        </button>
-        <FieldTwin
-          key={orchard.id}
-          className="max-md:rounded-none max-md:border-x-0 max-md:border-t-0"
-          orchardId={orchard.id}
-          parcel={orchard.parcel}
-          plot={orchard.plot}
-          canEdit={orchard.role !== "viewer"}
-          stations={stations}
-          readings={Object.fromEntries(
-            state.water.map(({ station, moisture }) => [
-              station.id,
-              { moisture, temperature: state.temperatures.find((own) => own.station.id === station.id)?.reading?.value },
-            ])
-          )}
-        />
-      </div>
-
-      <div className="space-y-6 px-5 pt-4 pb-6 md:px-0">
-        <header>
-          <h1 className="font-display text-[26px]/[30px] font-semibold">{name}</h1>
-          <p className="mt-1 text-[13px] text-muted-foreground">
-            <Plural value={stationCount} one="# station" other="# stations" />
-          </p>
-        </header>
-
-        <Section title={<Trans>Water</Trans>}>
-          {state.isPending ? (
-            <Skeleton className="h-24 w-full rounded-2xl" />
-          ) : (
-            <>
-              <p className="font-display text-xl/6 font-semibold text-balance">{water.headline}</p>
-              <p className="mt-1.5 mb-3 text-sm/5 text-muted-foreground">
-                {water.body} {rainSentence(state.rain, format)}
-              </p>
-              {stations.length > 0 && <StationWaterRows stations={state.water} limit={state.limit} />}
-            </>
-          )}
-        </Section>
-
-        <Section title={<Trans>Frost</Trans>}>
-          {state.isPending ? <Skeleton className="h-36 w-full rounded-2xl" /> : <FrostCard state={state} />}
-        </Section>
-
-        <ForecastCard orchardId={orchard.id} hasLocation={!!orchard.plot || stations.some((s) => s.location)} />
-
-        {state.firing.length > 0 && (
-          <Section title={<Trans>Firing alerts</Trans>}>
-            <ul className="divide-y rounded-2xl bg-card">
-              {state.firing.map((event) => (
-                <li key={event.id}>
-                  <Row
-                    to={`/station/${event.station_id}`}
-                    className="px-4"
-                    lead={<RowIcon icon={BellRing} tone="warn" />}
-                    title={event.rule_name}
-                    detail={event.station_name}
-                  />
-                </li>
-              ))}
-            </ul>
-          </Section>
+    <Page
+      back="/"
+      eyebrow={
+        area
+          ? plural(count, { one: `# station · ${area}`, other: `# stations · ${area}` })
+          : plural(count, { one: "# station", other: "# stations" })
+      }
+      title={orchard.name}
+    >
+      <FieldTwin
+        key={orchard.id}
+        orchardId={orchard.id}
+        parcel={orchard.parcel}
+        plot={orchard.plot}
+        canEdit={canEdit}
+        stations={stations}
+        readings={Object.fromEntries(
+          state.water.map(({ station, moisture }) => [
+            station.id,
+            { moisture, temperature: state.temperatures.find((own) => own.station.id === station.id)?.reading?.value },
+          ])
         )}
+      />
 
-        <Row
-          to={`/settings/${orchard.id}`}
-          className="rounded-2xl bg-card px-4"
-          title={<Trans>Alerts, people and stations of {name}</Trans>}
-        />
-      </div>
-    </div>
+      <Section title={<Trans>Water</Trans>} action={limit && <span className={DETAIL}>{t`Limit ${limit}`}</span>}>
+        {state.isPending ? (
+          <Skeleton className="h-24 w-full rounded-xl" />
+        ) : count === 0 ? (
+          <p className={cn(PANEL, "px-4 py-3 text-sm text-muted-foreground")}>{waterEmpty(state)}</p>
+        ) : (
+          <ul className={cn(PANEL, "divide-y")}>
+            {state.water.map((water) => (
+              <li key={water.station.id}>
+                <WaterRow water={water} limit={state.limit} />
+              </li>
+            ))}
+          </ul>
+        )}
+      </Section>
+
+      <Section title={<Trans>Frost</Trans>}>
+        {state.isPending ? <Skeleton className="h-28 w-full rounded-xl" /> : <FrostCard state={state} />}
+      </Section>
+
+      <OrchardAlerts orchardId={orchard.id} />
+
+      {orchard.role === "owner" && <OrchardPeople orchardId={orchard.id} />}
+
+      <Section
+        title={t`Stations (${count})`}
+        action={
+          canEdit && (
+            <Sheet>
+              <SheetTrigger className={ACTION}>
+                <Plus className="size-3.5" aria-hidden />
+                <Trans>Create Station</Trans>
+              </SheetTrigger>
+              <SheetContent>
+                <CreateStation />
+              </SheetContent>
+            </Sheet>
+          )
+        }
+      >
+        {count > 0 && (
+          <ul className={cn(PANEL, "divide-y")}>
+            {stations.map((station) => (
+              <li key={station.id}>
+                <Row
+                  to={`/station/${station.id}`}
+                  title={station.name}
+                  detail={!station.location && <Trans>No location set</Trans>}
+                />
+              </li>
+            ))}
+          </ul>
+        )}
+      </Section>
+
+      <OrchardActions orchardId={orchard.id} orchardName={orchard.name} role={orchard.role} />
+    </Page>
   )
 }
 
