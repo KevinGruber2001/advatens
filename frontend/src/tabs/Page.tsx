@@ -1,114 +1,56 @@
 import type { ReactNode } from "react"
-import { useNavigate } from "react-router"
-import { ArrowLeft } from "lucide-react"
-import { useLingui } from "@lingui/react/macro"
 import { Skeleton } from "@/components/ui/skeleton"
 import { cn } from "@/lib/utils"
 
-// What every page is built from, so they keep the same look and rhythm.
+// What every tab is laid out with, so they stay the same size and rhythm.
 
-/** The surface every card, list and chart sits on. */
-export const PANEL = "rounded-xl border bg-card shadow-[0_1px_2px_rgb(0_0_0/0.04)]"
-/** Readings, times and other detail lines. */
-export const DETAIL = "font-mono text-xs/[18px] tracking-tight text-muted-foreground"
-/** A text link at the end of a section's label, such as "+ Add alert". */
-export const ACTION = "flex items-center gap-0.5 text-xs font-semibold text-primary"
-/** A card's own title. */
-export const TITLE = "text-[15px]/5 font-semibold"
+export function Page({ className, children }: { className?: string; children: ReactNode }) {
+  return <div className={cn("mx-auto w-full max-w-2xl px-5 pt-5 pb-6", className)}>{children}</div>
+}
 
-/**
- * A page: its header, then its content. `back` adds the way back, to where
- * the user came from, or to that path when the page was opened directly.
- */
-export function Page({
-  eyebrow,
-  title,
-  back,
-  children,
-}: {
-  eyebrow: ReactNode
-  title: ReactNode
-  back?: string
-  children: ReactNode
-}) {
-  const navigate = useNavigate()
-  const { t } = useLingui()
+/** The small line over a headline: the date, or what the page is based on. */
+export function Eyebrow({ children }: { children: ReactNode }) {
+  return <p className="text-[13px] text-muted-foreground">{children}</p>
+}
 
+/** The one thing a page has to say. */
+export function Headline({ children }: { children: ReactNode }) {
+  return <h1 className="mt-2 font-display text-[26px]/[30px] font-semibold text-balance">{children}</h1>
+}
+
+/** Stands in for a headline and its cards while the readings load. */
+export function Loading() {
   return (
-    <div className="mx-auto w-full max-w-2xl">
-      <header className="flex items-center gap-3 border-b px-4 pt-4 pb-3">
-        {back !== undefined && (
-          <button
-            type="button"
-            aria-label={t`Back`}
-            onClick={() => (window.history.state?.idx > 0 ? navigate(-1) : navigate(back))}
-            className={cn(PANEL, "flex size-10 shrink-0 items-center justify-center rounded-lg")}
-          >
-            <ArrowLeft className="size-[18px]" aria-hidden />
-          </button>
-        )}
-        <div className="min-w-0">
-          <p className={cn("truncate text-[11px]/4", back === undefined ? "font-semibold" : "font-mono text-muted-foreground")}>
-            {eyebrow}
-          </p>
-          <h1 className="truncate text-[26px]/8 font-bold tracking-tight">{title}</h1>
-        </div>
-      </header>
-      <div className="space-y-3 px-4 pt-4 pb-6">{children}</div>
+    <div className="mt-3 space-y-2.5">
+      <Skeleton className="h-8 w-4/5" />
+      <Skeleton className="h-36 w-full rounded-2xl" />
+      <Skeleton className="h-36 w-full rounded-2xl" />
     </div>
   )
 }
 
-/** A labelled part of a page; `action` sits at the end of the label. */
-export function Section({ title, action, children }: { title: ReactNode; action?: ReactNode; children: ReactNode }) {
+/** A titled part of a page; `card` puts its content on one surface. */
+export function Section({ title, card, children }: { title: ReactNode; card?: boolean; children: ReactNode }) {
   return (
-    <section className="space-y-2 pt-2">
-      <div className="flex items-baseline justify-between gap-3 px-0.5">
-        <h2 className="text-[11px]/4 font-bold tracking-[0.08em] text-muted-foreground uppercase">{title}</h2>
-        {action}
-      </div>
-      {children}
+    <section>
+      <h2 className="mb-2 text-[13px] font-semibold text-muted-foreground">{title}</h2>
+      {card ? <div className="overflow-hidden rounded-2xl bg-card pt-3">{children}</div> : children}
     </section>
   )
 }
 
-/** Stands in for a page's cards while the readings load. */
-export function Loading() {
-  return (
-    <>
-      <Skeleton className="h-36 w-full rounded-xl" />
-      <Skeleton className="h-36 w-full rounded-xl" />
-    </>
-  )
-}
-
 const PILLS = {
-  frost: "bg-wet/12 text-wet",
-  warn: "bg-dry/12 text-dry",
-  good: "bg-good/12 text-good",
-  alarm: "bg-destructive/12 text-destructive",
+  frost: "bg-wet/15 text-wet",
+  warn: "bg-dry/15 text-dry",
+  good: "bg-good/15 text-good",
   quiet: "bg-muted text-muted-foreground",
+  // On a filled card.
+  solid: "bg-background text-foreground",
 }
 
-/** A state in a word. */
+/** A state in a word, in the corner of a card. */
 export function Pill({ tone, children }: { tone: keyof typeof PILLS; children: ReactNode }) {
   return (
-    <span className={cn("shrink-0 rounded-full px-2 py-0.5 text-[11px]/4 font-semibold whitespace-nowrap", PILLS[tone])}>
-      {children}
-    </span>
-  )
-}
-
-/** Names the lines of the chart under it. */
-export function Legend({ items }: { items: { name: string; color: string }[] }) {
-  return (
-    <ul className="flex flex-wrap gap-x-4 gap-y-1 text-xs font-medium">
-      {items.map(({ name, color }) => (
-        <li key={name} className="flex items-center gap-1.5">
-          <span className="size-2 rounded-full" style={{ backgroundColor: color }} aria-hidden />
-          {name}
-        </li>
-      ))}
-    </ul>
+    <span className={cn("shrink-0 rounded-full px-2.5 py-0.5 text-xs/[18px] font-semibold", PILLS[tone])}>{children}</span>
   )
 }

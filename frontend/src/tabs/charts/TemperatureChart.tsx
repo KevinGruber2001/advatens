@@ -1,4 +1,5 @@
 import { CartesianGrid, Line, LineChart, ReferenceArea, ReferenceLine, XAxis, YAxis } from "recharts"
+import { useLingui } from "@lingui/react/macro"
 import { ChartContainer, ChartTooltip, type ChartConfig } from "@/components/ui/chart"
 import type { OrchardState } from "@/hooks/useFarm"
 import { useFormat } from "@/lib/format"
@@ -7,10 +8,10 @@ import { mergeByTime, span, steps, timeAxis, timeTooltip, valueAxis, valuesOf } 
 
 /**
  * The forecast temperature of one or more orchards, a line each. The dashed
- * line is the start point, which the card names; the shaded stretches are the
- * hours at or below it.
+ * line is the start point; the shaded stretches are the hours at or below it.
  */
 function TemperatureChart({ farm }: { farm: OrchardState[] }) {
+  const { t } = useLingui()
   const format = useFormat()
 
   const data = mergeByTime(
@@ -37,16 +38,22 @@ function TemperatureChart({ farm }: { farm: OrchardState[] }) {
   }
 
   return (
-    <ChartContainer config={config} className="aspect-auto h-[170px] w-full">
+    <ChartContainer config={config} className="aspect-auto h-[190px] w-full">
       <LineChart accessibilityLayer data={data} margin={{ left: 0, right: 12, top: 8, bottom: 0 }}>
         <CartesianGrid />
         <XAxis {...timeAxis(format, span(data))} />
         <YAxis {...valueAxis} {...y} tickFormatter={(value: number) => `${format.number(value, 0)}°`} />
         {shaded.map(({ from, until }) => (
-          <ReferenceArea key={from} x1={from} x2={until + HOUR_MS} fill="var(--wet)" fillOpacity={0.12} ifOverflow="hidden" />
+          <ReferenceArea key={from} x1={from} x2={until + HOUR_MS} fill="var(--wet)" fillOpacity={0.16} ifOverflow="hidden" />
         ))}
-        {startPoints.map((point) => (
-          <ReferenceLine key={point} y={point} stroke="var(--wet)" strokeDasharray="4 4" />
+        {startPoints.map((point, i) => (
+          <ReferenceLine
+            key={point}
+            y={point}
+            stroke="var(--wet)"
+            strokeDasharray="4 4"
+            label={i === 0 ? { value: t`Start point`, position: "insideBottomRight", fill: "var(--wet)", fontSize: 11 } : undefined}
+          />
         ))}
         <ChartTooltip content={timeTooltip(format, (key) => config[key]?.label, format.temperature)} />
         {farm.map((state, i) => (

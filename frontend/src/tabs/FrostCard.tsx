@@ -1,58 +1,98 @@
-import { Link } from "react-router"
 import { CloudMoon } from "lucide-react"
 import { t } from "@lingui/core/macro"
-import type { OrchardState } from "@/hooks/useFarm"
+import ComparisonChart from "@/components/ComparisonChart"
+import { useFarmContext, type OrchardState } from "@/hooks/useFarm"
 import { useFormat } from "@/lib/format"
 import { cn } from "@/lib/utils"
+import ExpandableCard, { CARD } from "./ExpandableCard"
 import { frostBadge, frostDetail, frostForecast, frostTrend } from "./farmText"
-import { DETAIL, PANEL, Pill, TITLE } from "./Page"
+import { Pill } from "./Page"
+import Row from "./Row"
 
-const PILL = { start: "frost", ready: "warn", safe: "good", unknown: "quiet" } as const
+const PILL = { start: "solid", ready: "warn", safe: "good", unknown: "quiet" } as const
+
+/** What is behind an orchard's one number: each station's temperature, and the last two days. */
+function Stations({ state }: { state: OrchardState }) {
+  const format = useFormat()
+  const { since } = useFarmContext()
+  const stations = state.orchard.stations ?? []
+  if (stations.length === 0) return null
+
+  return (
+    <>
+      <ul className="divide-y rounded-2xl bg-card">
+        {state.temperatures.map(({ station, reading }) => {
+          const hour = reading && format.time(reading.timestamp)
+          return (
+            <li key={station.id}>
+              <Row
+                to={`/station/${station.id}`}
+                className="px-4"
+                title={station.name}
+                detail={hour ? t`Hour from ${hour}` : t`No readings yet`}
+                value={
+                  <span className="shrink-0 font-display text-lg font-semibold tabular-nums">
+                    {reading ? format.temperature(reading.value) : "–"}
+                  </span>
+                }
+              />
+            </li>
+          )
+        })}
+      </ul>
+      <ComparisonChart stations={stations} metricType="temperature" startTime={since} />
+    </>
+  )
+}
 
 /**
  * What an orchard's stations measure right now: the coldest one, where it is
- * heading, and what the forecast says about the night. With `link` it carries
- * the orchard's name and leads to it; the orchard's own page shows it without.
+ * heading, and what the forecast says about the night. `expandable` lets a tap
+ * open the stations behind it.
  */
-function FrostCard({ state, link = false }: { state: OrchardState; link?: boolean }) {
+function FrostCard({ state, expandable = false }: { state: OrchardState; expandable?: boolean }) {
   const { orchard, frost } = state
   const format = useFormat()
+  const urgent = frost.state === "start"
+  // On the blue card every text is the card's own dark colour; elsewhere the second line is quieter.
+  const quiet = urgent ? "" : "text-muted-foreground"
+  const surface = urgent ? "bg-wet text-background" : undefined
   const direction = frostTrend(frost.perHour, format)
   const hour = frost.since === undefined ? undefined : format.time(frost.since)
-  // At the start point the card itself says so, not only its pill.
-  const surface = cn(PANEL, "block px-4 py-3.5", frost.state === "start" && "border-wet/50 bg-wet/8")
 
-  const content = (
+  const summary = (
     <>
-      {link && (
-        <span className="mb-2 flex items-center justify-between gap-3">
-          <span className={cn("truncate", TITLE)}>{orchard.name}</span>
-          <Pill tone={PILL[frost.state]}>{frostBadge(frost.state)}</Pill>
-        </span>
-      )}
-      <span className="flex items-end justify-between gap-3">
-        <span className="text-[28px]/8 font-bold tracking-tight tabular-nums">
+      <span className="flex items-center justify-between gap-3">
+        <span className="truncate text-[15px] font-semibold">{orchard.name}</span>
+        <Pill tone={PILL[frost.state]}>{frostBadge(frost.state)}</Pill>
+      </span>
+      <span className="mt-2 flex items-end justify-between gap-3">
+        <span className="font-display text-[32px]/9 font-semibold tabular-nums">
           {frost.temperature === undefined ? "–" : format.temperature(frost.temperature)}
         </span>
-        <span className="flex flex-col items-end font-mono text-xs/[18px] tracking-tight">
+        <span className={cn("flex flex-col items-end text-[13px]/[18px]", quiet)}>
           {direction && <span>{direction}</span>}
-          {hour && <span className="text-muted-foreground">{t`Hour from ${hour}`}</span>}
+          {hour && <span>{t`Hour from ${hour}`}</span>}
         </span>
       </span>
-      <span className={cn("mt-1.5 block", DETAIL)}>{frostDetail(state, format)}</span>
-      <span className={cn("mt-2 flex items-start gap-1.5 border-t pt-2", DETAIL)}>
-        <CloudMoon className="mt-px size-4 shrink-0 text-wet" aria-hidden />
+      <span className={cn("mt-1.5 text-[13px]/[18px]", quiet)}>{frostDetail(state, format)}</span>
+      <span
+        className={cn(
+          "mt-2 flex items-start gap-1.5 border-t pt-2 text-[13px]/[18px]",
+          urgent ? "border-background/20" : "text-muted-foreground"
+        )}
+      >
+        <CloudMoon className={cn("mt-px size-4 shrink-0", !urgent && "text-wet")} aria-hidden />
         {frostForecast(state, format)}
       </span>
     </>
   )
 
-  return link ? (
-    <Link to={`/orchard/${orchard.id}`} className={surface}>
-      {content}
-    </Link>
-  ) : (
-    <div className={surface}>{content}</div>
+  if (!expandable) return <div className={cn(CARD, surface)}>{summary}</div>
+  return (
+    <ExpandableCard orchard={orchard} className={surface} summary={summary}>
+      <Stations state={state} />
+    </ExpandableCard>
   )
 }
 

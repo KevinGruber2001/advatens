@@ -1,5 +1,5 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query"
-import { Mail } from "lucide-react"
+import { MailPlus } from "lucide-react"
 import { Plural, Select, Trans, useLingui } from "@lingui/react/macro"
 import { useApiClient } from "@/hooks/useApiClient"
 import { peopleKeys, useMyInvites } from "@/hooks/usePeople"
@@ -29,18 +29,18 @@ function InviteBanner() {
   const several = count > 1
 
   return (
-    <section aria-label={t`Invitations`} className="rounded-xl bg-primary/15 p-4">
-      <div className="flex flex-wrap items-start gap-x-3 gap-y-3">
-        <Mail className="mt-0.5 size-[18px] shrink-0 text-primary" aria-hidden />
+    <section aria-label={t`Invitations`} className="rounded-2xl border bg-card p-4">
+      <div className="flex flex-wrap items-start gap-x-4 gap-y-3">
+        <MailPlus className="mt-0.5 size-5 shrink-0 text-muted-foreground" />
         <div className="min-w-0 flex-1 basis-64">
-          <p className="text-[15px]/5 font-semibold">
+          <p className="font-medium">
             <Plural
               value={count}
               one="You are invited to an orchard"
               other="You are invited to # orchards"
             />
           </p>
-          <ul className="mt-1 space-y-0.5 text-[13px]/5">
+          <ul className="mt-1 space-y-0.5 text-sm text-muted-foreground">
             {invites.map((invite) => {
               const orchardName = invite.orchard_name
               const role = invite.role
@@ -49,12 +49,12 @@ function InviteBanner() {
                 <li key={invite.orchard_id}>
                   {inviter ? (
                     <Trans>
-                      <span className="font-semibold">{orchardName}</span> as{" "}
+                      <span className="font-medium text-foreground">{orchardName}</span> as{" "}
                       <Select value={role} _manager="manager" other="viewer" />, from {inviter}
                     </Trans>
                   ) : (
                     <Trans>
-                      <span className="font-semibold">{orchardName}</span> as{" "}
+                      <span className="font-medium text-foreground">{orchardName}</span> as{" "}
                       <Select value={role} _manager="manager" other="viewer" />
                     </Trans>
                   )}
@@ -68,11 +68,11 @@ function InviteBanner() {
             </p>
           )}
         </div>
-        <div className="flex w-full gap-2">
+        <div className="flex gap-2">
           <Button size="sm" disabled={answer.isPending} onClick={() => answer.mutate(true)}>
             {several ? t`Accept all` : t`Accept`}
           </Button>
-          <Button variant="outline" size="sm" className="bg-card" disabled={answer.isPending} onClick={() => answer.mutate(false)}>
+          <Button variant="outline" size="sm" disabled={answer.isPending} onClick={() => answer.mutate(false)}>
             {several ? t`Decline all` : t`Decline`}
           </Button>
         </div>

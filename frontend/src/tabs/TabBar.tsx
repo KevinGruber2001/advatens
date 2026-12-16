@@ -1,4 +1,4 @@
-import { NavLink, useLocation } from "react-router"
+import { NavLink } from "react-router"
 import { CalendarDays, Droplet, SlidersHorizontal, Snowflake, Sun, type LucideIcon } from "lucide-react"
 import { i18n, type MessageDescriptor } from "@lingui/core"
 import { msg } from "@lingui/core/macro"
@@ -25,9 +25,6 @@ const TABS: Tab[] = [
 function TabBar({ farm }: { farm: OrchardState[] }) {
   const { t } = useLingui()
   const { data: invites } = useMyInvites()
-  const { pathname } = useLocation()
-  // An orchard and its stations are reached from Today, and belong to it.
-  const home = pathname === "/" || pathname.startsWith("/orchard/") || pathname.startsWith("/station/")
 
   const dots: Record<string, string | false> = {
     "/water": farm.some(waterIsSoon) && "bg-dry",
@@ -39,7 +36,7 @@ function TabBar({ farm }: { farm: OrchardState[] }) {
   return (
     <nav
       aria-label={t`Main`}
-      className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-5 border-t bg-card px-1 pb-[env(safe-area-inset-bottom)] md:inset-y-0 md:right-auto md:w-20 md:grid-cols-1 md:content-start md:border-t-0 md:border-r md:px-2 md:pt-4"
+      className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-5 border-t bg-background px-1 pb-[env(safe-area-inset-bottom)] md:inset-y-0 md:right-auto md:w-20 md:grid-cols-1 md:content-start md:border-t-0 md:border-r md:px-2 md:pt-4"
     >
       {TABS.map(({ to, label, icon: Icon }) => (
         <NavLink
@@ -48,15 +45,15 @@ function TabBar({ farm }: { farm: OrchardState[] }) {
           end={to === "/"}
           className={({ isActive }) =>
             cn(
-              "relative flex h-14 min-w-0 flex-col items-center justify-center gap-0.5 text-[10px] font-semibold md:h-16",
-              (to === "/" ? home : isActive) ? "text-primary" : "text-muted-foreground"
+              "relative flex h-16 min-w-0 flex-col items-center justify-center gap-1 text-[11px]",
+              isActive ? "font-semibold text-primary" : "font-medium text-muted-foreground"
             )
           }
         >
-          <Icon className="size-5" aria-hidden />
+          <Icon className="size-[22px]" aria-hidden />
           {dots[to] && (
             <>
-              <span className={cn("absolute top-2 left-1/2 ml-1.5 size-2.5 rounded-full border-2 border-card", dots[to])} />
+              <span className={cn("absolute top-2.5 left-1/2 ml-1.5 size-2.5 rounded-full border-2 border-background", dots[to])} />
               <span className="sr-only">
                 <Trans>Needs attention:</Trans>
               </span>

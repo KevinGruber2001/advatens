@@ -17,7 +17,7 @@ function RainChart({ hours }: { hours: ForecastHour[] }) {
   const millimetres = (value: number, decimals: number) => `${format.number(value, decimals)}\u00a0mm`
 
   return (
-    <ChartContainer config={config} className="aspect-auto h-[110px] w-full">
+    <ChartContainer config={config} className="aspect-auto h-[130px] w-full">
       <BarChart accessibilityLayer data={data} margin={{ left: 0, right: 12, top: 8, bottom: 0 }}>
         <CartesianGrid />
         <XAxis {...timeAxis(format, span(data))} />

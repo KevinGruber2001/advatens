@@ -398,9 +398,8 @@ export default function FieldTwin({
   )
 
   return (
-    <div className={cn("overflow-hidden rounded-xl border bg-card shadow-[0_1px_2px_rgb(0_0_0/0.04)]", className)}>
-      {/* The picture is dark whatever the theme: it is an aerial photo. */}
-      <div ref={box} className="relative h-[260px] overflow-hidden bg-[#060a10] text-white md:h-[560px]">
+    <div className={cn("overflow-hidden rounded-xl border bg-[#060a10] text-white", className)}>
+      <div ref={box} className="relative h-[420px] overflow-hidden md:h-[560px]">
         {ring && rect && size && <Picture ring={ring} rect={rect} size={size} inset={inset} pins={pins} readings={readings} />}
 
         {!ring && (
@@ -507,27 +506,28 @@ export default function FieldTwin({
       </div>
 
       {ring && !wide && (
-        <div className="space-y-2.5 px-4 py-2.5">
+        <div className="space-y-3 border-t border-white/10 p-4">
           <div className="flex items-baseline justify-between gap-3">
-            <span className="font-mono text-xs">
+            <button
+              type="button"
+              onClick={toggleForm}
+              disabled={!canEdit}
+              className="text-sm font-medium underline-offset-2 enabled:hover:underline"
+            >
               {place ?? t`Parcel`} {parcel?.number}
-            </span>
-            {canEdit && (
-              <button type="button" onClick={toggleForm} className="text-xs font-semibold text-primary">
-                <Trans>Change boundary</Trans>
-              </button>
-            )}
+              {canEdit && <span className="font-normal text-white/60"> · {t`change`}</span>}
+            </button>
+            <div className="text-sm text-white/60 tabular-nums">{area}</div>
           </div>
-          {/* The form is drawn for the dark picture, so it keeps that ground here. */}
-          {editing && <div className="rounded-lg bg-[#060a10] p-3">{form}</div>}
+          {editing && form}
           {/* The narrow layout has no station list, so say which stations the picture leaves out. */}
           {notShown.length > 0 && (
-            <ul className="space-y-1 border-t pt-2.5 text-xs">
+            <ul className="space-y-1 border-t border-white/10 pt-3 text-xs">
               {notShown.map((s) => (
                 <li key={s.id}>
                   <Link to={`/station/${s.id}`} className="flex items-baseline justify-between gap-3 hover:underline">
                     <span className="min-w-0 truncate">{s.name}</span>
-                    <span className="shrink-0 text-muted-foreground">{i18n._(MISSING_LABEL[missing[s.id]])}</span>
+                    <span className="shrink-0 text-white/50">{i18n._(MISSING_LABEL[missing[s.id]])}</span>
                   </Link>
                 </li>
               ))}
