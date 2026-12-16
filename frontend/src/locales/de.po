@@ -7,13 +7,14 @@ msgstr ""
 "X-Generator: @lingui/cli\n"
 "Language: de\n"
 
-#: src/tabs/farmText.ts
-msgid "-{rate} per day"
-msgstr "-{rate} pro Tag"
-
 #: src/components/CreateStation.tsx
 msgid "\"{stationName}\" created"
 msgstr "„{stationName}“ erstellt"
+
+#. placeholder {0}: reached.length
+#: src/tabs/farmText.ts
+msgid "{0, plural, one {{night}: frost at {name}} other {{night}: frost at # orchards}}"
+msgstr "{0, plural, one {{night}: Frost in {name}} other {{night}: Frost in # Obstanlagen}}"
 
 #. placeholder {0}: Math.round(daysLeft)
 #: src/tabs/farmText.ts
@@ -25,10 +26,10 @@ msgstr "{0, plural, one {Noch # Tag} other {Noch # Tage}}"
 msgid "{0, plural, one {# hour} other {# hours}}"
 msgstr "{0, plural, one {# Stunde} other {# Stunden}}"
 
-#. placeholder {0}: orchard.stations?.length ?? 0
-#: src/tabs/Settings.tsx
-msgid "{0, plural, one {# station · {role}} other {# stations · {role}}}"
-msgstr "{0, plural, one {# Station · {role}} other {# Stationen · {role}}}"
+#. placeholder {0}: first.fallingPerDay ?? 1
+#: src/tabs/farmText.ts
+msgid "{0, plural, one {Soil moisture is at {moisture} and falling about # point a day. Your limit is {limitText}.} other {Soil moisture is at {moisture} and falling about # points a day. Your limit is {limitText}.}}"
+msgstr "{0, plural, one {Die Bodenfeuchte liegt bei {moisture} und sinkt um etwa # Punkt pro Tag. Der eigene Grenzwert liegt bei {limitText}.} other {Die Bodenfeuchte liegt bei {moisture} und sinkt um etwa # Punkte pro Tag. Der eigene Grenzwert liegt bei {limitText}.}}"
 
 #: src/components/InviteForm.tsx
 msgid "{address} already has access to {skippedNames}."
@@ -39,28 +40,16 @@ msgid "{address} is invited to {invitedNames}."
 msgstr "{address} ist zu {invitedNames} eingeladen."
 
 #: src/tabs/farmText.ts
-msgid "{amount} mm from {from}"
-msgstr "{amount} mm ab {from}"
-
-#: src/components/OrchardAlerts.tsx
-msgid "{condition} · Email off"
-msgstr "{condition} · E-Mail aus"
-
-#: src/components/OrchardAlerts.tsx
-msgid "{condition} · Email on"
-msgstr "{condition} · E-Mail an"
-
-#: src/tabs/Orchard.tsx
-msgid "{count, plural, one {# station · {area}} other {# stations · {area}}}"
-msgstr "{count, plural, one {# Station · {area}} other {# Stationen · {area}}}"
-
-#: src/tabs/Orchard.tsx
-msgid "{count, plural, one {# station} other {# stations}}"
-msgstr "{count, plural, one {# Station} other {# Stationen}}"
+msgid "{amount} mm of rain is forecast from {from}."
+msgstr "Ab {from} sind {amount} mm Regen vorhergesagt."
 
 #: src/components/InviteBanner.tsx
 msgid "{count, plural, one {You are invited to an orchard} other {You are invited to # orchards}}"
 msgstr "{count, plural, one {Einladung zu einer Obstanlage} other {Einladung zu # Obstanlagen}}"
+
+#: src/tabs/farmText.ts
+msgid "{fallingPerDay, plural, one {{now} and falling # point a day} other {{now} and falling # points a day}}"
+msgstr "{fallingPerDay, plural, one {{now}, sinkt um # Punkt pro Tag} other {{now}, sinkt um # Punkte pro Tag}}"
 
 #: src/lib/people.ts
 msgid "{first} and {more} more"
@@ -78,17 +67,17 @@ msgstr "{label} über {value}"
 msgid "{label} below {value}"
 msgstr "{label} unter {value}"
 
-#: src/tabs/Orchard.tsx
-msgid "{moisture} · {left}"
-msgstr "{moisture} · {left}"
-
-#: src/tabs/Outlook.tsx
-msgid "{name} · {night}"
-msgstr "{name} · {night}"
-
 #: src/tabs/farmText.ts
 msgid "{name} is below your limit"
 msgstr "{name} liegt unter dem eigenen Grenzwert"
+
+#: src/tabs/farmText.ts
+msgid "{name} is the driest at {moisture}"
+msgstr "{name} ist mit {moisture} am trockensten"
+
+#: src/tabs/farmText.ts
+msgid "{name} is the driest at {moisture}. Your limit is {limitText}."
+msgstr "{name} ist mit {moisture} am trockensten. Der eigene Grenzwert liegt bei {limitText}."
 
 #: src/tabs/farmText.ts
 msgid "{name} needs water by {weekday}"
@@ -99,20 +88,25 @@ msgid "{name} needs water today"
 msgstr "{name} braucht heute Wasser"
 
 #: src/tabs/farmText.ts
-msgid "{night}: {start} from {from} to {until} · coldest {lowAt}"
-msgstr "{night}: {start} von {from} bis {until} · am kältesten {lowAt}"
+msgid "{night}: at your start point of {start} from about {from} until about {until}, coldest around {lowAt}."
+msgstr "{night}: von etwa {from} bis etwa {until} am eigenen Startpunkt von {start}, am kältesten gegen {lowAt}."
+
+#: src/tabs/farmText.ts
+msgid "{now} and rising"
+msgstr "{now}, steigt"
+
+#: src/tabs/farmText.ts
+msgid "{now} and steady"
+msgstr "{now}, gleichbleibend"
 
 #: src/tabs/Today.tsx
 msgid "{rule} at {station}"
 msgstr "{rule} bei {station}"
 
-#: src/components/OrchardAlerts.tsx
-msgid "{ruleName} at {stationName}"
-msgstr "{ruleName} bei {stationName}"
-
-#: src/tabs/farmText.ts
-msgid "{start} from {from} to {until} · coldest {lowAt}"
-msgstr "{start} von {from} bis {until} · am kältesten {lowAt}"
+#: src/tabs/Orchard.tsx
+#: src/tabs/Settings.tsx
+msgid "{stationCount, plural, one {# station} other {# stations}}"
+msgstr "{stationCount, plural, one {# Station} other {# Stationen}}"
 
 #: src/components/OrchardAlerts.tsx
 msgid "{value} (alert above {limit})"
@@ -141,6 +135,10 @@ msgstr "<0>{orchardName}</0> als {role, select, manager {Verwalter} other {Betra
 #: src/components/InviteBanner.tsx
 msgid "<0>{orchardName}</0> as {role, select, manager {manager} other {viewer}}, from {inviter}"
 msgstr "<0>{orchardName}</0> als {role, select, manager {Verwalter} other {Betrachter}}, von {inviter}"
+
+#: src/components/OrchardAlerts.tsx
+msgid "<0>{ruleName}</0> at <1>{stationName}</1>"
+msgstr "<0>{ruleName}</0> bei <1>{stationName}</1>"
 
 #: src/components/StationOverview.tsx
 msgid "24h"
@@ -198,14 +196,18 @@ msgstr "Auf etwa {accuracy} m genau"
 msgid "Accurate to about {accuracy} m — check the pin against the imagery and drag it if needed"
 msgstr "Auf etwa {accuracy} m genau — Markierung mit dem Luftbild vergleichen und bei Bedarf verschieben"
 
+#: src/tabs/farmText.ts
+msgid "Add a soil moisture alert in Settings. Its threshold becomes your limit here."
+msgstr "In den Einstellungen einen Alarm für die Bodenfeuchte hinzufügen. Sein Schwellenwert wird hier zum eigenen Grenzwert."
+
+#: src/tabs/farmText.ts
+msgid "Add a station in Settings to see when this orchard needs water."
+msgstr "In den Einstellungen eine Station hinzufügen, um zu sehen, wann diese Obstanlage Wasser braucht."
+
 #: src/components/AlertRuleForm.tsx
 #: src/components/OrchardAlerts.tsx
 msgid "Add alert"
 msgstr "Alarm hinzufügen"
-
-#: src/tabs/Settings.tsx
-msgid "Add orchard"
-msgstr "Obstanlage hinzufügen"
 
 #: src/twin/FieldTwin.tsx
 msgid "Aerial photo of the orchard"
@@ -214,10 +216,6 @@ msgstr "Luftbild der Obstanlage"
 #: src/components/AlertRuleForm.tsx
 msgid "Alert me when"
 msgstr "Alarm auslösen, wenn"
-
-#: src/tabs/Frost.tsx
-msgid "Alert start point: {start}"
-msgstr "Startpunkt der Alarme: {start}"
 
 #: src/components/OrchardAlerts.tsx
 msgid "Alerts"
@@ -231,6 +229,18 @@ msgstr "Die Alarme konnten nicht geladen werden."
 msgid "Alerts when: <0>{condition}</0>"
 msgstr "Löst aus bei: <0>{condition}</0>"
 
+#: src/tabs/Orchard.tsx
+msgid "Alerts, people and stations of {name}"
+msgstr "Alarme, Personen und Stationen von {name}"
+
+#: src/components/ComparisonChart.tsx
+msgid "Ambient temperature across stations"
+msgstr "Lufttemperatur aller Stationen"
+
+#: src/components/AppAreaChart.tsx
+msgid "Ambient temperature readings"
+msgstr "Messwerte der Lufttemperatur"
+
 #: src/components/InviteForm.tsx
 msgid "an orchard"
 msgstr "(unbekannte Obstanlage)"
@@ -238,10 +248,6 @@ msgstr "(unbekannte Obstanlage)"
 #: src/tabs/Settings.tsx
 msgid "App"
 msgstr "App"
-
-#: src/tabs/Settings.tsx
-msgid "App & account"
-msgstr "App & Konto"
 
 #: src/tabs/Settings.tsx
 msgid "Appearance"
@@ -252,10 +258,15 @@ msgid "Area"
 msgstr "Fläche"
 
 #: src/tabs/farmText.ts
-msgid "At your start point of {start} · Coldest at {station}"
-msgstr "Am eigenen Startpunkt von {start} · Am kältesten bei {station}"
+msgid "At this pace it reaches your start point of {start} around {time}. Coldest at {station}."
+msgstr "Bei diesem Tempo wird der eigene Startpunkt von {start} gegen {time} erreicht. Am kältesten bei {station}."
 
-#: src/tabs/Page.tsx
+#: src/tabs/farmText.ts
+msgid "At your start point of {start}. Coldest at {station}."
+msgstr "Am eigenen Startpunkt von {start}. Am kältesten bei {station}."
+
+#: src/components/StationOverview.tsx
+#: src/tabs/Orchard.tsx
 msgid "Back"
 msgstr "Zurück"
 
@@ -295,8 +306,8 @@ msgid "Cancel"
 msgstr "Abbrechen"
 
 #: src/twin/FieldTwin.tsx
-msgid "Change boundary"
-msgstr "Parzelle ändern"
+msgid "change"
+msgstr "ändern"
 
 #: src/components/LanguageSwitcher.tsx
 msgid "Change language"
@@ -319,8 +330,8 @@ msgid "Close"
 msgstr "Schließen"
 
 #: src/tabs/farmText.ts
-msgid "Close to your start point of {start} · Coldest at {station}"
-msgstr "Nahe am eigenen Startpunkt von {start} · Am kältesten bei {station}"
+msgid "Close to your start point of {start}. Coldest at {station}."
+msgstr "Nahe am eigenen Startpunkt von {start}. Am kältesten bei {station}."
 
 #: src/components/SetStationLocation.tsx
 msgid "Couldn't get a position fix in time. Try again with a clear view of the sky, or place the pin on the map."
@@ -338,7 +349,7 @@ msgstr "Obstanlage erstellen"
 msgid "Create Orchard"
 msgstr "Obstanlage erstellen"
 
-#: src/tabs/Orchard.tsx
+#: src/tabs/Settings.tsx
 msgid "Create Station"
 msgstr "Station erstellen"
 
@@ -350,7 +361,7 @@ msgstr "Die erste Obstanlage erstellen, um sie von oben zu sehen und ihre Statio
 msgid "Dark"
 msgstr "Dunkel"
 
-#: src/tabs/Water.tsx
+#: src/tabs/Outlook.tsx
 msgid "Dashed is where each orchard's driest station is heading at its current pace. Forecast rain is not counted in."
 msgstr "Gestrichelt: wohin sich die trockenste Station jeder Obstanlage beim jetzigen Tempo entwickelt. Vorhergesagter Regen ist nicht eingerechnet."
 
@@ -381,12 +392,12 @@ msgid "Delete \"{stationName}\"?"
 msgstr "„{stationName}“ löschen?"
 
 #: src/components/OrchardAlerts.tsx
-msgid "Delete alert"
-msgstr "Alarm löschen"
+msgid "Delete {name}"
+msgstr "{name} löschen"
 
-#: src/components/OrchardActions.tsx
-msgid "Delete orchard"
-msgstr "Obstanlage löschen"
+#: src/components/AppAreaChart.tsx
+msgid "Device battery charge"
+msgstr "Ladestand des Geräteakkus"
 
 #: src/components/InviteForm.tsx
 msgid "Done"
@@ -408,13 +419,13 @@ msgstr "trocken"
 msgid "e.g. Act early on cold nights"
 msgstr "z. B. Frühzeitig handeln in kalten Nächten"
 
-#: src/components/StationOverview.tsx
-msgid "Earlier"
-msgstr "Früher"
-
 #: src/components/OrchardAlerts.tsx
 msgid "Edit"
 msgstr "Bearbeiten"
+
+#: src/components/OrchardAlerts.tsx
+msgid "Edit {name}"
+msgstr "{name} bearbeiten"
 
 #: src/components/AlertRuleForm.tsx
 msgid "Edit alert"
@@ -427,6 +438,14 @@ msgstr "E-Mail"
 #: src/components/InviteForm.tsx
 msgid "Email address"
 msgstr "E-Mail-Adresse"
+
+#: src/components/OrchardAlerts.tsx
+msgid "Email off"
+msgstr "E-Mail aus"
+
+#: src/components/OrchardAlerts.tsx
+msgid "Email on"
+msgstr "E-Mail an"
 
 #: src/components/CreateStation.tsx
 #: src/components/RenameStation.tsx
@@ -454,6 +473,8 @@ msgid "Enter the value the alert should fire at."
 msgstr "Den Wert eingeben, bei dem der Alarm auslösen soll."
 
 #: src/components/AppAreaChart.tsx
+#: src/components/ComparisonChart.tsx
+#: src/components/ForecastCard.tsx
 #: src/Layout.tsx
 msgid "Failed to load"
 msgstr "Laden fehlgeschlagen"
@@ -470,6 +491,14 @@ msgstr "Obstanlage wird gesucht …"
 msgid "Firing"
 msgstr "Aktiv"
 
+#: src/tabs/Orchard.tsx
+msgid "Firing alerts"
+msgstr "Aktive Alarme"
+
+#: src/tabs/Frost.tsx
+msgid "Forecast"
+msgstr "Vorhersage"
+
 #: src/tabs/farmText.ts
 msgid "Forecast low {low}"
 msgstr "Vorhersage: Tiefstwert {low}"
@@ -482,7 +511,6 @@ msgstr "Vorhersage: bis zu {low} gegen {lowAt}, ab etwa {from} am eigenen Startp
 msgid "Forecast: no colder than {low} tonight."
 msgstr "Vorhersage: heute Nacht nicht kälter als {low}."
 
-#: src/tabs/Frost.tsx
 #: src/tabs/Orchard.tsx
 #: src/tabs/TabBar.tsx
 msgid "Frost"
@@ -532,15 +560,12 @@ msgstr "Luftfeuchtigkeit"
 msgid "Invitations"
 msgstr "Einladungen"
 
-#: src/components/OrchardPeople.tsx
-msgid "Invite"
-msgstr "Einladen"
-
 #: src/components/InviteForm.tsx
 msgid "Invite saved"
 msgstr "Einladung gespeichert"
 
 #: src/components/InviteForm.tsx
+#: src/components/OrchardPeople.tsx
 msgid "Invite someone"
 msgstr "Jemanden einladen"
 
@@ -562,10 +587,6 @@ msgid "Language"
 msgstr "Sprache"
 
 #: src/components/StationOverview.tsx
-msgid "Later"
-msgstr "Später"
-
-#: src/components/StationOverview.tsx
 msgid "Latest"
 msgstr "Aktuell"
 
@@ -577,24 +598,17 @@ msgstr "Verlassen"
 msgid "Leave \"{orchardName}\"?"
 msgstr "„{orchardName}“ verlassen?"
 
-#: src/components/OrchardActions.tsx
-msgid "Leave orchard"
-msgstr "Obstanlage verlassen"
-
 #: src/components/ModeToggle.tsx
 msgid "Light"
 msgstr "Hell"
 
-#: src/tabs/Orchard.tsx
-#: src/tabs/Water.tsx
-msgid "Limit {limit}"
-msgstr "Grenzwert {limit}"
-
 #: src/tabs/Frost.tsx
-msgid "Live mode is on"
-msgstr "Live-Modus ist an"
+msgid "Live"
+msgstr "Live"
 
 #: src/components/AppAreaChart.tsx
+#: src/components/ComparisonChart.tsx
+#: src/components/ForecastCard.tsx
 msgid "Loading..."
 msgstr "Wird geladen …"
 
@@ -605,6 +619,10 @@ msgstr "Standort"
 #: src/components/SetStationLocation.tsx
 msgid "Location access was denied. Allow it in your browser settings, or place the pin on the map instead."
 msgstr "Der Zugriff auf den Standort wurde verweigert. In den Browsereinstellungen erlauben oder die Markierung auf der Karte setzen."
+
+#: src/components/ForecastCard.tsx
+msgid "Low {low}°C · high {high}°C · {rainTotal} mm rain"
+msgstr "Tiefst {low}°C · Höchst {high}°C · {rainTotal} mm Regen"
 
 #: src/tabs/TabBar.tsx
 msgid "Main"
@@ -631,17 +649,17 @@ msgstr "Gemeinde"
 msgid "Name"
 msgstr "Name"
 
-#: src/tabs/Today.tsx
-msgid "Needs attention"
-msgstr "Braucht Aufmerksamkeit"
-
 #: src/tabs/TabBar.tsx
 msgid "Needs attention:"
 msgstr "Handlungsbedarf:"
 
-#: src/tabs/Outlook.tsx
-msgid "Next 3 days"
-msgstr "Die nächsten 3 Tage"
+#: src/tabs/OrchardSwitcher.tsx
+msgid "New orchard"
+msgstr "Neue Obstanlage"
+
+#: src/components/OrchardAlerts.tsx
+msgid "No alerts have fired yet."
+msgstr "Bisher wurde kein Alarm ausgelöst."
 
 #: src/tabs/farmText.ts
 msgid "No current temperature"
@@ -681,6 +699,10 @@ msgid "No frost"
 msgstr "Kein Frost"
 
 #: src/tabs/farmText.ts
+msgid "No frost in the coming nights"
+msgstr "Kein Frost in den kommenden Nächten"
+
+#: src/tabs/farmText.ts
 msgid "No frost right now"
 msgstr "Derzeit kein Frost"
 
@@ -688,8 +710,7 @@ msgstr "Derzeit kein Frost"
 msgid "No land-registry parcel has been set for this orchard yet. Its owner or a manager can set one."
 msgstr "Für diese Obstanlage ist noch keine Grundparzelle hinterlegt. Der Eigentümer oder ein Verwalter kann eine eintragen."
 
-#: src/components/StationOverview.tsx
-#: src/tabs/Orchard.tsx
+#: src/tabs/Settings.tsx
 #: src/twin/FieldTwin.tsx
 msgid "No location set"
 msgstr "Kein Standort gesetzt"
@@ -698,16 +719,17 @@ msgstr "Kein Standort gesetzt"
 msgid "No location set yet."
 msgstr "Noch kein Standort gesetzt."
 
-#: src/tabs/Outlook.tsx
+#: src/tabs/farmText.ts
 msgid "No rain is forecast for the next three days."
 msgstr "Für die nächsten drei Tage ist kein Regen vorhergesagt."
 
 #: src/tabs/farmText.ts
-#: src/tabs/Orchard.tsx
+#: src/tabs/FrostCard.tsx
 msgid "No readings yet"
 msgstr "Noch keine Messwerte"
 
 #: src/tabs/farmText.ts
+#: src/tabs/Outlook.tsx
 msgid "No soil moisture readings yet"
 msgstr "Noch keine Messwerte zur Bodenfeuchte"
 
@@ -715,9 +737,17 @@ msgstr "Noch keine Messwerte zur Bodenfeuchte"
 msgid "No station has reported in the last two hours."
 msgstr "In den letzten zwei Stunden hat keine Station gemeldet."
 
+#: src/tabs/farmText.ts
+msgid "No stations yet"
+msgstr "Noch keine Stationen"
+
 #: src/components/OrchardPeople.tsx
 msgid "Not accepted yet · as {role, select, manager {manager} other {viewer}} · invited {invitedOn}"
 msgstr "Noch nicht angenommen · als {role, select, manager {Verwalter} other {Betrachter}} · eingeladen am {invitedOn}"
+
+#: src/tabs/farmText.ts
+msgid "Nothing is coming up"
+msgstr "Es steht nichts an"
 
 #: src/tabs/farmText.ts
 msgid "Nothing needs water this week"
@@ -743,6 +773,10 @@ msgstr "Aus: Der Alarm erscheint nur hier in der App."
 msgid "One land-registry parcel of the orchard. Its outline and area are found from it."
 msgstr "Eine Grundparzelle der Obstanlage. Daraus werden Umriss und Fläche ermittelt."
 
+#: src/tabs/ExpandableCard.tsx
+msgid "Open {name}"
+msgstr "{name} öffnen"
+
 #: src/components/CreateStation.tsx
 msgid "Orchard"
 msgstr "Obstanlage"
@@ -760,7 +794,6 @@ msgstr "Obstanlagen"
 msgid "Orchards you add later are not shared automatically."
 msgstr "Später hinzugefügte Obstanlagen werden nicht automatisch geteilt."
 
-#: src/tabs/Outlook.tsx
 #: src/tabs/TabBar.tsx
 msgid "Outlook"
 msgstr "Ausblick"
@@ -809,19 +842,20 @@ msgstr "Markierung von Hand gesetzt"
 msgid "Provision the physical device with these values now — the AppKey is shown only this once and can't be retrieved again later."
 msgstr "Das Gerät jetzt mit diesen Werten einrichten — der AppKey wird nur dieses eine Mal angezeigt und kann später nicht mehr abgerufen werden."
 
+#: src/components/ForecastCard.tsx
 #: src/tabs/charts/RainChart.tsx
 #: src/tabs/charts/SoilChart.tsx
 #: src/tabs/Outlook.tsx
 msgid "Rain"
 msgstr "Regen"
 
+#: src/tabs/farmText.ts
+msgid "Rain from {from}"
+msgstr "Regen ab {from}"
+
 #: src/tabs/Today.tsx
 msgid "Rain is coming"
 msgstr "Regen kommt"
-
-#: src/tabs/farmText.ts
-msgid "Reaches {start} around {time} · Coldest at {station}"
-msgstr "Erreicht {start} gegen {time} · Am kältesten bei {station}"
 
 #: src/components/AlertRuleForm.tsx
 msgid "Reading"
@@ -830,6 +864,18 @@ msgstr "Messwert"
 #: src/components/OrchardAlerts.tsx
 msgid "Recent alerts"
 msgstr "Letzte Alarme"
+
+#: src/components/OrchardAlerts.tsx
+msgid "Recent alerts could not be loaded."
+msgstr "Die letzten Alarme konnten nicht geladen werden."
+
+#: src/components/ComparisonChart.tsx
+msgid "Relative to each sensor's dry/wet calibration"
+msgstr "Bezogen auf die Trocken-/Nass-Kalibrierung jedes Sensors"
+
+#: src/components/AppAreaChart.tsx
+msgid "Relative to this sensor's dry/wet calibration"
+msgstr "Bezogen auf die Trocken-/Nass-Kalibrierung dieses Sensors"
 
 #: src/components/OrchardPeople.tsx
 msgid "Remove"
@@ -847,13 +893,10 @@ msgstr "{who} entfernen?"
 msgid "Remove location"
 msgstr "Standort entfernen"
 
+#: src/components/OrchardActions.tsx
 #: src/components/StationOverview.tsx
 msgid "Rename"
 msgstr "Umbenennen"
-
-#: src/components/OrchardActions.tsx
-msgid "Rename orchard"
-msgstr "Obstanlage umbenennen"
 
 #: src/components/RenameOrchard.tsx
 msgid "Rename Orchard"
@@ -870,10 +913,6 @@ msgstr "Behoben"
 #: src/components/OrchardPeople.tsx
 msgid "Revoke"
 msgstr "Zurückziehen"
-
-#: src/tabs/farmText.ts
-msgid "Rising"
-msgstr "Steigend"
 
 #: src/tabs/farmText.ts
 msgid "Rising {rate}° an hour"
@@ -909,10 +948,6 @@ msgstr "Standort speichern"
 msgid "Saving…"
 msgstr "Wird gespeichert …"
 
-#: src/tabs/Frost.tsx
-msgid "See what your stations measure right now"
-msgstr "Sehen, was die eigenen Stationen gerade messen"
-
 #: src/components/InviteForm.tsx
 msgid "Select all"
 msgstr "Alle auswählen"
@@ -946,8 +981,24 @@ msgid "Sends you a test mail, to check that alert emails reach you."
 msgstr "Sendet eine Test-E-Mail, um zu prüfen, ob Alarm-E-Mails ankommen."
 
 #: src/components/StationOverview.tsx
+msgid "Sensor metrics"
+msgstr "Sensormesswerte"
+
+#: src/components/StationOverview.tsx
+msgid "Sensor metrics · {coordinates}"
+msgstr "Sensormesswerte · {coordinates}"
+
+#: src/components/StationOverview.tsx
+msgid "Sensor metrics · no location set"
+msgstr "Sensormesswerte · kein Standort gesetzt"
+
+#: src/components/StationOverview.tsx
 msgid "Set location"
 msgstr "Standort festlegen"
+
+#: src/components/ForecastCard.tsx
+msgid "Set the orchard's parcel or a station's location to see the weather forecast."
+msgstr "Parzelle der Obstanlage oder Standort einer Station festlegen, um die Wettervorhersage zu sehen."
 
 #: src/tabs/Settings.tsx
 #: src/tabs/TabBar.tsx
@@ -963,22 +1014,19 @@ msgid "Show this orchard from above"
 msgstr "Diese Obstanlage von oben anzeigen"
 
 #: src/lib/alerts.ts
-#: src/tabs/Water.tsx
+#: src/tabs/Outlook.tsx
 #: src/twin/FieldTwin.tsx
 msgid "Soil moisture"
 msgstr "Bodenfeuchte"
 
 #: src/components/AppAreaChart.tsx
+#: src/components/ComparisonChart.tsx
 msgid "Soil Moisture"
 msgstr "Bodenfeuchte"
 
-#: src/tabs/Water.tsx
-msgid "Soil moisture forecast"
-msgstr "Vorhersage der Bodenfeuchte"
-
-#: src/tabs/Outlook.tsx
-msgid "Soil moisture trend"
-msgstr "Bodenfeuchte-Trend"
+#: src/tabs/farmText.ts
+msgid "Soil moisture is at {moisture}. Your limit is {limitText}."
+msgstr "Die Bodenfeuchte liegt bei {moisture}. Der eigene Grenzwert liegt bei {limitText}."
 
 #: src/lib/apiError.ts
 msgid "Something went wrong. Please try again."
@@ -988,25 +1036,13 @@ msgstr "Etwas ist schiefgelaufen. Bitte erneut versuchen."
 msgid "Stand next to “{stationName}” and use your phone's position, then drag the pin if it's off. You can also click the map to place it by hand."
 msgstr "Neben „{stationName}“ stellen und die Position des Handys verwenden, dann die Markierung verschieben, falls sie nicht stimmt. Die Markierung lässt sich auch per Klick auf die Karte von Hand setzen."
 
-#: src/tabs/Frost.tsx
-msgid "Start live mode"
-msgstr "Live-Modus starten"
-
 #: src/tabs/farmText.ts
 msgid "Start now"
 msgstr "Jetzt starten"
 
-#: src/tabs/Outlook.tsx
+#: src/tabs/charts/TemperatureChart.tsx
 msgid "Start point"
 msgstr "Startpunkt"
-
-#: src/tabs/Outlook.tsx
-msgid "Start point {start}"
-msgstr "Startpunkt {start}"
-
-#: src/tabs/farmText.ts
-msgid "Start point {start} · Coldest at {station}"
-msgstr "Startpunkt {start} · Am kältesten bei {station}"
 
 #: src/tabs/farmText.ts
 msgid "Start the water at {name}"
@@ -1024,10 +1060,6 @@ msgstr "Standort der Station"
 msgid "Station not found"
 msgstr "Station nicht gefunden"
 
-#: src/tabs/Orchard.tsx
-msgid "Stations ({count})"
-msgstr "Stationen ({count})"
-
 #: src/components/AlertRuleForm.tsx
 msgid "Stations report every 15 minutes, so use at least {MIN_OFFLINE_MINUTES} minutes (and at most 7 days)."
 msgstr "Stationen melden sich alle 15 Minuten, daher mindestens {MIN_OFFLINE_MINUTES} Minuten angeben (und höchstens 7 Tage)."
@@ -1037,16 +1069,9 @@ msgid "Stations report every 15 minutes."
 msgstr "Stationen melden sich alle 15 Minuten."
 
 #: src/tabs/farmText.ts
-msgid "Stays above your start point of {start}"
-msgstr "Bleibt über dem eigenen Startpunkt von {start}"
-
-#: src/tabs/farmText.ts
+#: src/tabs/Outlook.tsx
 msgid "Steady"
 msgstr "Gleichbleibend"
-
-#: src/tabs/Frost.tsx
-msgid "Stop"
-msgstr "Beenden"
 
 #: src/components/OrchardAlerts.tsx
 msgid "Stopped reporting"
@@ -1074,6 +1099,8 @@ msgid "Take this invite back"
 msgstr "Diese Einladung zurückziehen"
 
 #: src/components/AppAreaChart.tsx
+#: src/components/ComparisonChart.tsx
+#: src/components/ForecastCard.tsx
 #: src/lib/alerts.ts
 #: src/tabs/Outlook.tsx
 msgid "Temperature"
@@ -1096,9 +1123,21 @@ msgstr "Diese Parzelle hat keine bewirtschaftete Fläche im landwirtschaftlichen
 msgid "The accounts could not be looked up. Please try again."
 msgstr "Die Konten konnten nicht abgefragt werden. Bitte erneut versuchen."
 
+#: src/components/ForecastCard.tsx
+msgid "The forecast is being fetched. It appears within 15 minutes."
+msgstr "Die Vorhersage wird abgerufen. Sie erscheint innerhalb von 15 Minuten."
+
+#: src/tabs/farmText.ts
+msgid "The forecast stays above your start point of {start}."
+msgstr "Die Vorhersage bleibt über dem eigenen Startpunkt von {start}."
+
 #: src/components/CreateOrchard.tsx
 msgid "The name of the orchard"
 msgstr "Der Name der Obstanlage"
+
+#: src/tabs/Outlook.tsx
+msgid "The next three days · weather forecast and soil trend"
+msgstr "Die nächsten drei Tage · Wettervorhersage und Bodentrend"
 
 #: src/lib/apiError.ts
 msgid "The owner cannot be removed. Delete the orchard instead."
@@ -1140,6 +1179,10 @@ msgstr "In dieser Gemeinde gibt es keine Parzelle mit dieser Nummer."
 msgid "They already had access to {skippedNames}."
 msgstr "Auf {skippedNames} bestand bereits Zugriff."
 
+#: src/tabs/farmText.ts
+msgid "They appear here as soon as a station reports."
+msgstr "Sie erscheinen hier, sobald eine Station meldet."
+
 #: src/components/InviteForm.tsx
 msgid "They get an email and join by signing in with that address. You can take the invite back until they accept."
 msgstr "Die Person erhält eine E-Mail und tritt bei, indem sie sich mit dieser Adresse anmeldet. Die Einladung kann zurückgezogen werden, bis sie angenommen wird."
@@ -1147,6 +1190,14 @@ msgstr "Die Person erhält eine E-Mail und tritt bei, indem sie sich mit dieser 
 #: src/components/OrchardPeople.tsx
 msgid "They lose access to this orchard and their alerts for it are deleted. You can invite them again later."
 msgstr "Die Person verliert den Zugriff auf diese Obstanlage und ihre Alarme dafür werden gelöscht. Eine erneute Einladung ist später möglich."
+
+#: src/components/OrchardAlerts.tsx
+msgid "This alert is emailed to you. Click to turn that off."
+msgstr "Dieser Alarm wird per E-Mail gesendet. Klicken, um das auszuschalten."
+
+#: src/components/OrchardAlerts.tsx
+msgid "This alert only shows up here. Click to also get an email."
+msgstr "Dieser Alarm erscheint nur hier. Klicken, um zusätzlich eine E-Mail zu erhalten."
 
 #: src/components/SetStationLocation.tsx
 msgid "This browser can't share its position. Place the pin on the map instead."
@@ -1185,9 +1236,12 @@ msgid "To the address of your account."
 msgstr "An die Adresse des eigenen Kontos."
 
 #: src/tabs/TabBar.tsx
-#: src/tabs/Today.tsx
 msgid "Today"
 msgstr "Heute"
+
+#: src/components/ModeToggle.tsx
+msgid "Toggle theme"
+msgstr "Farbschema wechseln"
 
 #: src/tabs/farmText.ts
 msgid "Tonight"
@@ -1196,10 +1250,6 @@ msgstr "Heute Nacht"
 #: src/components/OrchardPeople.tsx
 msgid "Unknown user"
 msgstr "Unbekannter Benutzer"
-
-#: src/tabs/Frost.tsx
-msgid "Updated {updated}"
-msgstr "Aktualisiert {updated}"
 
 #: src/lib/orchard.ts
 msgid "Use a name of 2 to 32 characters."
@@ -1217,13 +1267,16 @@ msgstr "Wert"
 msgid "Value ({unit})"
 msgstr "Wert ({unit})"
 
+#: src/tabs/Frost.tsx
+msgid "View"
+msgstr "Ansicht"
+
 #: src/lib/people.ts
 msgid "Viewer"
 msgstr "Betrachter"
 
 #: src/tabs/Orchard.tsx
 #: src/tabs/TabBar.tsx
-#: src/tabs/Water.tsx
 msgid "Water"
 msgstr "Wasser"
 
@@ -1239,9 +1292,13 @@ msgstr "Eine E-Mail wurde gesendet. Die Person erhält Zugriff, sobald sie sich 
 msgid "Weather data by <0>Open-Meteo.com</0>"
 msgstr "Wetterdaten von <0>Open-Meteo.com</0>"
 
+#: src/components/ForecastCard.tsx
+msgid "Weather forecast · next 48 hours for this orchard"
+msgstr "Wettervorhersage · nächste 48 Stunden für diese Obstanlage"
+
 #: src/tabs/Frost.tsx
-msgid "Weather forecast"
-msgstr "Wettervorhersage"
+msgid "Weather forecast · the coming nights"
+msgstr "Wettervorhersage · die kommenden Nächte"
 
 #: src/Layout.tsx
 msgid "Welcome to AgriNode"
@@ -1255,9 +1312,17 @@ msgstr "nass"
 msgid "What an alert watches cannot be changed. Delete it and add a new one."
 msgstr "Was ein Alarm überwacht, lässt sich nicht ändern. Den Alarm löschen und einen neuen hinzufügen."
 
+#: src/components/OrchardAlerts.tsx
+msgid "What your alerts fired in this orchard, newest first."
+msgstr "Ausgelöste eigene Alarme in dieser Obstanlage, neueste zuerst."
+
 #: src/tabs/Frost.tsx
-msgid "What your stations measure right now"
-msgstr "Was die eigenen Stationen gerade messen"
+msgid "What your stations measure · updated {updated}"
+msgstr "Messwerte der eigenen Stationen · aktualisiert {updated}"
+
+#: src/components/OrchardPeople.tsx
+msgid "Who has access to this orchard. Only you, the owner, can change this."
+msgstr "Wer Zugriff auf diese Obstanlage hat. Nur der Eigentümer kann das ändern."
 
 #: src/lib/apiError.ts
 msgid "You are signed out. Sign in again."
@@ -1275,10 +1340,6 @@ msgstr "Der Zugriff auf diese Obstanlage geht verloren und die eigenen Alarme da
 msgid "Your limit"
 msgstr "Eigener Grenzwert"
 
-#: src/tabs/Settings.tsx
-msgid "Your orchards"
-msgstr "Eigene Obstanlagen"
-
 #: src/components/AlertRuleForm.tsx
 msgid "Your own alert for this orchard. It watches every station in it."
 msgstr "Ein eigener Alarm für diese Obstanlage. Er überwacht alle ihre Stationen."
@@ -1294,3 +1355,15 @@ msgstr "Die Position ist derzeit nicht verfügbar. Stattdessen die Markierung au
 #: src/lib/apiError.ts
 msgid "Your role on this orchard does not allow this."
 msgstr "Die eigene Rolle in dieser Obstanlage erlaubt das nicht."
+
+#: src/tabs/farmText.ts
+msgid "Your start point is {start}. Coldest at {station}."
+msgstr "Der eigene Startpunkt liegt bei {start}. Am kältesten bei {station}."
+
+#: src/tabs/Frost.tsx
+msgid "Your start point is the lowest of your temperature alerts"
+msgstr "Der Startpunkt ist der niedrigste der eigenen Temperaturalarme"
+
+#: src/tabs/Frost.tsx
+msgid "Your stations measure {reading} there right now. See it live."
+msgstr "Die eigenen Stationen messen dort gerade {reading}. Live ansehen."

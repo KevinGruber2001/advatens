@@ -1,104 +1,135 @@
+import type { ReactNode } from "react"
 import { t } from "@lingui/core/macro"
 import { Trans } from "@lingui/react/macro"
 import ForecastCredit from "@/components/ForecastCredit"
-import { byFrostForecast, farmWeather, useFarmContext } from "@/hooks/useFarm"
+import { byFrostForecast, byWater, farmWeather, useFarmContext } from "@/hooks/useFarm"
 import { useFormat } from "@/lib/format"
 import { cn } from "@/lib/utils"
 import RainChart from "./charts/RainChart"
+import SoilChart from "./charts/SoilChart"
 import TemperatureChart from "./charts/TemperatureChart"
-import { farmWater, nightName, rainBrief } from "./farmText"
-import { DETAIL, Legend, Loading, PANEL, Page, TITLE } from "./Page"
+import { driestStation, nightName, outlookHeadline, rainSentence, timeLeft } from "./farmText"
+import { levelText } from "./levels"
+import { Eyebrow, Headline, Loading, Page, Section } from "./Page"
 import Row from "./Row"
 
+function Empty({ children }: { children: ReactNode }) {
+  return <p className="px-4 pb-3 text-sm text-muted-foreground">{children}</p>
+}
+
+/** The dot that says which line of the chart above is this orchard's. */
+function Swatch({ color }: { color: string }) {
+  return <span className="size-2.5 shrink-0 rounded-full" style={{ backgroundColor: color }} aria-hidden />
+}
+
 /**
- * What the coming days bring: the forecast temperature of every orchard with
- * its coldest night, the rain, and the way on to where the soil is heading.
+ * What the coming days bring, as curves: the forecast temperature and rain,
+ * and where the soil is heading. One line per orchard, so they can be compared;
+ * the rows under a chart name its lines and lead to the orchards.
  */
 function Outlook() {
   const { farm } = useFarmContext()
   const format = useFormat()
+  const now = Date.now()
   const forecast = farm.filter((f) => f.forecast.length > 0)
   const weather = farmWeather(farm)
-  const rain = weather && rainBrief(weather.rain, format)
-  const starts = [...new Set(forecast.map((f) => f.points.start))]
-  const start = starts.length === 1 ? format.temperature(starts[0]) : undefined
+  const rain = weather?.rain ?? { total: 0 }
 
   return (
-    <Page eyebrow={<Trans>Next 3 days</Trans>} title={<Trans>Outlook</Trans>}>
+    <Page>
+      <Eyebrow>
+        <Trans>The next three days · weather forecast and soil trend</Trans>
+      </Eyebrow>
       {farm.some((f) => f.isPending || f.forecastPending) ? (
         <Loading />
       ) : (
         <>
-          <section className={cn(PANEL, "pt-3.5")}>
-            <div className="space-y-2 px-4 pb-2">
-              <div className="flex items-baseline justify-between gap-3">
-                <h2 className={TITLE}>
-                  <Trans>Temperature</Trans>
-                </h2>
-                <span className={cn(DETAIL, "text-wet")}>{start ? t`Start point ${start}` : t`Start point`}</span>
-              </div>
-              <Legend items={forecast.map((f) => ({ name: f.orchard.name, color: f.color }))} />
-            </div>
-            {forecast.length === 0 ? (
-              <p className="px-4 pb-3.5 text-sm text-muted-foreground">
-                <Trans>No forecast yet</Trans>
-              </p>
-            ) : (
-              <>
-                <div className="px-1 pb-2">
-                  <TemperatureChart farm={forecast} />
-                </div>
-                <ul className="divide-y border-t">
+          <Headline>{outlookHeadline(farm, rain, format)}</Headline>
+
+          <div className="mt-6 space-y-6">
+            <Section card title={<Trans>Temperature</Trans>}>
+              {forecast.length === 0 ? (
+                <Empty>
+                  <Trans>No forecast yet</Trans>
+                </Empty>
+              ) : (
+                <>
+                  <div className="px-1 pb-2">
+                    <TemperatureChart farm={forecast} />
+                  </div>
                   {[...forecast].sort(byFrostForecast).map((state) => {
                     // The night that matters: the coldest one.
                     const coldest = state.nights.reduce((a, b) => (b.low < a.low ? b : a), state.nights[0])
-                    if (!coldest) return null
-                    const name = state.orchard.name
-                    const night = nightName(coldest, state.nights.indexOf(coldest), format)
                     return (
-                      <li key={state.orchard.id}>
-                        <Row
-                          to={`/orchard/${state.orchard.id}`}
-                          className="min-h-11 py-2"
-                          lead={<span className="size-2 shrink-0 rounded-full" style={{ backgroundColor: state.color }} aria-hidden />}
-                          title={<span className="block truncate text-[13px] font-medium">{t`${name} · ${night}`}</span>}
-                          value={
-                            <span className={cn("font-mono text-xs font-semibold tracking-tight", coldest.frost ? "text-wet" : "text-muted-foreground")}>
+                      <Row
+                        key={state.orchard.id}
+                        to={`/orchard/${state.orchard.id}`}
+                        className="border-t px-4"
+                        lead={<Swatch color={state.color} />}
+                        title={state.orchard.name}
+                        detail={coldest && nightName(coldest, state.nights.indexOf(coldest), format)}
+                        value={
+                          coldest && (
+                            <span className={cn("shrink-0 text-[13px] font-semibold", coldest.frost ? "text-wet" : "text-muted-foreground")}>
                               {format.temperature(coldest.low)}
                             </span>
-                          }
-                        />
-                      </li>
+                          )
+                        }
+                      />
                     )
                   })}
-                </ul>
-              </>
-            )}
-          </section>
+                </>
+              )}
+            </Section>
 
-          <section className={cn(PANEL, "py-3.5")}>
-            <div className="flex items-baseline justify-between gap-3 px-4">
-              <h2 className={TITLE}>
-                <Trans>Rain</Trans>
-              </h2>
-              {rain && <span className={cn(DETAIL, "text-wet")}>{rain}</span>}
-            </div>
-            {weather && rain ? (
-              <div className="px-1 pt-2">
-                <RainChart hours={weather.forecast} />
-              </div>
-            ) : (
-              <p className="px-4 pt-1 text-sm text-muted-foreground">
-                <Trans>No rain is forecast for the next three days.</Trans>
-              </p>
-            )}
-          </section>
+            <Section card title={<Trans>Rain</Trans>}>
+              <p className="px-4 pb-3 text-[15px]/5 font-semibold">{rainSentence(rain, format)}</p>
+              {weather && rain.total > 0 && (
+                <div className="px-1 pb-3">
+                  <RainChart hours={weather.forecast} />
+                </div>
+              )}
+            </Section>
 
-          <div className={PANEL}>
-            <Row to="/water" title={<Trans>Soil moisture trend</Trans>} detail={farmWater(farm, format)} />
+            <Section card title={<Trans>Soil moisture</Trans>}>
+              {!farm.some((f) => f.driest) ? (
+                <Empty>
+                  <Trans>No soil moisture readings yet</Trans>
+                </Empty>
+              ) : (
+                <>
+                  <div className="px-1">
+                    <SoilChart farm={farm} rain={rain} now={now} />
+                  </div>
+                  <p className="px-4 py-3 text-[13px]/[18px] text-muted-foreground">
+                    <Trans>
+                      Dashed is where each orchard's driest station is heading at its current pace. Forecast rain is not
+                      counted in.
+                    </Trans>
+                  </p>
+                  {[...farm].sort(byWater).map((state) => (
+                    <Row
+                      key={state.orchard.id}
+                      to={`/orchard/${state.orchard.id}`}
+                      className="border-t px-4"
+                      lead={<Swatch color={state.color} />}
+                      title={state.orchard.name}
+                      detail={driestStation(state)}
+                      value={
+                        state.driest && (
+                          <span className={cn("shrink-0 text-[13px] font-semibold", levelText(state.driest.moisture))}>
+                            {timeLeft(state.driest.daysLeft) ?? t`Steady`}
+                          </span>
+                        )
+                      }
+                    />
+                  ))}
+                </>
+              )}
+            </Section>
           </div>
 
-          <ForecastCredit source={weather?.forecastSource} />
+          <ForecastCredit source={weather?.forecastSource} className="mt-4" />
         </>
       )}
     </Page>

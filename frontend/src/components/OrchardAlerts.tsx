@@ -1,7 +1,7 @@
 import { useState } from "react"
 import { Link } from "react-router"
 import { useMutation, useQueryClient } from "@tanstack/react-query"
-import { Plus } from "lucide-react"
+import { BellRing, Mail, Pencil, Plus, Send, Trash2 } from "lucide-react"
 import { t } from "@lingui/core/macro"
 import { Trans } from "@lingui/react/macro"
 import { useApiClient } from "@/hooks/useApiClient"
@@ -17,9 +17,9 @@ import {
   type AlertRule,
   type AlertRuleInput,
 } from "@/lib/alerts"
-import { cn } from "@/lib/utils"
-import { ACTION, DETAIL, PANEL, Pill, Section } from "@/tabs/Page"
+import { Badge } from "./ui/badge"
 import { Button } from "./ui/button"
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "./ui/card"
 import { Sheet, SheetContent } from "./ui/sheet"
 import { Skeleton } from "./ui/skeleton"
 import { Switch } from "./ui/switch"
@@ -36,13 +36,13 @@ import {
 } from "./ui/alert-dialog"
 import AlertRuleForm from "./AlertRuleForm"
 
-/** One alert: what it watches and whether it is on. A tap on its text opens it for editing. */
 function AlertRuleRow({ rule, firing, onEdit }: { rule: AlertRule; firing: boolean; onEdit: () => void }) {
   const apiClient = useApiClient()
   const queryClient = useQueryClient()
+  const rulesKey = alertKeys.rules(rule.orchard_id)
+  const eventsKey = alertKeys.events(rule.orchard_id)
   useLocale()
   const name = rule.name
-  const condition = describeCondition(rule)
 
   // The API replaces a rule as a whole, so a quick toggle sends the rule
   // back with one field changed.
@@ -50,80 +50,93 @@ function AlertRuleRow({ rule, firing, onEdit }: { rule: AlertRule; firing: boole
     mutationFn: (changes: Partial<AlertRuleInput>) =>
       apiClient.updateAlertRule({ ...ruleToInput(rule), ...changes }, { params: { ruleId: rule.id } }),
     onSuccess: (updated) => {
-      queryClient.setQueryData<AlertRule[]>(alertKeys.rules(rule.orchard_id), (rules) =>
+      queryClient.setQueryData<AlertRule[]>(rulesKey, (rules) =>
         rules?.map((r) => (r.id === updated.id ? updated : r))
       )
       // Switching a rule off ends its open incidents.
-      queryClient.invalidateQueries({ queryKey: alertKeys.events(rule.orchard_id) })
+      queryClient.invalidateQueries({ queryKey: eventsKey })
     },
   })
 
+  const remove = useMutation({
+    mutationFn: () => apiClient.deleteAlertRule(undefined, { params: { ruleId: rule.id } }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: rulesKey })
+      queryClient.invalidateQueries({ queryKey: eventsKey })
+    },
+  })
+
+  const email = rule.channels.includes("email")
+
   return (
-    <li className="flex items-center gap-3 px-4 py-3">
-      <button type="button" onClick={onEdit} title={t`Edit`} className={cn("min-w-0 flex-1 text-left", !rule.enabled && "opacity-60")}>
-        <span className="flex flex-wrap items-center gap-1.5">
-          <span className="text-sm/5 font-semibold">{name}</span>
-          {firing && (
-            <Pill tone="alarm">
-              <Trans>Firing</Trans>
-            </Pill>
-          )}
-        </span>
-        <span className={cn("block", DETAIL)}>
-          {rule.channels.includes("email") ? t`${condition} · Email on` : t`${condition} · Email off`}
-        </span>
-      </button>
+    <li className="flex flex-wrap items-center gap-x-3 gap-y-2 py-3">
       <Switch
         checked={rule.enabled}
         disabled={change.isPending}
         onCheckedChange={(enabled) => change.mutate({ enabled })}
         aria-label={rule.enabled ? t`Switch off ${name}` : t`Switch on ${name}`}
       />
-    </li>
-  )
-}
 
-/** Deleting sits with editing: it is rare, and should not be one slip away in the list. */
-function DeleteAlert({ rule, onDone }: { rule: AlertRule; onDone: () => void }) {
-  const apiClient = useApiClient()
-  const queryClient = useQueryClient()
-  const name = rule.name
+      <div className={`min-w-0 flex-1 basis-48 ${rule.enabled ? "" : "opacity-60"}`}>
+        <div className="flex flex-wrap items-center gap-1.5">
+          <span className="font-medium">{rule.name}</span>
+          {firing && (
+            <Badge variant="destructive">
+              <BellRing />
+              <Trans>Firing</Trans>
+            </Badge>
+          )}
+        </div>
+        <p className="text-sm text-muted-foreground">{describeCondition(rule)}</p>
+      </div>
 
-  const remove = useMutation({
-    mutationFn: () => apiClient.deleteAlertRule(undefined, { params: { ruleId: rule.id } }),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: alertKeys.rules(rule.orchard_id) })
-      queryClient.invalidateQueries({ queryKey: alertKeys.events(rule.orchard_id) })
-      onDone()
-    },
-  })
-
-  return (
-    <AlertDialog>
-      <AlertDialogTrigger asChild>
-        <Button variant="ghost" className="mx-4 mb-4 text-destructive hover:text-destructive" disabled={remove.isPending}>
-          <Trans>Delete alert</Trans>
+      <div className="ml-auto flex items-center gap-1">
+        <Button
+          variant={email ? "secondary" : "outline"}
+          size="sm"
+          aria-pressed={email}
+          disabled={change.isPending}
+          title={
+            email
+              ? t`This alert is emailed to you. Click to turn that off.`
+              : t`This alert only shows up here. Click to also get an email.`
+          }
+          className={email ? "" : "text-muted-foreground"}
+          onClick={() => change.mutate({ channels: email ? [] : ["email"] })}
+        >
+          <Mail />
+          {email ? t`Email on` : t`Email off`}
         </Button>
-      </AlertDialogTrigger>
-      <AlertDialogContent>
-        <AlertDialogHeader>
-          <AlertDialogTitle>
-            <Trans>Delete "{name}"?</Trans>
-          </AlertDialogTitle>
-          <AlertDialogDescription>
-            <Trans>This removes your alert and its history. This can't be undone.</Trans>
-          </AlertDialogDescription>
-        </AlertDialogHeader>
-        <AlertDialogFooter>
-          <AlertDialogCancel>
-            <Trans>Cancel</Trans>
-          </AlertDialogCancel>
-          <AlertDialogAction onClick={() => remove.mutate()}>
-            <Trans>Delete</Trans>
-          </AlertDialogAction>
-        </AlertDialogFooter>
-      </AlertDialogContent>
-    </AlertDialog>
+        <Button variant="ghost" size="icon-sm" onClick={onEdit} aria-label={t`Edit ${name}`} title={t`Edit`}>
+          <Pencil />
+        </Button>
+        <AlertDialog>
+          <AlertDialogTrigger asChild>
+            <Button variant="ghost" size="icon-sm" aria-label={t`Delete ${name}`} title={t`Delete`}>
+              <Trash2 />
+            </Button>
+          </AlertDialogTrigger>
+          <AlertDialogContent>
+            <AlertDialogHeader>
+              <AlertDialogTitle>
+                <Trans>Delete "{name}"?</Trans>
+              </AlertDialogTitle>
+              <AlertDialogDescription>
+                <Trans>This removes your alert and its history. This can't be undone.</Trans>
+              </AlertDialogDescription>
+            </AlertDialogHeader>
+            <AlertDialogFooter>
+              <AlertDialogCancel>
+                <Trans>Cancel</Trans>
+              </AlertDialogCancel>
+              <AlertDialogAction onClick={() => remove.mutate()}>
+                <Trans>Delete</Trans>
+              </AlertDialogAction>
+            </AlertDialogFooter>
+          </AlertDialogContent>
+        </AlertDialog>
+      </div>
+    </li>
   )
 }
 
@@ -136,46 +149,70 @@ function describeEvent(event: AlertEvent): string {
   return event.comparison === "below" ? t`${value} (alert below ${limit})` : t`${value} (alert above ${limit})`
 }
 
-/** What the alerts fired in this orchard, newest first. */
-function AlertHistory({ events }: { events: AlertEvent[] }) {
+function AlertHistory({ orchardId }: { orchardId: string }) {
+  const { data: events, isPending, isError } = useAlertEvents(orchardId)
   const format = useFormat()
 
   return (
-    <Section title={<Trans>Recent alerts</Trans>}>
-      <ul className={cn(PANEL, "divide-y")}>
-        {events.map((event) => {
-          const ruleName = event.rule_name
-          const stationName = event.station_name
-          return (
-            <li key={event.id}>
-              <Link to={`/station/${event.station_id}`} className="block px-4 py-3">
-                <span className="flex items-center justify-between gap-3">
-                  <span className="min-w-0 truncate text-sm/5 font-semibold">{t`${ruleName} at ${stationName}`}</span>
+    <Card>
+      <CardHeader>
+        <CardTitle>
+          <Trans>Recent alerts</Trans>
+        </CardTitle>
+        <CardDescription>
+          <Trans>What your alerts fired in this orchard, newest first.</Trans>
+        </CardDescription>
+      </CardHeader>
+      <CardContent>
+        {isPending ? (
+          <Skeleton className="h-10 w-full" />
+        ) : isError ? (
+          <p className="text-sm text-destructive">
+            <Trans>Recent alerts could not be loaded.</Trans>
+          </p>
+        ) : events.length === 0 ? (
+          <p className="text-sm text-muted-foreground">
+            <Trans>No alerts have fired yet.</Trans>
+          </p>
+        ) : (
+          <ul className="divide-y">
+            {events.map((event) => {
+              const ruleName = event.rule_name
+              const stationName = event.station_name
+              return (
+                <li key={event.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 py-2.5 text-sm">
                   {event.resolved_at ? (
-                    <Pill tone="quiet">
+                    <Badge variant="outline">
                       <Trans>Resolved</Trans>
-                    </Pill>
+                    </Badge>
                   ) : (
-                    <Pill tone="alarm">
+                    <Badge variant="destructive">
                       <Trans>Firing</Trans>
-                    </Pill>
+                    </Badge>
                   )}
-                </span>
-                <span className={cn("block", DETAIL)}>{describeEvent(event)}</span>
-                <span className={cn("block", DETAIL)}>
-                  {format.dateTime(event.fired_at)}
-                  {event.resolved_at ? ` – ${format.dateTime(event.resolved_at)}` : ""}
-                </span>
-              </Link>
-            </li>
-          )
-        })}
-      </ul>
-    </Section>
+                  <div className="min-w-0 flex-1 basis-48">
+                    <Trans>
+                      <span className="font-medium">{ruleName}</span> at{" "}
+                      <Link to={`/station/${event.station_id}`} className="underline-offset-4 hover:underline">
+                        {stationName}
+                      </Link>
+                    </Trans>
+                    <p className="text-muted-foreground">{describeEvent(event)}</p>
+                  </div>
+                  <span className="text-muted-foreground">
+                    {format.dateTime(event.fired_at)}
+                    {event.resolved_at ? ` – ${format.dateTime(event.resolved_at)}` : ""}
+                  </span>
+                </li>
+              )
+            })}
+          </ul>
+        )}
+      </CardContent>
+    </Card>
   )
 }
 
-/** The signed-in member's own alerts for an orchard, and what they fired. */
 function OrchardAlerts({ orchardId }: { orchardId: string }) {
   const apiClient = useApiClient()
   const { data: rules, isPending, isError } = useAlertRules(orchardId)
@@ -197,71 +234,86 @@ function OrchardAlerts({ orchardId }: { orchardId: string }) {
   const firingRules = new Set(events?.filter((e) => !e.resolved_at).map((e) => e.rule_id))
 
   return (
-    <>
-      <Section
-        title={<Trans>Alerts</Trans>}
-        action={
-          <button type="button" className={ACTION} onClick={() => setEditing("new")}>
-            <Plus className="size-3.5" aria-hidden />
-            <Trans>Add alert</Trans>
-          </button>
-        }
-      >
-        {isPending ? (
-          <Skeleton className="h-28 w-full rounded-xl" />
-        ) : isError ? (
-          <p className={cn(PANEL, "px-4 py-3 text-sm text-destructive")}>
-            <Trans>Alerts could not be loaded.</Trans>
-          </p>
-        ) : rules.length === 0 ? (
-          <p className={cn(PANEL, "px-4 py-3 text-sm text-muted-foreground")}>
-            <Trans>You have no alerts for this orchard yet.</Trans>
-          </p>
-        ) : (
-          <ul className={cn(PANEL, "divide-y")}>
-            {rules.map((rule) => (
-              <AlertRuleRow key={rule.id} rule={rule} firing={firingRules.has(rule.id)} onEdit={() => setEditing(rule)} />
-            ))}
-          </ul>
-        )}
-        <p className="px-0.5 text-xs/[18px] text-muted-foreground">
-          <Trans>Your own alerts for this orchard. Other members have theirs, so what you change here only affects you.</Trans>{" "}
-          <button
-            type="button"
-            className="font-semibold text-primary disabled:opacity-60"
-            disabled={test.isPending}
-            onClick={() => test.mutate()}
-            title={t`Sends you a test mail, to check that alert emails reach you.`}
-          >
-            {test.isPending ? t`Sending…` : t`Send test email`}
-          </button>
-        </p>
-        {testResult && (
-          <p role="status" className={cn("px-0.5 text-xs/[18px]", testResult.ok ? "text-muted-foreground" : "text-destructive")}>
-            {testResult.text}
-          </p>
-        )}
-      </Section>
+    <div className="space-y-4">
+      <Card>
+        <CardHeader>
+          <CardTitle>
+            <Trans>Alerts</Trans>
+          </CardTitle>
+          <CardDescription>
+            <Trans>
+              Your own alerts for this orchard. Other members have theirs, so what you change here only affects you.
+            </Trans>
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          {isPending ? (
+            <div className="space-y-3">
+              <Skeleton className="h-10 w-full" />
+              <Skeleton className="h-10 w-full" />
+              <Skeleton className="h-10 w-full" />
+            </div>
+          ) : isError ? (
+            <p className="text-sm text-destructive">
+              <Trans>Alerts could not be loaded.</Trans>
+            </p>
+          ) : rules.length === 0 ? (
+            <p className="text-sm text-muted-foreground">
+              <Trans>You have no alerts for this orchard yet.</Trans>
+            </p>
+          ) : (
+            <ul className="divide-y">
+              {rules.map((rule) => (
+                <AlertRuleRow
+                  key={rule.id}
+                  rule={rule}
+                  firing={firingRules.has(rule.id)}
+                  onEdit={() => setEditing(rule)}
+                />
+              ))}
+            </ul>
+          )}
 
-      {!!events?.length && <AlertHistory events={events} />}
+          <div className="mt-4 flex flex-wrap gap-2">
+            <Button size="sm" onClick={() => setEditing("new")}>
+              <Plus />
+              <Trans>Add alert</Trans>
+            </Button>
+            <Button
+              variant="outline"
+              size="sm"
+              disabled={test.isPending}
+              onClick={() => test.mutate()}
+              title={t`Sends you a test mail, to check that alert emails reach you.`}
+            >
+              <Send />
+              {test.isPending ? t`Sending…` : t`Send test email`}
+            </Button>
+          </div>
+          {testResult && (
+            <p role="status" className={`mt-2 text-sm ${testResult.ok ? "text-muted-foreground" : "text-destructive"}`}>
+              {testResult.text}
+            </p>
+          )}
+        </CardContent>
+      </Card>
+
+      <AlertHistory orchardId={orchardId} />
 
       <Sheet open={editing !== undefined} onOpenChange={(open) => !open && setEditing(undefined)}>
         <SheetContent>
           {editing !== undefined && (
-            <>
-              <AlertRuleForm
-                // Remount per rule so the form never shows the previous rule's values.
-                key={editing === "new" ? "new" : editing.id}
-                orchardId={orchardId}
-                rule={editing === "new" ? undefined : editing}
-                onDone={() => setEditing(undefined)}
-              />
-              {editing !== "new" && <DeleteAlert rule={editing} onDone={() => setEditing(undefined)} />}
-            </>
+            <AlertRuleForm
+              // Remount per rule so the form never shows the previous rule's values.
+              key={editing === "new" ? "new" : editing.id}
+              orchardId={orchardId}
+              rule={editing === "new" ? undefined : editing}
+              onDone={() => setEditing(undefined)}
+            />
           )}
         </SheetContent>
       </Sheet>
-    </>
+    </div>
   )
 }
 

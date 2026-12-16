@@ -1,17 +1,17 @@
 import { useState, useMemo } from "react"
-import { useParams, useNavigate } from "react-router"
+import { Link, useParams, useNavigate } from "react-router"
 import { useMutation, useQueryClient } from "@tanstack/react-query"
 import AppAreaChart from "./AppAreaChart"
+import ForecastCard from "./ForecastCard"
 import { batteryVoltageToPercent } from "@/lib/battery"
 import { useOrchards } from "@/hooks/useOrchards"
 import { useApiClient } from "@/hooks/useApiClient"
-import { ChevronLeft, ChevronRight, MapPin, Pencil, Trash2 } from "lucide-react"
+import { Radio, ChevronLeft, ChevronRight, MapPin, Pencil, Trash2 } from "lucide-react"
 import { i18n, type MessageDescriptor } from "@lingui/core"
 import { msg } from "@lingui/core/macro"
 import { Trans, useLingui } from "@lingui/react/macro"
 import { useFormat } from "@/lib/format"
-import { cn } from "@/lib/utils"
-import { ACTION, DETAIL, PANEL, Page } from "@/tabs/Page"
+import { Button } from "./ui/button"
 import { Sheet, SheetContent, SheetTrigger } from "./ui/sheet"
 import {
   AlertDialog,
@@ -31,8 +31,6 @@ import type z from "zod"
 import type { schemas } from "generated.api"
 
 type Station = z.infer<typeof schemas.Station>
-
-const ACTION_BUTTON = cn(PANEL, "flex h-10 items-center justify-center gap-1.5 rounded-lg px-2 text-[13px] font-semibold")
 
 function StationHeaderActions({
   stationId,
@@ -66,14 +64,14 @@ function StationHeaderActions({
   })
 
   return (
-    <div className="grid auto-cols-fr grid-flow-col gap-2">
+    <div className="ml-auto flex items-center gap-2">
       {canSetLocation && (
         <Sheet open={locationOpen} onOpenChange={setLocationOpen}>
           <SheetTrigger asChild>
-            <button type="button" className={ACTION_BUTTON} disabled={!station}>
-              <MapPin className="size-4" aria-hidden />
+            <Button variant="outline" size="sm" disabled={!station}>
+              <MapPin className="size-4" />
               {station?.location ? t`Location` : t`Set location`}
-            </button>
+            </Button>
           </SheetTrigger>
           <SheetContent className="w-full sm:max-w-lg">
             {station && (
@@ -88,10 +86,10 @@ function StationHeaderActions({
       )}
       <Sheet>
         <SheetTrigger asChild>
-          <button type="button" className={ACTION_BUTTON}>
-            <Pencil className="size-4" aria-hidden />
+          <Button variant="outline" size="sm">
+            <Pencil className="size-4" />
             <Trans>Rename</Trans>
-          </button>
+          </Button>
         </SheetTrigger>
         <SheetContent>
           <RenameStation stationId={stationId} currentName={stationName} />
@@ -99,10 +97,10 @@ function StationHeaderActions({
       </Sheet>
       <AlertDialog>
         <AlertDialogTrigger asChild>
-          <button type="button" className={cn(ACTION_BUTTON, "text-destructive")}>
-            <Trash2 className="size-4" aria-hidden />
+          <Button variant="outline" size="sm">
+            <Trash2 className="size-4" />
             <Trans>Delete</Trans>
-          </button>
+          </Button>
         </AlertDialogTrigger>
         <AlertDialogContent>
           <AlertDialogHeader>
@@ -169,8 +167,7 @@ function StationOverview() {
     const end = new Date(Date.now() - offset * 60 * 60 * 1000)
     const start = new Date(end.getTime() - rangeHours * 60 * 60 * 1000)
 
-    // Within a day the hours say more than the date.
-    return rangeHours < 24 ? `${format.time(start)} – ${format.time(end)}` : `${format.day(start)} – ${format.day(end)}`
+    return `${format.dateTime(start)} — ${format.dateTime(end)}`
   }
 
   if (!stationId) {
@@ -194,34 +191,62 @@ function StationOverview() {
   const coordinates = station?.location ? formatCoordinates(station.location) : undefined
 
   return (
-    // A station belongs to an orchard: that is where the way back leads.
-    <Page
-      back={orchard ? `/orchard/${orchard.id}` : "/"}
-      eyebrow={!station ? "…" : (coordinates ?? t`No location set`)}
-      title={stationName}
-    >
-      <StationHeaderActions
-        stationId={stationId}
-        stationName={stationName}
-        orchardId={station?.orchard_id}
-        station={station}
-        nearby={nearby}
-        canSetLocation={!!orchard && orchard.role !== "viewer"}
-      />
+    <div className="mx-auto w-full max-w-5xl space-y-6 px-5 pt-3 pb-6 md:px-6">
+      {/* A station belongs to an orchard: the way back up is always visible. */}
+      <Link
+        to={orchard ? `/orchard/${orchard.id}` : "/"}
+        className="-ml-2 flex h-11 w-fit items-center gap-1 pr-3 text-sm font-medium text-muted-foreground"
+      >
+        <ChevronLeft className="size-5" aria-hidden />
+        {orchard?.name ?? t`Back`}
+      </Link>
+      {/* Wraps so the three actions drop below the title on a phone. */}
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+        <div className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-primary text-primary-foreground">
+          <Radio className="size-5" />
+        </div>
+        <div className="min-w-0">
+          <h1 className="text-xl font-semibold">
+            {stationName}
+          </h1>
+          <p className="text-sm text-muted-foreground">
+            {!station
+              ? t`Sensor metrics`
+              : coordinates
+                ? t`Sensor metrics · ${coordinates}`
+                : t`Sensor metrics · no location set`}
+          </p>
+        </div>
+        <StationHeaderActions
+          stationId={stationId}
+          stationName={stationName}
+          orchardId={station?.orchard_id}
+          station={station}
+          nearby={nearby}
+          canSetLocation={!!orchard && orchard.role !== "viewer"}
+        />
+      </div>
 
-      {/* The time range, and the way back and forth through it. */}
-      <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 pt-1">
-        <div className="flex rounded-lg bg-muted p-0.5">
+      {/* Looks ahead, so it stands apart from the time range below. */}
+      {orchard && (
+        <ForecastCard
+          orchardId={orchard.id}
+          hasLocation={!!orchard.plot || !!orchard.stations?.some((s) => s.location)}
+        />
+      )}
+
+      {/* Time range controls */}
+      <div className="flex flex-wrap items-center gap-3">
+        <div className="flex items-center rounded-lg border bg-card">
           {RANGES.map((r) => (
             <button
               key={r.key}
-              type="button"
-              aria-pressed={rangeKey === r.key}
               onClick={() => handleRangeChange(r.key)}
-              className={cn(
-                "h-8 rounded-md px-2.5 font-mono text-xs font-semibold",
-                rangeKey === r.key ? "bg-primary text-primary-foreground" : "text-muted-foreground"
-              )}
+              className={`px-3 py-1.5 text-sm font-medium transition-colors ${
+                rangeKey === r.key
+                  ? "bg-primary text-primary-foreground"
+                  : "text-muted-foreground hover:text-foreground"
+              } ${r.key === "6h" ? "rounded-l-lg" : ""} ${r.key === "7d" ? "rounded-r-lg" : ""}`}
             >
               {i18n._(r.label)}
             </button>
@@ -229,37 +254,40 @@ function StationOverview() {
         </div>
 
         <div className="flex items-center gap-1">
-          {offset > 0 && (
-            <button type="button" className={cn(ACTION, "mr-1")} onClick={() => setOffset(0)}>
-              <Trans>Latest</Trans>
-            </button>
-          )}
-          <button type="button" aria-label={t`Earlier`} onClick={handleBack} className="flex size-8 items-center justify-center text-muted-foreground">
-            <ChevronLeft className="size-4" aria-hidden />
-          </button>
-          <span className={DETAIL}>{formatRangeLabel()}</span>
-          <button
-            type="button"
-            aria-label={t`Later`}
+          <Button variant="outline" size="icon" className="size-8" onClick={handleBack}>
+            <ChevronLeft className="size-4" />
+          </Button>
+          <Button
+            variant="outline"
+            size="icon"
+            className="size-8"
             onClick={handleForward}
             disabled={offset === 0}
-            className="flex size-8 items-center justify-center text-muted-foreground disabled:opacity-30"
           >
-            <ChevronRight className="size-4" aria-hidden />
-          </button>
+            <ChevronRight className="size-4" />
+          </Button>
+          {offset > 0 && (
+            <Button variant="ghost" size="sm" className="text-xs" onClick={() => setOffset(0)}>
+              <Trans>Latest</Trans>
+            </Button>
+          )}
         </div>
+
+        <span className="text-xs text-muted-foreground">{formatRangeLabel()}</span>
       </div>
 
-      <AppAreaChart stationId={stationId} metricType="temperature" startTime={startTime} endTime={endTime} />
-      <AppAreaChart stationId={stationId} metricType="soil_moisture" startTime={startTime} endTime={endTime} />
-      <AppAreaChart
-        stationId={stationId}
-        metricType="battery_level"
-        startTime={startTime}
-        endTime={endTime}
-        valueTransform={batteryVoltageToPercent}
-      />
-    </Page>
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <AppAreaChart stationId={stationId} metricType="temperature" startTime={startTime} endTime={endTime} />
+        <AppAreaChart stationId={stationId} metricType="soil_moisture" startTime={startTime} endTime={endTime} />
+        <AppAreaChart
+          stationId={stationId}
+          metricType="battery_level"
+          startTime={startTime}
+          endTime={endTime}
+          valueTransform={batteryVoltageToPercent}
+        />
+      </div>
+    </div>
   )
 }
 

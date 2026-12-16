@@ -48,7 +48,7 @@ function SoilChart({ farm, rain, now }: { farm: OrchardState[]; rain: RainOutloo
   const config: ChartConfig = Object.fromEntries(farm.map((s, i) => [`m${i}`, { label: s.orchard.name, color: s.color }]))
 
   return (
-    <ChartContainer config={config} className="aspect-auto h-[180px] w-full">
+    <ChartContainer config={config} className="aspect-auto h-[190px] w-full">
       <LineChart accessibilityLayer data={data} margin={{ left: 0, right: 12, top: 8, bottom: 0 }}>
         <CartesianGrid />
         <XAxis {...timeAxis(format, [from, now + WEEK_DAYS * DAY_MS])} />
@@ -62,7 +62,7 @@ function SoilChart({ farm, rain, now }: { farm: OrchardState[]; rain: RainOutloo
             x1={rain.from}
             x2={rain.until + HOUR_MS}
             fill="var(--wet)"
-            fillOpacity={0.12}
+            fillOpacity={0.2}
             ifOverflow="hidden"
             label={{ value: t`Rain`, position: "insideTop", fill: "var(--wet)", fontSize: 11 }}
           />

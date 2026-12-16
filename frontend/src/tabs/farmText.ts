@@ -19,14 +19,16 @@ export function timeLeft(daysLeft: number | undefined): string | undefined {
   return t`More than 2 weeks`
 }
 
-/** Where a station's soil moisture is heading, in a few words. */
-export function trend({ moisture, fallingPerDay, rising }: StationWater, format: Format): string {
+export function stationTrend({ moisture, fallingPerDay, rising }: StationWater, format: Format): string {
   if (moisture === undefined) return t`No readings yet`
+  const now = format.percent(moisture)
   if (fallingPerDay !== undefined) {
-    const rate = format.percent(fallingPerDay)
-    return t`-${rate} per day`
+    return plural(fallingPerDay, {
+      one: `${now} and falling # point a day`,
+      other: `${now} and falling # points a day`,
+    })
   }
-  return rising ? t`Rising` : t`Steady`
+  return rising ? t`${now} and rising` : t`${now} and steady`
 }
 
 /** The headline for something that needs water: `name` is an orchard or a station. */
@@ -37,15 +39,50 @@ export function needsWater(name: string, daysLeft: number, format: Format): stri
   return t`${name} needs water by ${weekday}`
 }
 
-/** One line for an orchard in a list: which of its stations is the driest. */
-export function driestStation(state: OrchardState): string {
-  const name = state.driest?.station.name
-  return name === undefined ? waterEmpty(state) : t`Driest: ${name}`
+/** The one thing to know about one orchard's water: its driest station. */
+export function orchardWater(
+  { water, driest: first, limit }: OrchardState,
+  format: Format
+): { headline: string; body: string } {
+  if (water.length === 0) {
+    return { headline: t`No stations yet`, body: t`Add a station in Settings to see when this orchard needs water.` }
+  }
+  if (first?.moisture === undefined) {
+    return { headline: t`No soil moisture readings yet`, body: t`They appear here as soon as a station reports.` }
+  }
+  const name = first.station.name
+  const moisture = format.percent(first.moisture)
+  if (limit === undefined) {
+    return {
+      headline: t`${name} is the driest at ${moisture}`,
+      body: t`Add a soil moisture alert in Settings. Its threshold becomes your limit here.`,
+    }
+  }
+  const limitText = format.percent(limit)
+  if (first.daysLeft === 0) {
+    return { headline: needsWater(name, 0, format), body: t`Soil moisture is at ${moisture}. Your limit is ${limitText}.` }
+  }
+  if (first.daysLeft !== undefined && first.daysLeft < WEEK_DAYS) {
+    return {
+      headline: needsWater(name, first.daysLeft, format),
+      body: plural(first.fallingPerDay ?? 1, {
+        one: `Soil moisture is at ${moisture} and falling about # point a day. Your limit is ${limitText}.`,
+        other: `Soil moisture is at ${moisture} and falling about # points a day. Your limit is ${limitText}.`,
+      }),
+    }
+  }
+  return {
+    headline: t`Nothing needs water this week`,
+    body: t`${name} is the driest at ${moisture}. Your limit is ${limitText}.`,
+  }
 }
 
-/** Why an orchard has nothing to say about water. */
-export function waterEmpty({ water }: OrchardState): string {
-  return water.length === 0 ? t`This orchard has no stations yet.` : t`No soil moisture readings yet`
+/** One line for an orchard in a list: which of its stations is the driest. */
+export function driestStation({ water, driest }: OrchardState): string {
+  if (water.length === 0) return t`This orchard has no stations yet.`
+  if (!driest) return t`No soil moisture readings yet`
+  const name = driest.station.name
+  return t`Driest: ${name}`
 }
 
 /** The headline of the Water tab: the orchard that needs water first. */
@@ -57,12 +94,11 @@ export function farmWater(farm: OrchardState[], format: Format): string {
   return needsWater(first.orchard.name, days, format)
 }
 
-/** The forecast rain in a few words, if there is any. */
-export function rainBrief(rain: RainOutlook, format: Format): string | undefined {
-  if (rain.total === 0 || rain.from === undefined) return undefined
+export function rainSentence(rain: RainOutlook, format: Format): string {
+  if (rain.total === 0 || rain.from === undefined) return t`No rain is forecast for the next three days.`
   const amount = format.number(rain.total, 0)
   const from = format.weekdayTime(rain.from)
-  return t`${amount} mm from ${from}`
+  return t`${amount} mm of rain is forecast from ${from}.`
 }
 
 // --- Frost -------------------------------------------------------------------
@@ -82,19 +118,19 @@ export function frostTrend(perHour: number | undefined, format: Format): string 
   return t`Steady`
 }
 
-/** What the sensors say about an orchard right now, in a line. */
+/** What the sensors say about an orchard right now, in one or two sentences. */
 export function frostDetail({ orchard, frost, points }: OrchardState, format: Format): string {
   const station = frost.station
   const start = format.temperature(points.start)
   if (!orchard.stations?.length) return t`This orchard has no stations yet.`
   if (frost.state === "unknown" || station === undefined) return t`No station has reported in the last two hours.`
-  if (frost.state === "start") return t`At your start point of ${start} · Coldest at ${station}`
+  if (frost.state === "start") return t`At your start point of ${start}. Coldest at ${station}.`
   if (frost.reachesAt !== undefined) {
     const time = format.time(frost.reachesAt)
-    return t`Reaches ${start} around ${time} · Coldest at ${station}`
+    return t`At this pace it reaches your start point of ${start} around ${time}. Coldest at ${station}.`
   }
-  if (frost.state === "ready") return t`Close to your start point of ${start} · Coldest at ${station}`
-  return t`Start point ${start} · Coldest at ${station}`
+  if (frost.state === "ready") return t`Close to your start point of ${start}. Coldest at ${station}.`
+  return t`Your start point is ${start}. Coldest at ${station}.`
 }
 
 /** What the forecast says about an orchard's night, under what its sensors say. */
@@ -127,31 +163,62 @@ export function nightName(night: Night, index: number, format: Format): string {
   return t`${weekday} night`
 }
 
+/** The headline of the frost forecast: the first night with frost, and how many orchards it reaches. */
+export function farmFrostForecast(farm: OrchardState[], format: Format): string {
+  const firsts = farm.flatMap((state) => {
+    const first = firstFrostNight(state)
+    return first ? [{ ...first, name: state.orchard.name }] : []
+  })
+  if (firsts.length === 0) return t`No frost in the coming nights`
+  const index = Math.min(...firsts.map((f) => f.index))
+  const reached = firsts.filter((f) => f.index === index)
+  const night = nightName(reached[0].night, index, format)
+  const name = reached[0].name
+  return plural(reached.length, { one: `${night}: frost at ${name}`, other: `${night}: frost at # orchards` })
+}
+
 export function frostForecastBadge(state: OrchardState, format: Format): string {
   const first = firstFrostNight(state)
   if (!first) return t`No frost`
   return first.index === 0 ? t`Frost tonight` : nightName(first.night, first.index, format)
 }
 
-/** An orchard's first frost night in a line. */
+/** An orchard's first frost night in a sentence. */
 export function frostNightDetail(state: OrchardState, format: Format): string {
   const start = format.temperature(state.points.start)
   const first = firstFrostNight(state)
   if (state.nights.length === 0) return t`No forecast for this orchard yet.`
-  if (!first?.night.frost) return t`Stays above your start point of ${start}`
+  if (!first?.night.frost) return t`The forecast stays above your start point of ${start}.`
   const from = format.time(first.night.frost.from)
   const until = format.time(first.night.frost.until)
   const lowAt = format.time(first.night.lowAt)
-  if (first.index === 0) return t`${start} from ${from} to ${until} · coldest ${lowAt}`
   const night = nightName(first.night, first.index, format)
-  return t`${night}: ${start} from ${from} to ${until} · coldest ${lowAt}`
+  return t`${night}: at your start point of ${start} from about ${from} until about ${until}, coldest around ${lowAt}.`
+}
+
+/** The headline of the Outlook tab: the first thing the coming days bring. */
+export function outlookHeadline(farm: OrchardState[], rain: RainOutlook, format: Format): string {
+  if (farm.some(firstFrostNight)) return farmFrostForecast(farm, format)
+  const water = [...farm].sort(byWater)[0]
+  const days = water?.driest?.daysLeft
+  if (days !== undefined && days < WEEK_DAYS) return needsWater(water.orchard.name, days, format)
+  if (rain.from !== undefined) {
+    const from = format.weekdayTime(rain.from)
+    return t`Rain from ${from}`
+  }
+  return t`Nothing is coming up`
 }
 
 // --- An orchard in a few words, for cards ------------------------------------
 
 export function waterShort({ driest }: OrchardState, format: Format): string {
   if (!driest) return t`No readings yet`
-  return timeLeft(driest.daysLeft) ?? format.percent(driest.moisture ?? 0)
+  return timeLeft(driest.daysLeft) ?? stationTrend(driest, format)
+}
+
+export function frostShort({ frost }: OrchardState, format: Format): string {
+  const badge = frostBadge(frost.state)
+  return frost.temperature === undefined ? badge : `${format.temperature(frost.temperature)} · ${badge}`
 }
 
 export function forecastShort({ nights }: OrchardState, format: Format): string {
